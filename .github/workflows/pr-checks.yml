@@ -1,0 +1,61 @@
+name: pr-checks
+
+on:
+  pull_request:
+    branches: [develop, staging, main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar o titulo (Conventional Commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          pattern='^(feat|fix|chore|docs|test|refactor|perf|build|ci|style|revert)(\([a-z0-9._-]+\))?!?: .+$'
+          if [[ "$PR_TITLE" =~ $pattern ]]; then
+            echo "Titulo valido: $PR_TITLE"
+          else
+            echo "::error::O titulo do PR deve seguir o Conventional Commits, por exemplo 'feat(identity): adiciona o login por OTP'. Titulo recebido: $PR_TITLE"
+            exit 1
+          fi
+
+  branch-policy:
+    name: branch-policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar a origem e o destino do PR
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          case "$BASE_REF" in
+            develop)
+              [[ "$HEAD_REF" =~ ^(feat|feature|fix|chore|docs|dependabot)/.+$ ]] \
+                || fail "PR para develop deve sair de feat/, feature/, fix/, chore/, docs/ ou dependabot/. Recebido: $HEAD_REF"
+              ;;
+            staging)
+              [[ "$HEAD_REPO" == "$THIS_REPO" && "$HEAD_REF" == "develop" ]] \
+                || fail "PR para staging deve sair da branch develop deste repositorio. Recebido: $HEAD_REPO:$HEAD_REF"
+              ;;
+            main)
+              [[ "$HEAD_REPO" == "$THIS_REPO" && "$HEAD_REF" == "staging" ]] \
+                || fail "PR para main deve sair da branch staging deste repositorio. Recebido: $HEAD_REPO:$HEAD_REF"
+              ;;
+            *)
+              fail "Destino nao previsto: $BASE_REF"
+              ;;
+          esac
+          echo "Origem $HEAD_REF e destino $BASE_REF permitidos."
