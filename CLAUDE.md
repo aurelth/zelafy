@@ -68,7 +68,7 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - Back-end: xUnit, AwesomeAssertions (no lugar do FluentAssertions), NSubstitute (no lugar do Moq; entra nos pacotes quando o primeiro teste precisar de um dublê), NetArchTest, Testcontainers (PostgreSQL e Redis), Mvc.Testing e coverlet. Projetos: UnitTests, IntegrationTests, ArchTests e TestSupport (IntegrationTests e TestSupport ainda não existem).
 - O TestSupport aceita um PostgreSQL e um Redis informados por variável de ambiente, além do Testcontainers.
 - Front-end: Jest com jest-preset-angular, e Cypress (viewport 375x667).
-- SonarQube Cloud: piso de 80% de cobertura no código novo e teto de 3% de duplicação.
+- SonarQube Cloud (ainda não configurado): piso de 80% de cobertura no código novo e teto de 3% de duplicação. Enquanto não existe, o jscpd cobre a duplicação no CI.
 - Aparência e infraestrutura não são cobertas por TDD: revisão visual nos dois temas e em 360, 768 e 1280 px; infraestrutura validada rodando de verdade.
 
 ## Identidade visual (tokens aprovados, tema claro)
@@ -81,7 +81,8 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 ## Convenções
 
 - Identificadores em inglês; interface, URLs de tela, commits e documentação em português do Brasil. Comentários só para explicar o porquê.
-- Sem duplicação (regra dos três), preocupações transversais escritas uma vez, desempenho por padrão (paginação, projeção, sem N+1).
+- Evitar código duplicado no projeto inteiro, a não ser que seja extremamente necessário. Preocupações transversais escritas uma vez, lógica reutilizável, desempenho por padrão (paginação, projeção, sem N+1).
+- Duplicação medida com o jscpd, a cada entrega e no CI (job `duplication`): `npx --yes jscpd@4.3.0 --config .jscpd.json`, com limite de 3% (configuração em `.jscpd.json`). O Claude informa o percentual em cada entrega. Estruturas parecidas, mas não idênticas, seguem a regra dos três: duas ocorrências ficam anotadas na entrega; na terceira, extrai-se a lógica.
 - Conventional Commits em português, em commits e em títulos de PR. Corpo de PR em ASCII, com checklist: reuso? duplicação? paginação ou N+1? código antigo tocado? nasceu de teste?
 
 ## Branches, ambientes e pipelines
@@ -92,13 +93,14 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 | Staging | `staging` | staging.zelafy.com |
 | Production | `main` | zelafy.com |
 
-- Branches `feature/`, `fix/`, `chore/` e `docs/` saem da `develop` e voltam por PR com squash.
+- Branches `feat/` (ou `feature/`), `fix/`, `chore/` e `docs/` saem da `develop` e voltam por PR com squash.
 - A promoção é por PR de `develop` para `staging` e de `staging` para `main`, com merge commit.
 - Cada ambiente é um GitHub Environment (`development`, `staging`, `production`) com segredos próprios; Production exige aprovação.
-- Proteção das branches: rulesets ativos nas três (definições em `infra/github/rulesets/`, aplicadas com `gh api`). Todas: sem exclusão, sem push forçado, PR obrigatório e ninguém na lista de bypass. `develop` aceita só squash, com histórico linear; `staging` e `main` aceitam só merge commit. Os checks obrigatórios (build, testes, Sonar, título do PR) passam a ser exigidos quando as pipelines existirem e tiverem rodado uma vez.
+- Proteção das branches: rulesets ativos nas três (definições em `infra/github/rulesets/`, aplicadas com `gh api`). Todas: sem exclusão, sem push forçado, PR obrigatório e ninguém na lista de bypass. `develop` aceita só squash, com histórico linear; `staging` e `main` aceitam só merge commit. Os rulesets versionados exigem os checks `build-test`, `duplication`, `pr-title` e `branch-policy` (sem exigir a branch atualizada com a base). Eles só são aplicados com `gh api` depois que os workflows rodaram uma vez com sucesso, porque exigir um check que nunca rodou bloquearia todo PR; o check do Sonar entra quando o Sonar existir.
 - Environments: `development` aceita deploy só da `develop`, `staging` só da `staging` e `production` só da `main`, esta com aprovação do mantenedor (revisor obrigatório). As definições ficam em `infra/github/environments/` e são aplicadas com `gh api`; as restrições de branch são criadas em `deployment-branch-policies`. Os segredos de cada ambiente são enviados com `gh secret set --env <ambiente>`.
-- Os arquivos de workflow e o `dependabot.yml` ficam em `.github/`. A ferramenta do Claude não grava nessa pasta (protegida): o Claude os entrega em `infra/github/` e o mantenedor os move para `.github/` depois de revisar.
-- Alvo das pipelines (GitHub Actions, ainda não criadas): CI do .NET, CI do front-end, Sonar, checagem de título de PR e de política de branch, imagens no GHCR, deploy reutilizável e release. Sempre que possível, a pipeline promove a imagem já construída (tag pelo commit) em vez de reconstruir.
+- Os arquivos de workflow e o `dependabot.yml` ficam em `.github/`. A ferramenta do Claude não grava nessa pasta (protegida): o Claude os entrega em `infra/github/` e o mantenedor os move para `.github/` depois de revisar (os workflows ficam em `infra/github/workflows/` e o `dependabot.yml` em `infra/github/` só até serem movidos; depois não sobra cópia em `infra/`).
+- Pipelines existentes (GitHub Actions): `dotnet-ci` (jobs `build-test`, com restore, build em Release, `dotnet format --verify-no-changes` e testes com cobertura, e `duplication`, com o jscpd) e `pr-checks` (jobs `pr-title`, que exige Conventional Commits, e `branch-policy`, que só aceita PR para `develop` vindo de `feat/`, `feature/`, `fix/`, `chore/`, `docs/` ou `dependabot/`, PR para `staging` vindo da `develop` e PR para `main` vindo da `staging`). Os dois workflows rodam em PR para as três branches e em push nelas, sem filtro de caminho (um check obrigatório que não roda trava o PR). O título e os nomes de branch entram nos scripts por variável de ambiente, nunca por interpolação direta. O `dependabot.yml` cobre `github-actions` e `nuget`, semanal, com alvo na `develop`.
+- Pipelines ainda por criar: CI do front-end, Sonar, imagens no GHCR, deploy reutilizável e release. Sempre que possível, a pipeline promove a imagem já construída (tag pelo commit) em vez de reconstruir.
 - Os três ambientes rodam em um servidor compartilhado, cada um com seu compose, rede, volumes, PostgreSQL e Redis. Nunca rodar `docker compose down -v`.
 - A versão em execução é exposta em `GET /api/version`.
 
@@ -107,5 +109,6 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - 2026-12-12: repositório criado e vazio. Próximos passos: primeiro commit com estas bases, branches `develop` e `staging`, regras de proteção, `global.json`, esqueletos do back-end e do front-end e pipelines.
 - 2026-12-12 (substitui a linha anterior): primeiro commit na `main`; branches `develop` e `staging` criadas; rulesets das três branches ativos; exclusão automática da branch do PR ligada; Dependabot security updates ligado; SDK fixado em 10.0.116 com `latestPatch`. O primeiro PR (#1) levou o `global.json`, as definições dos rulesets e esta atualização para a `develop`; o push direto na `develop` é recusado. O segundo PR traz as definições dos Environments (`infra/github/environments/`). Próximos passos: esqueletos do back-end e do front-end, pipelines com os checks obrigatórios nos rulesets e `dependabot.yml`.
 - 2026-12-12 (primeira fatia de código, branch `feat/criacao-do-back-end`): base do build (`Zelafy.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`) e `Zelafy.SharedKernel` com `Error`, `Result`, `Result<T>` e o CQRS descrito em "Arquitetura"; projetos `Zelafy.UnitTests` (53 testes) e `Zelafy.ArchTests` (6 testes). Entregue em duas etapas: testes em vermelho (commit `test(...)`) e implementação em verde (commit `feat(...)`). Ainda não existem: `IAtomicWork`, decoradores do CQRS, IntegrationTests, TestSupport, módulos, API, front-end, Docker e pipelines.
-- Como rodar os testes (PowerShell, na raiz): `dotnet test tests/Zelafy.UnitTests` e `dotnet test tests/Zelafy.ArchTests`; formatação: `dotnet format Zelafy.slnx --verify-no-changes`.
+- 2026-12-12 (PR #3 mesclado, `develop` em c7a2680): a primeira fatia de código está na `develop`. Fatia seguinte, branch `chore/ci-do-back-end`: workflows `dotnet-ci` e `pr-checks`, `dependabot.yml`, `.jscpd.json` (limite de 3%) e os rulesets com os checks obrigatórios, a aplicar depois da primeira execução. Medição de duplicação antes da fatia: 0% em `src/` e em `tests/` com o limiar padrão (50 tokens e 5 linhas). Anotado pela regra dos três: o `CommandDispatcher` e o `QueryDispatcher` têm estruturas paralelas (cache de invocadores, resolução do handler e chamada); extrair um auxiliar neutro quando os decoradores entrarem, sem criar dependência do lado das consultas no lado dos comandos.
+- Como rodar os testes (PowerShell, na raiz): `dotnet test tests/Zelafy.UnitTests` e `dotnet test tests/Zelafy.ArchTests`; formatação: `dotnet format Zelafy.slnx --verify-no-changes`; duplicação: `npx --yes jscpd@4.3.0 --config .jscpd.json`.
 - Em aberto: canal do OTP; provedor de S3; biblioteca de componentes de interface.

@@ -1,0 +1,10 @@
+{
+  "path": ["src", "tests"],
+  "pattern": "**/*.cs",
+  "ignore": ["**/bin/**", "**/obj/**"],
+  "gitignore": true,
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 3,
+  "reporters": ["console"]
+}

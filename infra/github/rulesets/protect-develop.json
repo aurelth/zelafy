@@ -14,6 +14,18 @@
     { "type": "non_fast_forward" },
     { "type": "required_linear_history" },
     {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          { "context": "build-test" },
+          { "context": "duplication" },
+          { "context": "pr-title" },
+          { "context": "branch-policy" }
+        ]
+      }
+    },
+    {
       "type": "pull_request",
       "parameters": {
         "allowed_merge_methods": ["squash"],
