@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.SharedKernel.Cqrs;
@@ -15,19 +14,8 @@ internal sealed class QueryDispatcher(IServiceProvider services) : IQueryDispatc
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var invoker = InvokersFor<TResponse>.Cache.GetOrAdd(
-            query.GetType(),
-            static type => InvokerFactory.Create<QueryInvoker<TResponse>>(
-                typeof(QueryInvoker<,>),
-                type,
-                typeof(TResponse)));
-
-        return invoker.Invoke(query, services, cancellationToken);
-    }
-
-    // Um cache por tipo de resposta: uma mesma consulta nunca mistura invocadores de respostas diferentes.
-    private static class InvokersFor<TResponse>
-    {
-        public static readonly ConcurrentDictionary<Type, QueryInvoker<TResponse>> Cache = new();
+        return InvokerCache<QueryInvoker<TResponse>>
+            .For(query.GetType(), typeof(QueryInvoker<,>), typeof(TResponse))
+            .Invoke(query, services, cancellationToken);
     }
 }

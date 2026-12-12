@@ -17,6 +17,9 @@ internal sealed class QueryInvoker<TQuery, TResponse> : QueryInvoker<TResponse>
         IQuery<TResponse> query,
         IServiceProvider services,
         CancellationToken cancellationToken)
-        => HandlerResolution.Resolve<IQueryHandler<TQuery, TResponse>>(services, typeof(TQuery))
-            .Handle((TQuery)query, cancellationToken);
+        => RequestPipeline.Execute<IQueryHandler<TQuery, TResponse>, TQuery, Result<TResponse>>(
+            (TQuery)query,
+            static (handler, request, token) => handler.Handle(request, token),
+            services,
+            cancellationToken);
 }

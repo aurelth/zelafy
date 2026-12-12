@@ -1,5 +1,6 @@
 using System.Reflection;
 using Zelafy.SharedKernel.Cqrs;
+using Zelafy.SharedKernel.Persistence;
 
 namespace Zelafy.ArchTests;
 
@@ -9,12 +10,13 @@ namespace Zelafy.ArchTests;
 /// </summary>
 internal static class CqrsRules
 {
-    // O lado de escrita: quem trata consultas não pode despachar comandos nem chamar handlers de comando.
+    // O lado de escrita: quem trata consultas não pode despachar comandos, chamar handlers de comando nem abrir transação.
     private static readonly string[] CommandSide =
     [
         typeof(ICommandDispatcher).FullName!,
         typeof(ICommandHandler<>).FullName!,
         typeof(ICommandHandler<,>).FullName!,
+        typeof(IAtomicWork).FullName!,
     ];
 
     public static TestResult QueryHandlersDoNotDependOnTheCommandSide(
