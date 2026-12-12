@@ -39,6 +39,7 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - EF Core 10 com Npgsql (snake_case, schema e migrations por módulo), FluentValidation, Mapperly.
 - Hangfire (Hangfire.PostgreSql) para jobs, SignalR para tempo real, rate limiting nativo do ASP.NET Core.
 - Solução em formato `.slnx`, versões de pacotes centralizadas em `Directory.Packages.props`, `TreatWarningsAsErrors`, `Nullable` e `ImplicitUsings` ligados.
+- SDK do .NET fixado em `global.json`: versão 10.0.116 com `rollForward` `latestPatch` (aceita patches mais novos da mesma faixa 10.0.1xx e nunca pula para outra faixa nem para o SDK 11). O CI lê a versão desse arquivo (`setup-dotnet` com `global-json-file`), para o compilador se comportar igual no computador, no ambiente do Claude e no CI.
 - Banco: enums gravados como texto, chaves uuid v7 (`Guid.CreateVersion7()`), dinheiro em `numeric(14,2)`, datas em `timestamptz`, tabelas e colunas em inglês e snake_case.
 - Pagamento atrás da porta `IPaymentGateway` (Mercado Pago), com webhooks idempotentes e máquina de estados.
 - Notificações: WhatsApp Business API oficial, push (PWA) e e-mail (Brevo). CEP: BrasilAPI com ViaCEP de reserva.
@@ -94,6 +95,8 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - Branches `feature/`, `fix/`, `chore/` e `docs/` saem da `develop` e voltam por PR com squash.
 - A promoção é por PR de `develop` para `staging` e de `staging` para `main`, com merge commit.
 - Cada ambiente é um GitHub Environment (`development`, `staging`, `production`) com segredos próprios; Production exige aprovação.
+- Proteção das branches: rulesets ativos nas três (definições em `infra/github/rulesets/`, aplicadas com `gh api`). Todas: sem exclusão, sem push forçado, PR obrigatório e ninguém na lista de bypass. `develop` aceita só squash, com histórico linear; `staging` e `main` aceitam só merge commit. Os checks obrigatórios (build, testes, Sonar, título do PR) passam a ser exigidos quando as pipelines existirem e tiverem rodado uma vez.
+- Os arquivos de workflow e o `dependabot.yml` ficam em `.github/`. A ferramenta do Claude não grava nessa pasta (protegida): o Claude os entrega em `infra/github/` e o mantenedor os move para `.github/` depois de revisar.
 - Alvo das pipelines (GitHub Actions, ainda não criadas): CI do .NET, CI do front-end, Sonar, checagem de título de PR e de política de branch, imagens no GHCR, deploy reutilizável e release. Sempre que possível, a pipeline promove a imagem já construída (tag pelo commit) em vez de reconstruir.
 - Os três ambientes rodam em um servidor compartilhado, cada um com seu compose, rede, volumes, PostgreSQL e Redis. Nunca rodar `docker compose down -v`.
 - A versão em execução é exposta em `GET /api/version`.
@@ -101,4 +104,5 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 ## Estado atual
 
 - 2026-12-12: repositório criado e vazio. Próximos passos: primeiro commit com estas bases, branches `develop` e `staging`, regras de proteção, `global.json`, esqueletos do back-end e do front-end e pipelines.
-- Em aberto: fixação da versão do SDK no `global.json`; substitutos de FluentAssertions e Moq; canal do OTP; provedor de S3; biblioteca de componentes de interface.
+- 2026-12-12 (substitui a linha anterior): primeiro commit na `main`; branches `develop` e `staging` criadas; rulesets das três branches ativos; exclusão automática da branch do PR ligada; Dependabot security updates ligado; SDK fixado em 10.0.116 com `latestPatch`. O primeiro PR (`chore/...`, para a `develop`) traz o `global.json`, as definições dos rulesets e esta atualização. Próximos passos: Environments (`development`, `staging`, `production`), esqueletos do back-end e do front-end, pipelines com os checks obrigatórios nos rulesets e `dependabot.yml`.
+- Em aberto: substitutos de FluentAssertions e Moq; canal do OTP; provedor de S3; biblioteca de componentes de interface.
