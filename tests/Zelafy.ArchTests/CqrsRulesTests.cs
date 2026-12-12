@@ -41,4 +41,14 @@ public class CqrsRulesTests
 
         result.ShouldBeViolatedBy("CommandHandlerQueryHandler");
     }
+
+    [Fact]
+    public void Rule_RejectsAQueryHandlerThatOpensATransaction()
+    {
+        var result = CqrsRules.QueryHandlersDoNotDependOnTheCommandSide(
+            FixtureAssembly,
+            "Zelafy.ArchTests.Fixtures.UsingAtomicWork");
+
+        result.ShouldBeViolatedBy("AtomicWorkQueryHandler");
+    }
 }

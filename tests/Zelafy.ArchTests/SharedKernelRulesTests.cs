@@ -14,6 +14,8 @@ public class SharedKernelRulesTests
         "Hangfire",
         "StackExchange.Redis",
         "Amazon",
+        "Serilog",
+        "OpenTelemetry",
     ];
 
     [Fact]

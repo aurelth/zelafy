@@ -22,9 +22,15 @@ public sealed record Error
 
     public ErrorType Type { get; }
 
+    /// <summary>Detalhes por campo. Só um erro de validação os tem; nos demais a lista é vazia.</summary>
+    public IReadOnlyList<ErrorDetail> Details => [];
+
     public static Error Failure(string code, string description) => Create(code, description, ErrorType.Failure);
 
     public static Error Validation(string code, string description) => Create(code, description, ErrorType.Validation);
+
+    public static Error Validation(string code, string description, IReadOnlyList<ErrorDetail> details)
+        => throw new NotImplementedException();
 
     public static Error NotFound(string code, string description) => Create(code, description, ErrorType.NotFound);
 

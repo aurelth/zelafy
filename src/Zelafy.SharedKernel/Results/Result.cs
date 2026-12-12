@@ -4,7 +4,7 @@ namespace Zelafy.SharedKernel.Results;
 /// Resultado de uma operação que não devolve dados. Falhas esperadas viajam como valor,
 /// não como exceção.
 /// </summary>
-public class Result
+public class Result : IResult<Result>
 {
     protected Result(bool isSuccess, Error error)
     {
@@ -30,6 +30,8 @@ public class Result
     public bool IsFailure => !IsSuccess;
 
     public Error Error { get; }
+
+    static Result IResult<Result>.FromError(Error error) => throw new NotImplementedException();
 
     public static Result Success() => new(isSuccess: true, Error.None);
 
