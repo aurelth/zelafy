@@ -36,6 +36,19 @@ public class CqrsRegistrationTests
     }
 
     [Fact]
+    public void AddCqrsFromTypes_WithAHandlerForSeveralRequests_RegistersEachOne()
+    {
+        var services = new ServiceCollection();
+
+        services.AddCqrsFromTypes([typeof(PingPongHandler)]);
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ICommandHandler<PingCommand>>().Should().BeOfType<PingPongHandler>();
+        scope.ServiceProvider.GetRequiredService<IQueryHandler<PongQuery, string>>().Should().BeOfType<PingPongHandler>();
+    }
+
+    [Fact]
     public void AddCqrsFromTypes_IgnoresTypesThatAreNotConcreteHandlers()
     {
         var services = new ServiceCollection();

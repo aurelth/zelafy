@@ -23,7 +23,7 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - Módulos da primeira fase: Identity, Marketplace, Payments e Admin. Adaptadores compartilhados para notificações, arquivos, CEP e jobs, que só conhecem o SharedKernel (os módulos usam portas).
 - Módulos em `src/Modules/<Modulo>/{Domain,Application,Infrastructure}`. Organização por funcionalidade: `Features/<Feature>/` com comando ou consulta, handler e validator.
 - Regras de dependência, verificadas por testes de arquitetura (NetArchTest): Domain não depende de nada; Application só de Domain; Infrastructure de Application; módulos não referenciam camadas internas uns dos outros (comunicam-se por contratos no SharedKernel e por eventos); nenhum módulo referencia adaptadores.
-- CQRS com despachante próprio e mínimo (sem MediatR, que passou a ser comercial): contratos separados de comando e de consulta; decoradores de validação, log, transação nos comandos e cache nas consultas; teste de arquitetura que impede a consulta de escrever.
+- CQRS com despachante próprio e mínimo (sem MediatR, que passou a ser comercial), em `Zelafy.SharedKernel/Cqrs`: contratos separados de comando (`ICommand`, `ICommand<TResponse>`) e de consulta (`IQuery<TResponse>`), dois despachantes (`ICommandDispatcher` e `IQueryDispatcher`) e handlers que devolvem `Result`. Os handlers são registrados com `AddCqrs(params Assembly[])` (escopo Scoped); handler duplicado para o mesmo pedido derruba a partida e handler ausente lança `InvalidOperationException`. Os despachantes são internos e guardam em cache o invocador de cada tipo de pedido (sem reflexão por chamada). Decoradores de validação, log, transação nos comandos e cache nas consultas entram na fatia seguinte. Teste de arquitetura impede a consulta de escrever (handler de consulta não depende do lado dos comandos).
 - Endpoints finos (Minimal APIs): validam a entrada e despacham. Sem lógica de negócio no endpoint.
 - Erros com `Result<T>` e `Error`, traduzidos para ProblemDetails (RFC 9457) com campo estável `code`.
 - `IAtomicWork`: uma conexão e transação PostgreSQL compartilhadas entre módulos, sem transação distribuída.
@@ -65,7 +65,7 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 
 ### Testes e qualidade
 
-- Back-end: xUnit, NetArchTest, Testcontainers (PostgreSQL e Redis), Mvc.Testing e coverlet. Projetos: UnitTests, IntegrationTests, ArchTests e TestSupport.
+- Back-end: xUnit, AwesomeAssertions (no lugar do FluentAssertions), NSubstitute (no lugar do Moq; entra nos pacotes quando o primeiro teste precisar de um dublê), NetArchTest, Testcontainers (PostgreSQL e Redis), Mvc.Testing e coverlet. Projetos: UnitTests, IntegrationTests, ArchTests e TestSupport (IntegrationTests e TestSupport ainda não existem).
 - O TestSupport aceita um PostgreSQL e um Redis informados por variável de ambiente, além do Testcontainers.
 - Front-end: Jest com jest-preset-angular, e Cypress (viewport 375x667).
 - SonarQube Cloud: piso de 80% de cobertura no código novo e teto de 3% de duplicação.
@@ -106,4 +106,6 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 
 - 2026-12-12: repositório criado e vazio. Próximos passos: primeiro commit com estas bases, branches `develop` e `staging`, regras de proteção, `global.json`, esqueletos do back-end e do front-end e pipelines.
 - 2026-12-12 (substitui a linha anterior): primeiro commit na `main`; branches `develop` e `staging` criadas; rulesets das três branches ativos; exclusão automática da branch do PR ligada; Dependabot security updates ligado; SDK fixado em 10.0.116 com `latestPatch`. O primeiro PR (#1) levou o `global.json`, as definições dos rulesets e esta atualização para a `develop`; o push direto na `develop` é recusado. O segundo PR traz as definições dos Environments (`infra/github/environments/`). Próximos passos: esqueletos do back-end e do front-end, pipelines com os checks obrigatórios nos rulesets e `dependabot.yml`.
-- Em aberto: substitutos de FluentAssertions e Moq; canal do OTP; provedor de S3; biblioteca de componentes de interface.
+- 2026-12-12 (primeira fatia de código, branch `feat/criacao-do-back-end`): base do build (`Zelafy.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`) e `Zelafy.SharedKernel` com `Error`, `Result`, `Result<T>` e o CQRS descrito em "Arquitetura"; projetos `Zelafy.UnitTests` (53 testes) e `Zelafy.ArchTests` (6 testes). Entregue em duas etapas: testes em vermelho (commit `test(...)`) e implementação em verde (commit `feat(...)`). Ainda não existem: `IAtomicWork`, decoradores do CQRS, IntegrationTests, TestSupport, módulos, API, front-end, Docker e pipelines.
+- Como rodar os testes (PowerShell, na raiz): `dotnet test tests/Zelafy.UnitTests` e `dotnet test tests/Zelafy.ArchTests`; formatação: `dotnet format Zelafy.slnx --verify-no-changes`.
+- Em aberto: canal do OTP; provedor de S3; biblioteca de componentes de interface.

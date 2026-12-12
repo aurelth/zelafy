@@ -6,19 +6,36 @@ namespace Zelafy.SharedKernel.Results;
 /// </summary>
 public class Result
 {
-    protected Result(bool isSuccess, Error error) => throw new NotImplementedException();
+    protected Result(bool isSuccess, Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
 
-    public bool IsSuccess => throw new NotImplementedException();
+        // Sucesso sem erro e falha com erro: qualquer outra combinação é um bug de quem chamou.
+        if (isSuccess && error != Error.None)
+        {
+            throw new ArgumentException("Um resultado de sucesso não pode carregar um erro.", nameof(error));
+        }
 
-    public bool IsFailure => throw new NotImplementedException();
+        if (!isSuccess && error == Error.None)
+        {
+            throw new ArgumentException("Um resultado de falha precisa de um erro.", nameof(error));
+        }
 
-    public Error Error => throw new NotImplementedException();
+        IsSuccess = isSuccess;
+        Error = error;
+    }
 
-    public static Result Success() => throw new NotImplementedException();
+    public bool IsSuccess { get; }
 
-    public static Result Failure(Error error) => throw new NotImplementedException();
+    public bool IsFailure => !IsSuccess;
 
-    public static Result<T> Success<T>(T value) => throw new NotImplementedException();
+    public Error Error { get; }
 
-    public static Result<T> Failure<T>(Error error) => throw new NotImplementedException();
+    public static Result Success() => new(isSuccess: true, Error.None);
+
+    public static Result Failure(Error error) => new(isSuccess: false, error);
+
+    public static Result<T> Success<T>(T value) => new(value, isSuccess: true, Error.None);
+
+    public static Result<T> Failure<T>(Error error) => new(default, isSuccess: false, error);
 }

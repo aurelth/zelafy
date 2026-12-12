@@ -118,6 +118,39 @@ internal sealed class OpenGenericCreateThingHandler<T> : ICommandHandler<CreateT
         => Task.FromResult(Result.Success(command.Id));
 }
 
+// Um handler que trata mais de um pedido, e um comando que aceita mais de um tipo de resposta.
+
+internal sealed record PingCommand : ICommand;
+
+internal sealed record PongQuery : IQuery<string>;
+
+internal sealed class PingPongHandler : ICommandHandler<PingCommand>, IQueryHandler<PongQuery, string>
+{
+    public Task<Result> Handle(PingCommand command, CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success());
+
+    public Task<Result<string>> Handle(PongQuery query, CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success("pong"));
+}
+
+internal sealed record DualResponseCommand : ICommand<int>, ICommand<string>;
+
+internal sealed class DualResponseCommandHandler :
+    ICommandHandler<DualResponseCommand, int>,
+    ICommandHandler<DualResponseCommand, string>
+{
+    // Os dois métodos só diferem no tipo de retorno, por isso são implementações explícitas.
+    Task<Result<int>> ICommandHandler<DualResponseCommand, int>.Handle(
+        DualResponseCommand command,
+        CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success(7));
+
+    Task<Result<string>> ICommandHandler<DualResponseCommand, string>.Handle(
+        DualResponseCommand command,
+        CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success("seven"));
+}
+
 internal static class SampleHandlers
 {
     public static readonly Type[] All =
@@ -130,5 +163,7 @@ internal static class SampleHandlers
         typeof(GetScopeIdHandler),
         typeof(RejectedQueryHandler),
         typeof(ExplodingQueryHandler),
+        typeof(PingPongHandler),
+        typeof(DualResponseCommandHandler),
     ];
 }

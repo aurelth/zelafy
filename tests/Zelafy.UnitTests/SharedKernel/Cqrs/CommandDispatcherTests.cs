@@ -60,6 +60,21 @@ public class CommandDispatcherTests
     }
 
     [Fact]
+    public async Task Dispatch_WithACommandThatAcceptsTwoResponseTypes_UsesTheHandlerOfTheRequestedResponse()
+    {
+        using var host = new TestHost();
+        var command = new DualResponseCommand();
+
+        var asNumber = await host.Commands.Dispatch<int>(command);
+        var asText = await host.Commands.Dispatch<string>(command);
+        var asNumberAgain = await host.Commands.Dispatch<int>(command);
+
+        asNumber.Value.Should().Be(7);
+        asText.Value.Should().Be("seven");
+        asNumberAgain.Value.Should().Be(7);
+    }
+
+    [Fact]
     public async Task Dispatch_WithoutARegisteredHandler_Throws()
     {
         using var host = new TestHost();

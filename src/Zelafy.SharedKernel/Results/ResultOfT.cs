@@ -5,13 +5,17 @@ namespace Zelafy.SharedKernel.Results;
 /// </summary>
 public sealed class Result<T> : Result
 {
+    private readonly T? _value;
+
     internal Result(T? value, bool isSuccess, Error error)
-        : base(isSuccess, error) => throw new NotImplementedException();
+        : base(isSuccess, error) => _value = value;
 
     /// <summary>Valor do sucesso. Lê-lo em uma falha é um erro de programação e lança exceção.</summary>
-    public T Value => throw new NotImplementedException();
+    public T Value => IsSuccess
+        ? _value!
+        : throw new InvalidOperationException($"O resultado é uma falha ('{Error.Code}') e não tem valor.");
 
-    public static implicit operator Result<T>(T value) => throw new NotImplementedException();
+    public static implicit operator Result<T>(T value) => Success(value);
 
-    public static implicit operator Result<T>(Error error) => throw new NotImplementedException();
+    public static implicit operator Result<T>(Error error) => Failure<T>(error);
 }

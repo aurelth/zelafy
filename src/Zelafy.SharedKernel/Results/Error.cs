@@ -14,7 +14,7 @@ public sealed record Error
     }
 
     /// <summary>Ausência de erro. Só um resultado de sucesso carrega este valor.</summary>
-    public static Error None => throw new NotImplementedException();
+    public static readonly Error None = new(string.Empty, string.Empty, ErrorType.Failure);
 
     public string Code { get; }
 
@@ -22,15 +22,23 @@ public sealed record Error
 
     public ErrorType Type { get; }
 
-    public static Error Failure(string code, string description) => throw new NotImplementedException();
+    public static Error Failure(string code, string description) => Create(code, description, ErrorType.Failure);
 
-    public static Error Validation(string code, string description) => throw new NotImplementedException();
+    public static Error Validation(string code, string description) => Create(code, description, ErrorType.Validation);
 
-    public static Error NotFound(string code, string description) => throw new NotImplementedException();
+    public static Error NotFound(string code, string description) => Create(code, description, ErrorType.NotFound);
 
-    public static Error Conflict(string code, string description) => throw new NotImplementedException();
+    public static Error Conflict(string code, string description) => Create(code, description, ErrorType.Conflict);
 
-    public static Error Unauthorized(string code, string description) => throw new NotImplementedException();
+    public static Error Unauthorized(string code, string description) => Create(code, description, ErrorType.Unauthorized);
 
-    public static Error Forbidden(string code, string description) => throw new NotImplementedException();
+    public static Error Forbidden(string code, string description) => Create(code, description, ErrorType.Forbidden);
+
+    // Código e descrição em branco só existem em Error.None; um erro de verdade sempre os tem.
+    private static Error Create(string code, string description, ErrorType type)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        return new Error(code, description, type);
+    }
 }

@@ -35,6 +35,31 @@ public class ResultTests
     }
 
     [Fact]
+    public void Failure_WithNullError_Throws()
+    {
+        var act = () => Result.Failure(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void FailureWithValueType_WithNullError_Throws()
+    {
+        var act = () => Result.Failure<int>(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void Success_CarryingAnError_Throws()
+    {
+        // O construtor de Result<T> é interno (os testes o enxergam): o caminho público nunca monta essa combinação.
+        var act = () => new Result<int>(1, isSuccess: true, SomeError);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public void SuccessWithValue_ExposesTheValue()
     {
         var result = Result.Success(42);
