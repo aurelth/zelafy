@@ -1,0 +1,104 @@
+# CLAUDE.md (técnico) — Zelafy
+
+Este arquivo é a versão técnica e pública das instruções do projeto. O contexto de negócio, as decisões comerciais e as pesquisas ficam fora deste repositório, por escolha do mantenedor (ver regra 8).
+
+Última atualização: 2026-12-12
+
+## Regras para o Claude neste repositório
+
+1. Leia este arquivo inteiro antes de qualquer tarefa e parta dele, sem refazer o que já foi decidido. Se um pedido novo conflitar com uma regra daqui, avise antes de seguir.
+2. Responda em português. Instruções passo a passo vão em texto simples no chat, com comandos de PowerShell, um comando por bloco, sem cartões de etapas.
+3. Antes de escrever o código de cada funcionalidade, explique o que será feito, como e por que daquela maneira.
+4. Telas: mostre o protótipo da tela ao mantenedor e espere a aprovação antes de criar a tela em código. Cada tela implementada deve ficar igual ao protótipo aprovado, no celular e na web.
+5. TDD em duas entregas por funcionalidade: primeiro testes e esqueletos que compilam, em vermelho (commit `test(...)`); depois a implementação, em verde (commit `feat(...)`). Em bug, primeiro o teste que o reproduz.
+6. Antes de entregar arquivos, compile e rode os testes no ambiente do Claude e diga com franqueza o que não pôde verificar lá (o que depende de Docker ou de PostGIS, por exemplo). Junto com cada entrega, passe os comandos para o mantenedor rodar os testes pelo terminal.
+7. O Claude não faz commit, merge nem push. O mantenedor revisa o `git diff` e faz o commit. Commits, PRs e arquivos não levam nenhuma menção de co-autoria do Claude: sem `Co-Authored-By`, sem `Claude-Session` e sem rodapé "Generated with Claude Code", mesmo que a ferramenta sugira essas linhas.
+8. Este repositório é público. Nunca versionar segredos, dados pessoais reais nem estratégia de negócio. Isso inclui valores comerciais, políticas, pesquisas e análises, e vale também para comentários, testes, mensagens de commit e textos de PR e de issue. Valores e padrões que dependem de decisão de negócio entram por configuração por ambiente, nunca no código. Testes usam dados fictícios e exemplos genéricos.
+9. Segredos só em GitHub Secrets e Environments (enviados com `gh secret set`), em variáveis de ambiente, em `dotnet user-secrets` e em arquivos `.env` fora do Git, com um `.env.example` só com os nomes. Nunca colar chave, token, senha ou chave SSH em chat.
+10. Mantenha este arquivo atualizado a cada etapa concluída (configuração feita, decisão técnica registrada, funcionalidade entregue). Não apague o histórico: para mudar algo, acrescente uma linha nova.
+
+## Arquitetura
+
+- Monólito modular, Clean Architecture, CQRS e DDD leve.
+- Módulos da primeira fase: Identity, Marketplace, Payments e Admin. Adaptadores compartilhados para notificações, arquivos, CEP e jobs, que só conhecem o SharedKernel (os módulos usam portas).
+- Módulos em `src/Modules/<Modulo>/{Domain,Application,Infrastructure}`. Organização por funcionalidade: `Features/<Feature>/` com comando ou consulta, handler e validator.
+- Regras de dependência, verificadas por testes de arquitetura (NetArchTest): Domain não depende de nada; Application só de Domain; Infrastructure de Application; módulos não referenciam camadas internas uns dos outros (comunicam-se por contratos no SharedKernel e por eventos); nenhum módulo referencia adaptadores.
+- CQRS com despachante próprio e mínimo (sem MediatR, que passou a ser comercial): contratos separados de comando e de consulta; decoradores de validação, log, transação nos comandos e cache nas consultas; teste de arquitetura que impede a consulta de escrever.
+- Endpoints finos (Minimal APIs): validam a entrada e despacham. Sem lógica de negócio no endpoint.
+- Erros com `Result<T>` e `Error`, traduzidos para ProblemDetails (RFC 9457) com campo estável `code`.
+- `IAtomicWork`: uma conexão e transação PostgreSQL compartilhadas entre módulos, sem transação distribuída.
+- Autorização por papéis (Cliente, Profissional, Admin) e pelo dono do recurso. Sem multi-tenant.
+- Fora por enquanto: RabbitMQ, MassTransit e YARP/Gateway.
+- Entrega por fatias verticais: back-end primeiro (contrato e testes), tela logo em seguida.
+
+## Stack
+
+### Back-end
+
+- .NET 10, C# 14, ASP.NET Core 10 com Minimal APIs, OpenAPI nativo e Scalar.
+- EF Core 10 com Npgsql (snake_case, schema e migrations por módulo), FluentValidation, Mapperly.
+- Hangfire (Hangfire.PostgreSql) para jobs, SignalR para tempo real, rate limiting nativo do ASP.NET Core.
+- Solução em formato `.slnx`, versões de pacotes centralizadas em `Directory.Packages.props`, `TreatWarningsAsErrors`, `Nullable` e `ImplicitUsings` ligados.
+- Banco: enums gravados como texto, chaves uuid v7 (`Guid.CreateVersion7()`), dinheiro em `numeric(14,2)`, datas em `timestamptz`, tabelas e colunas em inglês e snake_case.
+- Pagamento atrás da porta `IPaymentGateway` (Mercado Pago), com webhooks idempotentes e máquina de estados.
+- Notificações: WhatsApp Business API oficial, push (PWA) e e-mail (Brevo). CEP: BrasilAPI com ViaCEP de reserva.
+
+### Dados e arquivos
+
+- PostgreSQL 18 (schema por módulo) com PostGIS para busca por proximidade; Redis 8 para cache e revogação de sessão.
+- Armazenamento compatível com S3 para fotos e documentos; backups do banco e dos arquivos por ambiente.
+
+### Autenticação e segurança
+
+- Login por código via telefone (OTP). JWT próprio: access token de 15 minutos em memória; refresh token de 7 dias em cookie HttpOnly, Secure e SameSite=Strict, com rotação e detecção de reuso.
+- Revogação de sessão no Redis, com falha fechada: Redis fora do ar resulta em 503, nunca em aceitar token revogado.
+- Dados pessoais sensíveis (como CPF) cifrados com AES-256-GCM (chaves versionadas) e HMAC-SHA256 para unicidade. LGPD: consentimento com versão e data; nenhum dado pessoal em log.
+- Configuração inválida derruba a partida (Options com `Validate()`).
+
+### Front-end
+
+- Angular 22 (standalone, zoneless, OnPush), NgRx Signals e vertical slices. PWA (manifest e service worker), mobile-first, tema claro e escuro.
+- SSR ou prerender nas páginas públicas. Angular Material 3 com tokens de tema, Tailwind CSS 4 e SCSS. GSAP 3.15 para animações.
+- Ícones do protótipo como SVG locais. Fonte Plus Jakarta Sans hospedada localmente.
+- Node 24, npm, TypeScript 6, ESLint (angular-eslint) e Prettier. Um único cliente HTTP com interceptors, stores por feature, componentes reutilizáveis em `shared/ui`.
+
+### Testes e qualidade
+
+- Back-end: xUnit, NetArchTest, Testcontainers (PostgreSQL e Redis), Mvc.Testing e coverlet. Projetos: UnitTests, IntegrationTests, ArchTests e TestSupport.
+- O TestSupport aceita um PostgreSQL e um Redis informados por variável de ambiente, além do Testcontainers.
+- Front-end: Jest com jest-preset-angular, e Cypress (viewport 375x667).
+- SonarQube Cloud: piso de 80% de cobertura no código novo e teto de 3% de duplicação.
+- Aparência e infraestrutura não são cobertas por TDD: revisão visual nos dois temas e em 360, 768 e 1280 px; infraestrutura validada rodando de verdade.
+
+## Identidade visual (tokens aprovados, tema claro)
+
+- Índigo `#383AFE` (botões, links, destaques); marinho `#0C1343` (texto e painéis escuros); azul-gelo `#ECF1FF`; fundo da página `#F6F8FF`; borda `#DCE3F7`; texto secundário `#565B7E`; amarelo `#FFD028` (sempre com texto marinho); amarelo claro `#FFF1B8`.
+- Cartões com raio de 18 a 22 px, botões de 12 a 14 px, chips em pílula; alvos de toque de pelo menos 44 px; botão principal de 52 a 56 px.
+- Celular 390 x 844; web com container de 1180 px. Títulos em peso 800 com letter-spacing -0,03em.
+- O tema escuro ainda está em aprovação: não implementar antes da aprovação do mantenedor.
+
+## Convenções
+
+- Identificadores em inglês; interface, URLs de tela, commits e documentação em português do Brasil. Comentários só para explicar o porquê.
+- Sem duplicação (regra dos três), preocupações transversais escritas uma vez, desempenho por padrão (paginação, projeção, sem N+1).
+- Conventional Commits em português, em commits e em títulos de PR. Corpo de PR em ASCII, com checklist: reuso? duplicação? paginação ou N+1? código antigo tocado? nasceu de teste?
+
+## Branches, ambientes e pipelines
+
+| Ambiente | Branch | Endereço (previsto) |
+| --- | --- | --- |
+| Development | `develop` | dev.zelafy.com |
+| Staging | `staging` | staging.zelafy.com |
+| Production | `main` | zelafy.com |
+
+- Branches `feature/`, `fix/`, `chore/` e `docs/` saem da `develop` e voltam por PR com squash.
+- A promoção é por PR de `develop` para `staging` e de `staging` para `main`, com merge commit.
+- Cada ambiente é um GitHub Environment (`development`, `staging`, `production`) com segredos próprios; Production exige aprovação.
+- Alvo das pipelines (GitHub Actions, ainda não criadas): CI do .NET, CI do front-end, Sonar, checagem de título de PR e de política de branch, imagens no GHCR, deploy reutilizável e release. Sempre que possível, a pipeline promove a imagem já construída (tag pelo commit) em vez de reconstruir.
+- Os três ambientes rodam em um servidor compartilhado, cada um com seu compose, rede, volumes, PostgreSQL e Redis. Nunca rodar `docker compose down -v`.
+- A versão em execução é exposta em `GET /api/version`.
+
+## Estado atual
+
+- 2026-12-12: repositório criado e vazio. Próximos passos: primeiro commit com estas bases, branches `develop` e `staging`, regras de proteção, `global.json`, esqueletos do back-end e do front-end e pipelines.
+- Em aberto: fixação da versão do SDK no `global.json`; substitutos de FluentAssertions e Moq; canal do OTP; provedor de S3; biblioteca de componentes de interface.

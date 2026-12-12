@@ -1,0 +1,32 @@
+# Zelafy
+
+Plataforma web (PWA) de serviços locais. Este repositório reúne o back-end (.NET), o front-end (Angular) e a infraestrutura de entrega.
+
+> Estado: fundação do projeto. Ainda não há código de aplicação.
+
+## Visão técnica
+
+- Monólito modular em .NET 10, com Clean Architecture, CQRS e DDD leve.
+- Front-end em Angular 22, mobile-first e instalável (PWA).
+- PostgreSQL, Redis e armazenamento compatível com S3.
+- Testes de unidade, de integração e de arquitetura, com TDD desde o início.
+- Detalhes de stack, arquitetura e método de trabalho: [CLAUDE.md](CLAUDE.md).
+
+## Ambientes e branches
+
+| Ambiente | Branch | Endereço (previsto) |
+| --- | --- | --- |
+| Development | `develop` | dev.zelafy.com |
+| Staging | `staging` | staging.zelafy.com |
+| Production | `main` | zelafy.com |
+
+O trabalho nasce em branches `feature/`, `fix/`, `chore/` ou `docs/`, saídas da `develop`, e volta por pull request. A promoção segue de `develop` para `staging` e de `staging` para `main`, também por pull request.
+
+## Segurança
+
+- Segredos nunca entram no repositório: ficam em variáveis de ambiente e em GitHub Secrets e Environments.
+- Falhas de segurança devem ser comunicadas ao mantenedor por canal privado, nunca em issue pública.
+
+## Licença
+
+Todos os direitos reservados. Nenhuma licença de uso, cópia, modificação ou distribuição é concedida.

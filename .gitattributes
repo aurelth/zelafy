@@ -1,0 +1,24 @@
+# Normaliza as quebras de linha: o repositório e a pasta de trabalho usam LF,
+# inclusive no Windows. Só os arquivos que o Windows exige em CRLF ficam como CRLF.
+* text=auto eol=lf
+
+*.sln text eol=crlf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Scripts e imagens que rodam em Linux precisam de LF
+*.sh text eol=lf
+Dockerfile* text eol=lf
+
+# Binários: não converter
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary

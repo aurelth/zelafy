@@ -1,0 +1,79 @@
+# ---------------------------------------------------------------------------
+# Segredos e configuração local: NUNCA versionar (repositório público)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+secrets.json
+appsettings.Local.json
+appsettings.*.local.json
+
+# Dumps e backups de banco (podem conter dados pessoais reais)
+*.dump
+*.bak
+backups/
+
+# ---------------------------------------------------------------------------
+# Claude, IDEs e editores
+# ---------------------------------------------------------------------------
+.claude/settings.local.json
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+*.userprefs
+
+# ---------------------------------------------------------------------------
+# .NET
+# ---------------------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+artifacts/
+TestResults/
+*.trx
+*.nupkg
+*.snupkg
+*.log
+
+# Cobertura e análise de qualidade
+coverage/
+coverage.*.xml
+*.coverage
+.sonarqube/
+.scannerwork/
+
+# ---------------------------------------------------------------------------
+# Node e Angular
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+out-tsc/
+.angular/
+.cache/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
+
+# ---------------------------------------------------------------------------
+# Docker (volumes locais de desenvolvimento)
+# ---------------------------------------------------------------------------
+.data/
+
+# ---------------------------------------------------------------------------
+# Sistema operacional
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
