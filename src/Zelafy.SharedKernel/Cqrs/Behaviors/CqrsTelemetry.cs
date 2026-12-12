@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
 namespace Zelafy.SharedKernel.Cqrs;
 
 /// <summary>
@@ -20,4 +23,19 @@ public static class CqrsTelemetry
     public const string OutcomeTag = "zelafy.request.outcome";
 
     public const string ErrorCodeTag = "zelafy.error.code";
+
+    // Uma fonte e um medidor para o processo todo. Ficam aqui, numa classe sem genéricos, porque o
+    // comportamento de log existe uma vez por tipo de pedido e criaria um medidor para cada um.
+    internal static readonly ActivitySource Source = new(Name);
+
+    private static readonly Meter Meter = new(Name);
+
+    internal static readonly Counter<long> Requests = Meter.CreateCounter<long>(
+        RequestCountName,
+        description: "Pedidos (comandos e consultas) tratados pelo pipeline.");
+
+    internal static readonly Histogram<double> Duration = Meter.CreateHistogram<double>(
+        RequestDurationName,
+        unit: "ms",
+        description: "Duração de cada pedido, do comportamento de log até o fim do handler.");
 }

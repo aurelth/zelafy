@@ -15,7 +15,7 @@ public sealed class Result<T> : Result, IResult<Result<T>>
         ? _value!
         : throw new InvalidOperationException($"O resultado é uma falha ('{Error.Code}') e não tem valor.");
 
-    static Result<T> IResult<Result<T>>.FromError(Error error) => throw new NotImplementedException();
+    static Result<T> IResult<Result<T>>.FromError(Error error) => Failure<T>(error);
 
     public static implicit operator Result<T>(T value) => Success(value);
 

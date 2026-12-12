@@ -1,6 +1,8 @@
 using System.Reflection;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Zelafy.SharedKernel.Cqrs.Behaviors;
 
 namespace Zelafy.SharedKernel.Cqrs;
 
@@ -14,8 +16,10 @@ public static class CqrsServiceCollectionExtensions
     ];
 
     /// <summary>
-    /// Registra os despachantes e todos os handlers concretos encontrados nos assemblies informados.
+    /// Registra os despachantes, o pipeline (log e telemetria, validação e, nos comandos, transação, nessa ordem)
+    /// e os handlers e validadores concretos encontrados nos assemblies informados.
     /// Dois handlers para o mesmo comando ou consulta derrubam a partida.
+    /// O host precisa registrar o <c>ILogger&lt;&gt;</c> e o <see cref="Persistence.IAtomicWork"/>.
     /// </summary>
     public static IServiceCollection AddCqrs(this IServiceCollection services, params Assembly[] assemblies)
     {
@@ -35,16 +39,36 @@ public static class CqrsServiceCollectionExtensions
 
         services.TryAddScoped<ICommandDispatcher, CommandDispatcher>();
         services.TryAddScoped<IQueryDispatcher, QueryDispatcher>();
+        services.TryAddSingleton(TimeProvider.System);
+        AddBehaviors(services);
 
         foreach (var implementation in candidateTypes.Where(IsConcreteClass))
         {
-            foreach (var service in implementation.GetInterfaces().Where(IsHandlerInterface))
+            foreach (var service in implementation.GetInterfaces())
             {
-                RegisterHandler(services, service, implementation);
+                if (IsHandlerInterface(service))
+                {
+                    RegisterHandler(services, service, implementation);
+                }
+                else if (IsValidatorInterface(service))
+                {
+                    // Um escopo por requisição, como os handlers: um validador pode precisar de serviços de escopo.
+                    services.TryAddEnumerable(ServiceDescriptor.Scoped(service, implementation));
+                }
             }
         }
 
         return services;
+    }
+
+    // A ordem do registro é a ordem de execução, do mais externo ao mais interno. O log vem primeiro para
+    // enxergar até a falha da validação e da transação. A transação exige IBaseCommand: o contêiner a ignora
+    // para uma consulta. O cache das consultas entra com a primeira consulta que precisar dele.
+    private static void AddBehaviors(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>)));
     }
 
     private static bool IsConcreteClass(Type type)
@@ -52,6 +76,9 @@ public static class CqrsServiceCollectionExtensions
 
     private static bool IsHandlerInterface(Type type)
         => type.IsGenericType && HandlerInterfaces.Contains(type.GetGenericTypeDefinition());
+
+    private static bool IsValidatorInterface(Type type)
+        => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IValidator<>);
 
     private static void RegisterHandler(IServiceCollection services, Type service, Type implementation)
     {

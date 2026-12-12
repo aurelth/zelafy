@@ -31,7 +31,7 @@ public class Result : IResult<Result>
 
     public Error Error { get; }
 
-    static Result IResult<Result>.FromError(Error error) => throw new NotImplementedException();
+    static Result IResult<Result>.FromError(Error error) => Failure(error);
 
     public static Result Success() => new(isSuccess: true, Error.None);
 

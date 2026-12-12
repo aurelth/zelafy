@@ -107,6 +107,19 @@ public class PipelineTests
     }
 
     [Fact]
+    public async Task CommandWithoutAHandler_FailsBeforeAnyBehaviorRuns()
+    {
+        // Falta de handler é erro de configuração: nem a transação chega a ser aberta.
+        using var host = new TestHost();
+
+        var act = () => host.Commands.Dispatch(new UnhandledCommand());
+
+        await act.Should().ThrowExactlyAsync<InvalidOperationException>();
+        host.Log.Calls.Should().BeEmpty();
+        host.Sink.Entries.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Dispatch_PassesTheCancellationTokenThroughTheWholeChain()
     {
         using var host = new TestHost();
