@@ -1,4 +1,6 @@
 using System.Reflection;
+using Zelafy.Identity.Application;
+using Zelafy.Identity.Domain;
 using Zelafy.Persistence;
 using Zelafy.SharedKernel.Results;
 
@@ -12,5 +14,7 @@ internal static class Architecture
         typeof(Result).Assembly,
         typeof(Program).Assembly,
         typeof(PersistenceServiceCollectionExtensions).Assembly,
+        typeof(User).Assembly,
+        typeof(IdentityApplicationExtensions).Assembly,
     ];
 }

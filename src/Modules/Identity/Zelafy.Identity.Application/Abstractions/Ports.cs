@@ -1,0 +1,73 @@
+using Zelafy.Identity.Domain;
+using Zelafy.SharedKernel.Results;
+
+namespace Zelafy.Identity.Application.Abstractions;
+
+// Os repositórios gravam na hora (sem "salvar depois"): a transação do comando, aberta pelo pipeline, é que
+// confirma ou desfaz tudo junto.
+public interface ILoginChallengeRepository
+{
+    /// <summary>O desafio mais recente do celular, ou nulo se nunca pediu código.</summary>
+    Task<LoginChallenge?> FindLatest(PhoneNumber phone, CancellationToken cancellationToken);
+
+    /// <summary>Os instantes em que o celular pediu código depois de <paramref name="since"/> (o limite não conta), do mais antigo ao mais novo.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> CreatedSince(PhoneNumber phone, DateTimeOffset since, CancellationToken cancellationToken);
+
+    Task Add(LoginChallenge challenge, CancellationToken cancellationToken);
+
+    Task Update(LoginChallenge challenge, CancellationToken cancellationToken);
+}
+
+public interface IUserRepository
+{
+    Task<User?> Find(Guid id, CancellationToken cancellationToken);
+
+    Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken);
+
+    Task Add(User user, CancellationToken cancellationToken);
+
+    Task Update(User user, CancellationToken cancellationToken);
+}
+
+public interface ISessionRepository
+{
+    Task<UserSession?> FindByTokenHash(string tokenHash, CancellationToken cancellationToken);
+
+    Task Add(UserSession session, CancellationToken cancellationToken);
+
+    Task Update(UserSession session, CancellationToken cancellationToken);
+
+    /// <summary>Encerra todas as sessões da família que ainda não estão encerradas.</summary>
+    Task RevokeFamily(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+/// <summary>Entrega o código ao celular. O provedor de SMS é decidido na infraestrutura.</summary>
+public interface IOtpSender
+{
+    Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken);
+}
+
+/// <summary>Gera o código e o resumo dele. O resumo é ligado ao celular: o código de um número não vale em outro.</summary>
+public interface IOtpCodes
+{
+    string Generate();
+
+    string Hash(PhoneNumber phone, string code);
+}
+
+public interface IRefreshTokens
+{
+    IssuedRefreshToken New();
+
+    string Hash(string token);
+}
+
+public interface IAccessTokens
+{
+    AccessToken Issue(User user, DateTimeOffset now);
+}
+
+public sealed record AccessToken(string Value, DateTimeOffset ExpiresAt);
+
+/// <summary>O refresh token como o cliente o recebe (<see cref="Value"/>) e como o banco o guarda (<see cref="Hash"/>).</summary>
+public sealed record IssuedRefreshToken(string Value, string Hash);

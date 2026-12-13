@@ -9,6 +9,8 @@
     <File Path="tests/Directory.Build.props" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Modules/Identity/Zelafy.Identity.Application/Zelafy.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/Zelafy.Identity.Domain/Zelafy.Identity.Domain.csproj" />
     <Project Path="src/Zelafy.Api/Zelafy.Api.csproj" />
     <Project Path="src/Zelafy.Persistence/Zelafy.Persistence.csproj" />
     <Project Path="src/Zelafy.SharedKernel/Zelafy.SharedKernel.csproj" />

@@ -8,6 +8,8 @@
     <ProjectReference Include="..\..\src\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Zelafy.Api\Zelafy.Api.csproj" />
     <ProjectReference Include="..\..\src\Zelafy.Persistence\Zelafy.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Domain\Zelafy.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Application\Zelafy.Identity.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
