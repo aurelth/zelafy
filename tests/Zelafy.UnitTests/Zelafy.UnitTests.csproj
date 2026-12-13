@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Zelafy.Api\Zelafy.Api.csproj" />
   </ItemGroup>
 
 </Project>
