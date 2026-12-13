@@ -1,0 +1,25 @@
+# Contexto de build dos containers (a raiz do repositorio): so entra o que os Dockerfiles copiam.
+# O contexto fica pequeno, o build rapido, e nenhum arquivo local sensivel chega a uma imagem.
+**/.git
+**/.github
+**/.vs
+**/.idea
+**/bin
+**/obj
+**/node_modules
+**/.angular
+**/dist
+**/coverage
+**/TestResults
+
+# Segredos locais: nunca entram em imagem.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Nao fazem parte de nenhuma imagem (infra/docker precisa entrar: o Dockerfile do web copia o nginx.web.conf).
+tests
+infra/deploy
+infra/github
+compose.dev.yaml
+**/*.md

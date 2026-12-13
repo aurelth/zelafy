@@ -1,0 +1,25 @@
+# Imagem da API do Zelafy. O contexto de build e a raiz do repositorio:
+#   docker build --file infra/docker/Dockerfile.api --tag zelafy-api .
+
+# O global.json do repositorio pede o SDK 10.0.116 (faixa 1xx) para o CI e para os computadores locais, mas a
+# Microsoft so publica imagem do SDK na faixa de recursos mais nova (hoje 10.0.4xx). Por isso o global.json nao
+# entra nesta etapa: o SDK daqui e o da imagem, fixado exatamente pela tag abaixo (a troca de versao e um PR).
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
+WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY src/ src/
+RUN dotnet restore src/Zelafy.Api/Zelafy.Api.csproj
+RUN dotnet publish src/Zelafy.Api/Zelafy.Api.csproj \
+    --configuration Release --no-restore --output /app/publish \
+    -p:UseAppHost=false -p:ContinuousIntegrationBuild=true
+
+# "chiseled-extra": sem shell e sem gerenciador de pacotes, usuario sem privilegios e com ICU e tzdata.
+# Por nao ter shell nem wget, a imagem nao tem HEALTHCHECK proprio: a prontidao e conferida de fora (deploy.sh).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS final
+LABEL org.opencontainers.image.source="https://github.com/aurelth/zelafy" \
+      org.opencontainers.image.title="zelafy-api"
+WORKDIR /app
+COPY --from=build /app/publish ./
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Zelafy.Api.dll"]

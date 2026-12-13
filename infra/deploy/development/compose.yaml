@@ -1,0 +1,85 @@
+# Compose de DEPLOY do ambiente Development (dev.zelafy.com), na VPS. Quem o sobe e o deploy.sh, chamado pelo
+# workflow cd; ele passa a tag da imagem em ZELAFY_TAG, e os segredos vem do arquivo .env que o workflow grava no
+# servidor (nunca no repositorio).
+#
+# A VPS e compartilhada com outras aplicacoes: este projeto tem nome, rede e volume proprios, e so a porta
+# 127.0.0.1:5320 sai dele. Nunca rode "docker compose down -v" aqui: o -v apaga o volume do banco.
+name: zelafy-development
+
+x-logging: &default-logging
+  # Rotacao dos logs do Docker: sem limite, o disco da VPS encheria.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zelafy
+      POSTGRES_DB: zelafy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD no arquivo .env do servidor}
+    volumes:
+      # A partir do PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql/18/docker, entao o volume
+      # fica no diretorio pai.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # O -h 127.0.0.1 importa: durante a inicializacao o servidor temporario so aceita o socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U zelafy -d zelafy"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    mem_limit: 512m
+    logging: *default-logging
+
+  api:
+    image: ${ZELAFY_IMAGE_PREFIX:-ghcr.io/aurelth/zelafy}/api:${ZELAFY_TAG:?Falta ZELAFY_TAG, rode o deploy.sh}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # "Dev" e um nome proprio, de proposito diferente de "Development": Development liga o log legivel de
+      # console e a pagina de erro detalhada, que nao servem a um servidor. Aqui o log e JSON e o erro e um ProblemDetails.
+      ASPNETCORE_ENVIRONMENT: Dev
+      ZELAFY_VERSION: ${ZELAFY_TAG}
+      Postgres__ConnectionString: Host=db;Port=5432;Database=zelafy;Username=zelafy;Password=${POSTGRES_PASSWORD}
+      Postgres__MigrateOnStart: "true"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Falta JWT_SIGNING_KEY no arquivo .env do servidor}
+      Identity__Otp__HashKey: ${OTP_HASH_KEY:?Falta OTP_HASH_KEY no arquivo .env do servidor}
+      # Sem provedor de SMS ainda: o codigo de login aparece no log da API (so em ambientes que nao sao Production).
+      Identity__Otp__Sender: Log
+    mem_limit: 512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  web:
+    image: ${ZELAFY_IMAGE_PREFIX:-ghcr.io/aurelth/zelafy}/web:${ZELAFY_TAG:?Falta ZELAFY_TAG, rode o deploy.sh}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      # Só o nginx da VPS (que termina o TLS) alcanca o container.
+      - "127.0.0.1:5320:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 3 -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    mem_limit: 128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+volumes:
+  pgdata:
+    name: zelafy-development-pgdata
