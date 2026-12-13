@@ -1,0 +1,69 @@
+name: web-ci
+
+on:
+  pull_request:
+    branches: [develop, staging, main]
+  push:
+    branches: [develop, staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NG_CLI_ANALYTICS: "false"
+
+jobs:
+  web-build-test:
+    name: web-build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v7
+
+      - name: Instalar o Node indicado no .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Mostrar as versoes do Node e do npm
+        run: |
+          node --version
+          npm --version
+
+      - name: Instalar as dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Rodar o lint
+        run: npm run lint
+
+      - name: Verificar a formatacao
+        run: npm run format:check
+
+      - name: Rodar os testes com cobertura (piso de 80%)
+        run: npm run test:coverage
+
+      - name: Compilar para producao (com os limites de tamanho)
+        run: npm run build
+
+      - name: Medir a duplicacao (limite no .jscpd.web.json)
+        working-directory: .
+        run: npx --yes jscpd@4.3.0 --config .jscpd.web.json
+
+      - name: Guardar a cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-coverage
+          path: web/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,10 @@
+{
+  "path": ["web/src"],
+  "pattern": "**/*.{ts,html,scss}",
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**"],
+  "gitignore": true,
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 3,
+  "reporters": ["console"]
+}

@@ -1,0 +1,6 @@
+# Herda o .editorconfig da raiz do repositorio; aqui so o que muda no front-end.
+[*]
+indent_size = 2
+
+[*.ts]
+quote_type = single

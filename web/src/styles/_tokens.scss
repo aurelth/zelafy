@@ -1,0 +1,58 @@
+// Tokens de cor do Zelafy, tirados do protótipo aprovado em 2026-12-05.
+// Tema claro por padrao; o escuro vem de data-theme="dark" no <html> (ver ThemeStore).
+// Trocar um valor aqui exige conferir o protótipo: tokens.spec.ts guarda os valores e os contrastes.
+
+:root {
+  color-scheme: light;
+
+  --zf-page: #f6f8ff;
+  --zf-surface: #ffffff;
+  --zf-surface-soft: #ecf1ff;
+  --zf-panel: #0c1343;
+  --zf-border: #dce3f7;
+  --zf-field-border: #7f87b5;
+
+  --zf-text: #0c1343;
+  --zf-text-muted: #565b7e;
+  --zf-on-panel: #c9d2f5;
+  --zf-on-panel-border: #2a3270;
+
+  --zf-brand: #383afe;
+  --zf-on-brand: #ffffff;
+  --zf-link: #383afe;
+
+  --zf-accent: #ffd028;
+  --zf-accent-soft: #fff1b8; // o texto sobre ele usa --zf-on-accent, nos dois temas
+  --zf-on-accent: #0c1343;
+
+  --zf-verified-bg: #e3e8ff;
+  --zf-verified-text: #2b2e9e;
+  --zf-chip-bg: #f0f2fa;
+  --zf-chip-text: #3a3f63;
+
+  --zf-error: #b3261e;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --zf-page: #0c1343;
+  --zf-surface: #151c5f;
+  --zf-surface-soft: #1e2772;
+  --zf-panel: #070b2d;
+  --zf-border: #36408c;
+  --zf-field-border: #6a74c0;
+
+  --zf-text: #f4f6ff;
+  --zf-text-muted: #aeb6e3;
+  --zf-on-panel-border: #36408c;
+
+  --zf-link: #9ea4ff;
+
+  --zf-verified-bg: #262f8f;
+  --zf-verified-text: #c9ceff;
+  --zf-chip-bg: #1f2870;
+  --zf-chip-text: #c9d2f5;
+
+  --zf-error: #ffb4ab;
+}

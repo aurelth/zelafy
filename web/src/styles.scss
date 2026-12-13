@@ -1,0 +1,44 @@
+@use './styles/tokens';
+
+// Em @layer base de propósito: o Tailwind 4 deixa CSS fora de camada vencer os utilitários,
+// e estas regras são só o ponto de partida; uma classe como font-bold precisa poder mudá-las.
+@layer base {
+  html {
+    background: var(--zf-page);
+    color: var(--zf-text);
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--zf-page);
+    color: var(--zf-text);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  // Títulos do protótipo: peso 800 e letter-spacing -0,03em.
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--zf-link);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
