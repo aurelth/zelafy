@@ -1,0 +1,231 @@
+name: cd
+
+# Entrega continua do ambiente Development (dev.zelafy.com): a cada merge na develop, constroi e publica as imagens
+# no GHCR e faz o deploy na VPS. Staging e Production vem depois, com o PR de promocao.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um deploy por vez; um deploy em andamento nunca e cancelado no meio.
+concurrency:
+  group: cd-development
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: images
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    env:
+      IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v7
+
+      - name: Definir a tag das imagens
+        id: meta
+        run: |
+          set -euo pipefail
+          echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Construir a imagem da API
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          docker build --pull --file infra/docker/Dockerfile.api --tag "$prefix/api:$TAG" .
+
+      - name: Construir a imagem do web
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          docker build --pull --file infra/docker/Dockerfile.web --tag "$prefix/web:$TAG" .
+
+      - name: Conferir a configuracao do nginx da imagem web
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          docker run --rm "$prefix/web:$TAG" nginx -t
+
+      - name: Subir a imagem web sozinha e olhar as respostas
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          docker run -d --name zelafy-web-smoke -p 18080:8080 "$prefix/web:$TAG"
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18080/healthz >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(curl -fsS http://127.0.0.1:18080/healthz)" = "ok"
+          curl -fsS http://127.0.0.1:18080/ | grep -q '<zf-root'
+          curl -fsS http://127.0.0.1:18080/entrar | grep -q '<zf-root'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/nao-existe.js)" = "404"
+
+      - name: Subir a imagem da API sozinha e olhar as respostas
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          # Valores descartaveis, so para a API aceitar a configuracao e subir; nenhum banco existe neste teste.
+          docker run -d --name zelafy-api-smoke -p 18081:8080 \
+            -e ASPNETCORE_ENVIRONMENT=Dev \
+            -e ZELAFY_VERSION="$TAG" \
+            -e "Postgres__ConnectionString=Host=127.0.0.1;Port=1;Database=smoke;Username=smoke;Password=smoke" \
+            -e "Jwt__SigningKey=$(openssl rand -base64 48 | tr -d '\n')" \
+            -e "Identity__Otp__HashKey=$(openssl rand -base64 48 | tr -d '\n')" \
+            -e Identity__Otp__Sender=Log \
+            "$prefix/api:$TAG"
+          for _ in $(seq 1 30); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18081/healthz >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          test "$(curl -fsS http://127.0.0.1:18081/healthz)" = "ok"
+          curl -fsS http://127.0.0.1:18081/api/version | grep -q "\"$TAG\""
+          # Sem banco, a prontidao tem de dizer 503: prova que a verificacao existe e nao e sempre 200.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/healthz/ready)" = "503"
+
+      - name: Mostrar os logs dos testes de fumaca quando algo falhar
+        if: failure()
+        run: |
+          docker ps -a || true
+          docker logs --tail 80 zelafy-web-smoke || true
+          docker logs --tail 80 zelafy-api-smoke || true
+
+      - name: Publicar as imagens no GHCR
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          REGISTRY_USER: ${{ github.repository_owner }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          prefix="${IMAGE_PREFIX,,}"
+          printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          docker push "$prefix/api:$TAG"
+          docker push "$prefix/web:$TAG"
+
+  deploy:
+    name: deploy
+    needs: images
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: development
+      url: https://dev.zelafy.com
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ needs.images.outputs.tag }}
+      # Relativo ao diretorio pessoal do usuario de deploy no servidor.
+      REMOTE_DIR: zelafy/development
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v7
+
+      - name: Preparar o acesso ao servidor
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_USER DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta o segredo $name no Environment development"
+              exit 1
+            fi
+          done
+          [[ $DEPLOY_HOST =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::DEPLOY_HOST fora do formato esperado"; exit 1; }
+          [[ $DEPLOY_USER =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || { echo "::error::DEPLOY_USER fora do formato esperado"; exit 1; }
+          install -d -m 700 ~/.ssh
+          # O PowerShell 5.1 grava segredos com fim de linha do Windows: tira o CR.
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/zelafy_deploy
+          chmod 600 ~/.ssh/zelafy_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          printf '%s\n' \
+            'Host zelafy-vps' \
+            "  HostName $DEPLOY_HOST" \
+            "  User $DEPLOY_USER" \
+            '  IdentityFile ~/.ssh/zelafy_deploy' \
+            '  IdentitiesOnly yes' \
+            '  BatchMode yes' \
+            '  StrictHostKeyChecking yes' \
+            '  ConnectTimeout 20' \
+            '  ServerAliveInterval 15' \
+            > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+          ssh zelafy-vps 'echo "acesso ssh ok"'
+
+      - name: Enviar os arquivos do deploy
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
+          ssh zelafy-vps "umask 077 && mkdir -p '$REMOTE_DIR'"
+          scp infra/deploy/development/compose.yaml infra/deploy/deploy.sh infra/deploy/development/nginx-host.conf "zelafy-vps:$REMOTE_DIR/"
+
+      - name: Gravar o arquivo .env no servidor
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+          OTP_HASH_KEY: ${{ secrets.OTP_HASH_KEY }}
+        run: |
+          set -euo pipefail
+          postgres_password="$(printf '%s' "$POSTGRES_PASSWORD" | tr -d '\r\n')"
+          jwt_signing_key="$(printf '%s' "$JWT_SIGNING_KEY" | tr -d '\r\n')"
+          otp_hash_key="$(printf '%s' "$OTP_HASH_KEY" | tr -d '\r\n')"
+          [[ $postgres_password =~ ^[A-Za-z0-9]{24,}$ ]] || { echo "::error::POSTGRES_PASSWORD fora do formato esperado (24 ou mais letras e numeros)"; exit 1; }
+          [[ $jwt_signing_key =~ ^[A-Za-z0-9+/=]{44,}$ ]] || { echo "::error::JWT_SIGNING_KEY fora do formato esperado (base64 de 32 bytes ou mais)"; exit 1; }
+          [[ $otp_hash_key =~ ^[A-Za-z0-9+/=]{44,}$ ]] || { echo "::error::OTP_HASH_KEY fora do formato esperado (base64 de 32 bytes ou mais)"; exit 1; }
+          # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\n' \
+            "$postgres_password" "$jwt_signing_key" "$otp_hash_key" \
+            | ssh zelafy-vps "umask 077 && cat > '$REMOTE_DIR/.env.new' && mv -f '$REMOTE_DIR/.env.new' '$REMOTE_DIR/.env'"
+
+      - name: Executar o deploy no servidor
+        env:
+          REGISTRY_USER: ${{ github.repository_owner }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029  # REMOTE_DIR, TAG e o usuario sao valores nossos e validados: expandir aqui e o que se quer
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh zelafy-vps "bash '$REMOTE_DIR/deploy.sh' '$TAG' '$REGISTRY_USER'"
+
+      - name: Teste de fumaca publico
+        # Aviso, nao falha: enquanto o nginx e o certificado de dev.zelafy.com nao existem, a resposta publica ainda
+        # nao e a da aplicacao. O deploy ja foi validado pelo proprio deploy.sh dentro do servidor.
+        run: |
+          for _ in 1 2 3; do
+            if curl -fsS --max-time 10 https://dev.zelafy.com/api/version | grep -q "\"$TAG\""; then
+              echo "dev.zelafy.com responde com a versao $TAG"
+              echo "Development: $TAG em https://dev.zelafy.com" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::https://dev.zelafy.com ainda nao responde com a versao $TAG (nginx e certificado ja foram configurados no servidor?)"
+          echo "Development: $TAG no servidor; o endereco publico ainda nao responde" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apagar a chave do disco do runner
+        if: always()
+        run: rm -f ~/.ssh/zelafy_deploy ~/.ssh/config ~/.ssh/known_hosts

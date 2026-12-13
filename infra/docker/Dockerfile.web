@@ -1,0 +1,19 @@
+# Imagem do front-end do Zelafy: o Angular compilado, servido pelo nginx sem privilegios (porta 8080), que
+# tambem encaminha /api/ para a API. O contexto de build e a raiz do repositorio:
+#   docker build --file infra/docker/Dockerfile.web --tag zelafy-web .
+FROM node:24-alpine AS build
+WORKDIR /app
+ENV NG_CLI_ANALYTICS=false \
+    CI=true
+# O package.json e o lock vao antes do codigo: enquanto eles nao mudam, o npm ci vem do cache de camadas.
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS final
+LABEL org.opencontainers.image.source="https://github.com/aurelth/zelafy" \
+      org.opencontainers.image.title="zelafy-web"
+COPY infra/docker/nginx.web.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/zelafy-web/browser /usr/share/nginx/html
+EXPOSE 8080

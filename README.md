@@ -2,7 +2,7 @@
 
 Plataforma web (PWA) de serviços locais. Este repositório reúne o back-end (.NET), o front-end (Angular) e a infraestrutura de entrega.
 
-> Estado: back-end em construção (API, persistência e login por código de celular). O front-end (`web/`) tem o esqueleto do Angular (PWA, tema claro e escuro), ainda sem telas.
+> Estado: back-end em construção (API, persistência e login por código de celular). O front-end (`web/`) tem o esqueleto do Angular (PWA, tema claro e escuro), ainda sem telas. As imagens e o deploy automático de Development estão preparados (workflow `cd`), a entrar em operação com o primeiro deploy.
 
 ## Visão técnica
 
@@ -19,6 +19,8 @@ Plataforma web (PWA) de serviços locais. Este repositório reúne o back-end (.
 | Development | `develop` | dev.zelafy.com |
 | Staging | `staging` | staging.zelafy.com |
 | Production | `main` | zelafy.com |
+
+O deploy automático de Development (imagens no GHCR, compose e `deploy.sh`) está descrito na seção "Imagens e deploy (Development)" do [CLAUDE.md](CLAUDE.md).
 
 O trabalho nasce em branches `feat/`, `fix/`, `chore/` ou `docs/`, saídas da `develop`, e volta por pull request. A promoção segue de `develop` para `staging` e de `staging` para `main`, também por pull request.
 
