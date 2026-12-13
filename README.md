@@ -2,7 +2,7 @@
 
 Plataforma web (PWA) de serviços locais. Este repositório reúne o back-end (.NET), o front-end (Angular) e a infraestrutura de entrega.
 
-> Estado: fundação do projeto. Ainda não há código de aplicação.
+> Estado: back-end em construção (API, persistência e login por código de celular). O front-end ainda não foi criado.
 
 ## Visão técnica
 
@@ -20,7 +20,11 @@ Plataforma web (PWA) de serviços locais. Este repositório reúne o back-end (.
 | Staging | `staging` | staging.zelafy.com |
 | Production | `main` | zelafy.com |
 
-O trabalho nasce em branches `feature/`, `fix/`, `chore/` ou `docs/`, saídas da `develop`, e volta por pull request. A promoção segue de `develop` para `staging` e de `staging` para `main`, também por pull request.
+O trabalho nasce em branches `feat/`, `fix/`, `chore/` ou `docs/`, saídas da `develop`, e volta por pull request. A promoção segue de `develop` para `staging` e de `staging` para `main`, também por pull request.
+
+## Desenvolvimento local
+
+O banco de desenvolvimento sobe com `docker compose -f compose.dev.yaml up -d --wait` e a API roda com `dotnet run --project src/Zelafy.Api`. O passo a passo completo, com a senha e as chaves locais, está na seção "Desenvolvimento local" do [CLAUDE.md](CLAUDE.md).
 
 ## Segurança
 

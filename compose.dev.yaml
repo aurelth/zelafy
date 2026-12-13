@@ -1,0 +1,33 @@
+# Compose de DESENVOLVIMENTO, para o computador local. Sobe só o que a API precisa hoje: o PostgreSQL.
+# Development, Staging e Production têm composes próprios, com rede, volumes e banco próprios.
+# A senha vem do arquivo .env (o Git o ignora); veja o .env.example. Nunca versione senha.
+name: zelafy-dev
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zelafy
+      POSTGRES_DB: zelafy_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env, copiando o .env.example}
+    ports:
+      # Só o próprio computador alcança o banco.
+      - "127.0.0.1:5442:5432"
+    volumes:
+      # A partir do PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql/18/docker,
+      # então o volume fica no diretório pai.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # O -h 127.0.0.1 importa: durante a inicialização o servidor temporário só aceita o socket local,
+      # então a checagem por TCP só passa quando o banco definitivo está no ar.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U zelafy -d zelafy_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    mem_limit: 512m
+
+volumes:
+  pgdata:
+    name: zelafy-dev-pgdata
