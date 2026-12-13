@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Zelafy</title>
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="382.67" cy="129.33" r="79.17" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="50.17" y="81.83" width="380" height="380" rx="116.11" fill="#383AFE" mask="url(#cut)"/>
+  <g transform="translate(134.61 166.28) scale(8.8)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 6.5h12L6 17.5h12"/>
+  </g>
+  <circle cx="382.67" cy="129.33" r="58.06" fill="#FFD028"/>
+</svg>

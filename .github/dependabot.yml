@@ -25,3 +25,31 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Os pacotes do Angular andam juntos: um PR so, para nao quebrar a combinacao de versoes.
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "@schematics/*"]
+    ignore:
+      # Acompanham a versao major do Angular: so mudam junto com a decisao de atualizar o Angular.
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "angular-eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@ngrx/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jest-preset-angular"
+        update-types: ["version-update:semver-major"]
+      # O Angular aceita uma faixa estreita do TypeScript (hoje 6.0.x).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Acompanha o Node 24 do .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

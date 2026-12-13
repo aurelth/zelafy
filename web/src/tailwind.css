@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+/* Os tokens (cores) moram em styles/_tokens.scss; aqui só viram utilitários do Tailwind. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  --color-page: var(--zf-page);
+  --color-surface: var(--zf-surface);
+  --color-surface-soft: var(--zf-surface-soft);
+  --color-panel: var(--zf-panel);
+  --color-line: var(--zf-border);
+  --color-field-line: var(--zf-field-border);
+  --color-ink: var(--zf-text);
+  --color-ink-muted: var(--zf-text-muted);
+  --color-on-panel: var(--zf-on-panel);
+  --color-on-panel-line: var(--zf-on-panel-border);
+  --color-brand: var(--zf-brand);
+  --color-on-brand: var(--zf-on-brand);
+  --color-link: var(--zf-link);
+  --color-accent: var(--zf-accent);
+  --color-accent-soft: var(--zf-accent-soft);
+  --color-on-accent: var(--zf-on-accent);
+  --color-verified: var(--zf-verified-bg);
+  --color-on-verified: var(--zf-verified-text);
+  --color-chip: var(--zf-chip-bg);
+  --color-on-chip: var(--zf-chip-text);
+  --color-danger: var(--zf-error);
+}
