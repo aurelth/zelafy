@@ -123,6 +123,33 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - Os três ambientes rodam em um servidor compartilhado, cada um com seu compose, rede, volumes, PostgreSQL e Redis. Nunca rodar `docker compose down -v`.
 - A versão em execução é exposta em `GET /api/version`.
 
+## Desenvolvimento local
+
+O compose de desenvolvimento (`compose.dev.yaml`) sobe só o PostgreSQL 18, em `127.0.0.1:5442` (banco `zelafy_dev`, usuário `zelafy`, dados no volume `zelafy-dev-pgdata`). A senha vem do arquivo `.env`, que o Git ignora; o `.env.example` traz só o nome da variável. A API roda no computador, com `dotnet run`, e não dentro do compose; o front-end vai conversar com ela em `http://localhost:5100`. Passo a passo (PowerShell, na raiz do repositório, com o Docker em execução; nenhum comando mostra a senha nem as chaves):
+
+```powershell
+# 1. Gere a senha do banco e grave no .env (uma vez)
+$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $senha = [BitConverter]::ToString($b).Replace('-','')
+Copy-Item .env.example .env
+(Get-Content .env) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$senha" | Set-Content .env
+
+# 2. Suba o banco e espere ele ficar saudável
+docker compose -f compose.dev.yaml up -d --wait
+
+# 3. Configure a API com user-secrets (uma vez): cadeia de conexão e duas chaves aleatórias de 48 bytes
+$senha = (Select-String -Path .env -Pattern '^POSTGRES_PASSWORD=(.+)$').Matches[0].Groups[1].Value
+dotnet user-secrets set "Postgres:ConnectionString" "Host=127.0.0.1;Port=5442;Database=zelafy_dev;Username=zelafy;Password=$senha" --project src/Zelafy.Api | Out-Null
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b)) --project src/Zelafy.Api | Out-Null
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); dotnet user-secrets set "Identity:Otp:HashKey" ([Convert]::ToBase64String($b)) --project src/Zelafy.Api | Out-Null
+
+# 4. Rode a API
+dotnet run --project src/Zelafy.Api
+```
+
+- Em `Development` a API aplica as migrations na partida (`Postgres:MigrateOnStart`) e usa o remetente de SMS `Log`, que escreve o código de login no log (evento 4001, com o celular mascarado). Para conferir, com a API rodando, em outro terminal: `Invoke-RestMethod http://localhost:5100/healthz/ready` e `Invoke-RestMethod -Method Post -Uri http://localhost:5100/api/auth/code -ContentType 'application/json' -Body '{"phone":"(47) 99999-0001"}'`.
+- Parar sem perder dados: `docker compose -f compose.dev.yaml stop`. Recomeçar com o banco vazio, só no computador local: `docker compose -f compose.dev.yaml down -v` apaga o volume (os servidores nunca recebem `down -v`). A senha do `.env` só vale para o volume em que foi criada: se apagar o `.env` e guardar o volume, o banco recusa a senha nova.
+- A imagem `postgres:18` não traz PostGIS. Quando entrar a busca por proximidade, a imagem do compose e a do Testcontainers passam a uma imagem com PostGIS.
+
 ## Estado atual
 
 - 2026-12-12: repositório criado e vazio. Próximos passos: primeiro commit com estas bases, branches `develop` e `staging`, regras de proteção, `global.json`, esqueletos do back-end e do front-end e pipelines.
@@ -139,7 +166,8 @@ Este arquivo é a versão técnica e pública das instruções do projeto. O con
 - 2026-12-13 (fatia 3a, Identity: domínio e aplicação, branch `feat/identity-login-por-codigo`): projetos `Zelafy.Identity.Domain` e `Zelafy.Identity.Application` (descritos em "Arquitetura"), com pedido e confirmação do código de login, renovação e saída de sessão; sem pacotes novos. Testes: `Zelafy.UnitTests` (379), `Zelafy.IntegrationTests` (79, os mesmos) e `Zelafy.ArchTests` (29). Entregue num só commit `feat(...)`, já em verde (regra 5). Ainda não existem: a infraestrutura do Identity (EF Core, migration, gerador e resumo do código, tokens de refresh e de acesso, envio do SMS), os endpoints, o cadastro do perfil, Redis, front-end, Docker, deploy e Sonar.
 - 2026-12-13 (PR #8 mesclado, `develop` em 5f22bc8): o domínio e a aplicação do Identity estão na `develop` (29 testes de arquitetura, 379 de unidade e 79 de integração passando; quatro checks verdes).
 - 2026-12-13 (fatia 3b, Identity: infraestrutura e API, branch `feat/identity-infraestrutura-e-api`): projeto `Zelafy.Identity.Infrastructure` (EF Core, schema `identity`, primeira migration, repositórios com trava por celular, código com HMAC, refresh token e JWT de acesso, remetentes de SMS de desenvolvimento), a consulta `GetCurrentUser`, os endpoints `/api/auth` com JwtBearer, o aplicador de migrations na partida (`Postgres:MigrateOnStart`) e `IModuleMigrator` (tudo descrito em "Arquitetura"). Sem provedor de SMS real: sem `Identity:Otp:Sender` a API recusa enviar o código (falha fechada). Pacotes novos: `Microsoft.EntityFrameworkCore.Relational` e `Microsoft.IdentityModel.JsonWebTokens` (fixados), `Microsoft.AspNetCore.Authentication.JwtBearer` e `Microsoft.Extensions.Hosting.Abstractions`; o `CentralPackageTransitivePinningEnabled` passou a valer de verdade (o nome da propriedade estava errado). Testes: `Zelafy.UnitTests` (504), `Zelafy.IntegrationTests` (148) e `Zelafy.ArchTests` (34). Entregue num só commit `feat(...)`, já em verde. Ainda não existem: o cadastro do perfil ("Complete seu cadastro"), o provedor real de SMS, o limite de pedidos por IP, a revogação de sessão no Redis, a limpeza de desafios e sessões antigas, a rotação da chave do JWT, o front-end, o Docker, o deploy e o Sonar.
-- Para rodar a API localmente (PowerShell, na raiz; precisa de um PostgreSQL local e das três chaves; os comandos de chave não mostram o valor): `$k=[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48)); dotnet user-secrets set "Jwt:SigningKey" $k --project src/Zelafy.Api | Out-Null`, o mesmo para `Identity:Otp:HashKey`, `dotnet user-secrets set "Postgres:ConnectionString" "<cadeia do seu PostgreSQL local>" --project src/Zelafy.Api` e, para ver o código no log em desenvolvimento, `dotnet user-secrets set "Identity:Otp:Sender" "Log" --project src/Zelafy.Api`. O compose de desenvolvimento (PostgreSQL) vem na fatia do Docker.
+- 2026-12-13 (PR #9 mesclado, `develop` em 733072c): a infraestrutura e a API do Identity estão na `develop` (34 testes de arquitetura, 504 de unidade e 148 de integração passando; quatro checks verdes).
+- 2026-12-13 (compose de desenvolvimento, branch `chore/compose-de-desenvolvimento`): `compose.dev.yaml` com o PostgreSQL 18 e `.env.example`, mais a seção "Desenvolvimento local" (que substitui o bullet antigo de como rodar a API); sem código novo. Ainda não existem: Redis, a API dentro do compose, deploy, front-end e Sonar.
 - 2026-12-13: método de entrega alterado pelo mantenedor: uma entrega por funcionalidade, já em verde (regra 5). O vermelho em commit separado deixa de ser usado a partir da fatia 3.
 - Como rodar os testes (PowerShell, na raiz): `dotnet test tests/Zelafy.UnitTests`, `dotnet test tests/Zelafy.IntegrationTests` e `dotnet test tests/Zelafy.ArchTests`; os testes de integração da persistência precisam do Docker em execução (o Testcontainers sobe o `postgres:18`) ou da variável `ZELAFY_TEST_POSTGRES`; formatação: `dotnet format Zelafy.slnx --verify-no-changes`; duplicação: `npx --yes jscpd@4.3.0 --config .jscpd.json`.
 - Em aberto: provedor de SMS do código de login (o canal é SMS); provedor de S3; biblioteca de componentes de interface.
