@@ -1,0 +1,63 @@
+using System.Diagnostics;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using Serilog.Core;
+using Zelafy.Api.Endpoints;
+using Zelafy.Api.Versioning;
+using Zelafy.SharedKernel.Cqrs;
+using Zelafy.SharedKernel.Persistence;
+
+namespace Zelafy.IntegrationTests;
+
+/// <summary>
+/// A API de verdade (o mesmo Program), em memória, com os endpoints de teste e três escutas: o log, os rastros
+/// e as métricas que ela produz. É público porque o xunit exige.
+/// </summary>
+public class ApiFactory : WebApplicationFactory<Program>
+{
+    internal const string Version = "sha-test123";
+
+    internal CapturingSink Logs { get; } = new();
+
+    internal List<Activity> Traces { get; } = [];
+
+    internal List<Metric> Metrics { get; } = [];
+
+    protected virtual string EnvironmentName => "Testing";
+
+    // Nível de log forçado; nulo deixa valer o do appsettings.json do ambiente.
+    protected virtual string? MinimumLevel => "Debug";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(EnvironmentName);
+        builder.UseSetting(AppVersion.Variable, Version);
+
+        if (MinimumLevel is not null)
+        {
+            builder.UseSetting("Serilog:MinimumLevel:Default", MinimumLevel);
+        }
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ILogEventSink>(Logs);
+            services.AddSingleton<SlowSignal>();
+            services.AddEndpointModules(typeof(TestEndpoints).Assembly);
+            services.AddCqrs(typeof(TestEndpoints).Assembly);
+            services.AddScoped<IAtomicWork, NoOpAtomicWork>();
+            services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Traces));
+            services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddInMemoryExporter(Metrics));
+        });
+    }
+}
+
+/// <summary>O host como roda em produção: sem o nível de log forçado, vale o do appsettings.json.</summary>
+public sealed class ProductionApiFactory : ApiFactory
+{
+    protected override string EnvironmentName => "Production";
+
+    protected override string? MinimumLevel => null;
+}

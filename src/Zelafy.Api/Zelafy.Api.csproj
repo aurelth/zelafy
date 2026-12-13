@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelafy.UnitTests" />
+    <InternalsVisibleTo Include="Zelafy.IntegrationTests" />
+    <InternalsVisibleTo Include="Zelafy.ArchTests" />
+  </ItemGroup>
+
+</Project>
