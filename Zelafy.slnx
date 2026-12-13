@@ -10,11 +10,13 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Zelafy.Api/Zelafy.Api.csproj" />
+    <Project Path="src/Zelafy.Persistence/Zelafy.Persistence.csproj" />
     <Project Path="src/Zelafy.SharedKernel/Zelafy.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Zelafy.ArchTests/Zelafy.ArchTests.csproj" />
     <Project Path="tests/Zelafy.IntegrationTests/Zelafy.IntegrationTests.csproj" />
+    <Project Path="tests/Zelafy.TestSupport/Zelafy.TestSupport.csproj" />
     <Project Path="tests/Zelafy.UnitTests/Zelafy.UnitTests.csproj" />
   </Folder>
 </Solution>

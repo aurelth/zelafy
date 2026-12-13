@@ -20,6 +20,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     internal const string Version = "sha-test123";
 
+    // Uma cadeia que passa na validação da partida e nunca é usada: os testes que não falam com o banco não precisam dele.
+    internal const string UnusedConnectionString = "Host=localhost;Database=unused;Username=unused;Password=unused";
+
     internal CapturingSink Logs { get; } = new();
 
     internal List<Activity> Traces { get; } = [];
@@ -28,6 +31,11 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     protected virtual string EnvironmentName => "Testing";
 
+    protected virtual string PostgresConnectionString => UnusedConnectionString;
+
+    // Prazo da checagem de prontidão; nulo deixa valer o padrão da aplicação.
+    protected virtual string? ReadinessTimeout => null;
+
     // Nível de log forçado; nulo deixa valer o do appsettings.json do ambiente.
     protected virtual string? MinimumLevel => "Debug";
 
@@ -35,6 +43,12 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment(EnvironmentName);
         builder.UseSetting(AppVersion.Variable, Version);
+        builder.UseSetting("Postgres:ConnectionString", PostgresConnectionString);
+
+        if (ReadinessTimeout is not null)
+        {
+            builder.UseSetting("Postgres:ReadinessTimeout", ReadinessTimeout);
+        }
 
         if (MinimumLevel is not null)
         {
