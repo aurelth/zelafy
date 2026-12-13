@@ -5,7 +5,7 @@ namespace Zelafy.TestSupport;
 /// <summary>
 /// O servidor PostgreSQL dos testes de integração, um por execução de testes. Há dois jeitos de ter um, e o
 /// ambiente escolhe: a variável <c>ZELAFY_TEST_POSTGRES</c> com a cadeia de conexão de um servidor que já roda (o
-/// usuário precisa poder criar bancos), ou, sem ela, um contêiner do Testcontainers (precisa do Docker). O CI e a
+/// usuário precisa poder criar bancos e usuários), ou, sem ela, um contêiner do Testcontainers (precisa do Docker). O CI e a
 /// máquina de quem tem Docker usam o contêiner, na versão do ambiente real.
 /// </summary>
 public static class PostgresServer
@@ -17,7 +17,7 @@ public static class PostgresServer
 
     private static readonly Lazy<Task<string>> Administrator = new(Start);
 
-    /// <summary>A cadeia de conexão de um usuário que cria e apaga bancos. Sobe o servidor na primeira chamada.</summary>
+    /// <summary>A cadeia de conexão de um usuário que cria e apaga bancos e usuários. Sobe o servidor na primeira chamada.</summary>
     public static Task<string> AdministratorConnectionString() => Administrator.Value;
 
     private static async Task<string> Start()

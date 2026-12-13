@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\Zelafy.Persistence\Zelafy.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Domain\Zelafy.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Application\Zelafy.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Infrastructure\Zelafy.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,7 +1,7 @@
 {
   "path": ["src", "tests"],
   "pattern": "**/*.cs",
-  "ignore": ["**/bin/**", "**/obj/**"],
+  "ignore": ["**/bin/**", "**/obj/**", "**/Migrations/**"],
   "gitignore": true,
   "minTokens": 50,
   "minLines": 5,

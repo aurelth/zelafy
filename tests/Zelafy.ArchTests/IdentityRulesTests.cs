@@ -1,6 +1,7 @@
 using FluentValidation;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Domain;
+using Zelafy.Identity.Infrastructure;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Persistence;
 using Zelafy.SharedKernel.Results;
@@ -11,6 +12,7 @@ public class IdentityRulesTests
 {
     private static readonly System.Reflection.Assembly Domain = typeof(User).Assembly;
     private static readonly System.Reflection.Assembly Application = typeof(IdentityApplicationExtensions).Assembly;
+    private static readonly System.Reflection.Assembly Infrastructure = typeof(IdentityModuleExtensions).Assembly;
 
     [Fact]
     public void TheDomain_KnowsOnlyTheSharedKernel()
@@ -118,5 +120,62 @@ public class IdentityRulesTests
             .ToList();
 
         handlers.Should().BeEquivalentTo(commands);
+    }
+
+    [Fact]
+    public void TheQueryHandlers_AreSealedAndNotPublic()
+    {
+        var handlers = Types.InAssembly(Application).That().ImplementInterface(typeof(IQueryHandler<,>));
+
+        handlers.GetTypes().Should().HaveCount(1, "a regra não pode passar no vazio");
+        handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
+    }
+
+    [Fact]
+    public void TheInfrastructure_DoesNotKnowTheApiNorTheWebFramework()
+    {
+        Types.InAssembly(Infrastructure).GetTypes().Should().NotBeEmpty("a regra não pode passar no vazio");
+
+        Types.InAssembly(Infrastructure)
+            .ShouldNot().HaveDependencyOnAny("Zelafy.Api", "Zelafy.Persistence", "Microsoft.AspNetCore", "Serilog")
+            .GetResult()
+            .ShouldBeSatisfied();
+    }
+
+    [Fact]
+    public void TheInfrastructure_ExposesOnlyTheModuleRegistration()
+    {
+        // Repositórios, contexto de dados, segurança e remetentes são internos: a API só os registra, nunca os usa.
+        // As migrations geradas pelo EF são públicas por convenção da ferramenta; ficam de fora da regra.
+        var types = Types.InAssembly(Infrastructure)
+            .That().DoNotHaveName(nameof(IdentityModuleExtensions))
+            .And().DoNotResideInNamespaceStartingWith("Zelafy.Identity.Infrastructure.Data.Migrations");
+
+        types.GetTypes().Should().NotBeEmpty("a regra não pode passar no vazio");
+        types.Should().NotBePublic().GetResult().ShouldBeSatisfied();
+    }
+
+    [Fact]
+    public void TheApi_TouchesTheInfrastructureOnlyToRegisterIt()
+    {
+        var dependents = Types.InAssembly(typeof(Program).Assembly)
+            .That().HaveDependencyOn("Zelafy.Identity.Infrastructure")
+            .GetTypes()
+            .Select(type => type.Name)
+            .ToList();
+
+        dependents.Should().NotBeEmpty("a regra não pode passar no vazio");
+        dependents.Should().OnlyContain(name => name == "Program", "só a partida liga o módulo; endpoints falam com a aplicação");
+    }
+
+    [Fact]
+    public void TheEndpoints_NeverUseTheDomainEntities()
+    {
+        // Um endpoint fala com comandos e consultas, nunca com User, LoginChallenge nem UserSession.
+        Types.InAssembly(typeof(Program).Assembly)
+            .That().ResideInNamespaceStartingWith("Zelafy.Api.Endpoints")
+            .ShouldNot().HaveDependencyOnAny("Zelafy.Identity.Domain.User", "Zelafy.Identity.Domain.LoginChallenge", "Zelafy.Identity.Domain.UserSession")
+            .GetResult()
+            .ShouldBeSatisfied();
     }
 }

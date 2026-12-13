@@ -9,6 +9,7 @@ using Zelafy.Api.Endpoints;
 using Zelafy.Api.Versioning;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Persistence;
+using Zelafy.TestSupport;
 
 namespace Zelafy.IntegrationTests;
 
@@ -33,6 +34,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     protected virtual string PostgresConnectionString => UnusedConnectionString;
 
+    // Os testes de login falam com o banco de verdade e precisam da transação real; os demais não.
+    protected virtual bool UseFakeAtomicWork => true;
+
     // Prazo da checagem de prontidão; nulo deixa valer o padrão da aplicação.
     protected virtual string? ReadinessTimeout => null;
 
@@ -44,6 +48,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(EnvironmentName);
         builder.UseSetting(AppVersion.Variable, Version);
         builder.UseSetting("Postgres:ConnectionString", PostgresConnectionString);
+
+        // Chaves de teste: fictícias e previsíveis, só valem aqui. Sem elas a API não sobe (validação da partida).
+        builder.UseSetting("Jwt:SigningKey", TestKeys.JwtSigningKey);
+        builder.UseSetting("Identity:Otp:HashKey", TestKeys.OtpHashKey);
 
         if (ReadinessTimeout is not null)
         {
@@ -61,7 +69,12 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<SlowSignal>();
             services.AddEndpointModules(typeof(TestEndpoints).Assembly);
             services.AddCqrs(typeof(TestEndpoints).Assembly);
-            services.AddScoped<IAtomicWork, NoOpAtomicWork>();
+
+            if (UseFakeAtomicWork)
+            {
+                services.AddScoped<IAtomicWork, NoOpAtomicWork>();
+            }
+
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Traces));
             services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddInMemoryExporter(Metrics));
         });

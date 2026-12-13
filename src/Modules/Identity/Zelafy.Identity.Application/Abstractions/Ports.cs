@@ -7,7 +7,11 @@ namespace Zelafy.Identity.Application.Abstractions;
 // confirma ou desfaz tudo junto.
 public interface ILoginChallengeRepository
 {
-    /// <summary>O desafio mais recente do celular, ou nulo se nunca pediu código.</summary>
+    /// <summary>
+    /// O desafio mais recente do celular, ou nulo se nunca pediu código. Dentro de uma transação, também trava o
+    /// celular até o fim dela: pedidos e tentativas simultâneos do mesmo número passam um de cada vez, e é isso que
+    /// faz o limite de tentativas valer.
+    /// </summary>
     Task<LoginChallenge?> FindLatest(PhoneNumber phone, CancellationToken cancellationToken);
 
     /// <summary>Os instantes em que o celular pediu código depois de <paramref name="since"/> (o limite não conta), do mais antigo ao mais novo.</summary>
@@ -31,6 +35,10 @@ public interface IUserRepository
 
 public interface ISessionRepository
 {
+    /// <summary>
+    /// A sessão do token, ou nula se não existe. Dentro de uma transação, trava a sessão até o fim dela: duas trocas
+    /// simultâneas do mesmo token passam uma de cada vez, e a segunda já o encontra trocado.
+    /// </summary>
     Task<UserSession?> FindByTokenHash(string tokenHash, CancellationToken cancellationToken);
 
     Task Add(UserSession session, CancellationToken cancellationToken);
