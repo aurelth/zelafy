@@ -21,3 +21,7 @@ csharp_using_directive_placement = outside_namespace:warning
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_style_prefer_primary_constructors = true:suggestion
 csharp_new_line_before_open_brace = all
+
+# Código gerado pelo dotnet ef: ninguém o edita à mão, então os analisadores e o estilo não o avaliam.
+[**/Migrations/*.cs]
+generated_code = true

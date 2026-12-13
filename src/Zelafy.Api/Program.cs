@@ -1,5 +1,6 @@
 using Zelafy.Api.Endpoints;
 using Zelafy.Api.Hosting;
+using Zelafy.Identity.Infrastructure;
 using Zelafy.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddZelafyLogging();
 builder.AddZelafyTelemetry();
 builder.Services.AddPersistence(builder.Configuration);
+builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddZelafyAuthentication(builder.Configuration);
 builder.Services.AddZelafyApi();
 
 var app = builder.Build();

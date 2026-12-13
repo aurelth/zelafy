@@ -6,12 +6,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Modules\Identity\Zelafy.Identity.Application\Zelafy.Identity.Application.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Zelafy.Identity.Infrastructure\Zelafy.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\Zelafy.Persistence\Zelafy.Persistence.csproj" />
     <ProjectReference Include="..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
   </ItemGroup>

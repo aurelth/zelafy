@@ -1,0 +1,366 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Zelafy.Identity.Application.Abstractions;
+using Zelafy.Identity.Domain;
+using Zelafy.SharedKernel.Persistence;
+
+namespace Zelafy.IntegrationTests.Identity;
+
+public class IdentityRepositoriesTests(IdentityDatabase fixture) : IClassFixture<IdentityDatabase>
+{
+    // Instantes em milissegundos inteiros: o banco guarda microssegundos, e o teste não deve depender de arredondamento.
+    private static readonly DateTimeOffset T0 = new(2026, 12, 13, 12, 0, 0, 123, TimeSpan.Zero);
+
+    private static PhoneNumber NewPhone() => PhoneNumber.Create(TestPhones.New().Formatted).Value;
+
+    private static async Task<T> Using<T>(IdentityHost host, Func<IServiceProvider, Task<T>> body)
+    {
+        await using var scope = host.CreateScope();
+        return await body(scope.ServiceProvider);
+    }
+
+    private IdentityHost Host => fixture.Host;
+
+    [Fact]
+    public async Task AUser_RoundTripsThroughTheDatabase()
+    {
+        var phone = NewPhone();
+        var user = User.Register(Guid.NewGuid(), phone, T0);
+
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(user, default);
+            return 0;
+        });
+
+        var byId = await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(user.Id, default));
+        var byPhone = await Using(Host, services => services.GetRequiredService<IUserRepository>().FindByPhone(phone, default));
+
+        byId.Should().NotBeNull();
+        byId!.Id.Should().Be(user.Id);
+        byId.Phone.Should().Be(phone);
+        byId.CreatedAt.Should().Be(T0);
+        byId.LastLoginAt.Should().Be(T0);
+        byPhone!.Id.Should().Be(user.Id);
+    }
+
+    [Fact]
+    public async Task AnUnknownUser_IsNull()
+    {
+        var repository = await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(Guid.NewGuid(), default));
+        var byPhone = await Using(Host, services => services.GetRequiredService<IUserRepository>().FindByPhone(NewPhone(), default));
+
+        repository.Should().BeNull();
+        byPhone.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ThePhoneIsStoredAsE164Text()
+    {
+        var phone = NewPhone();
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(User.Register(Guid.NewGuid(), phone, T0), default);
+            return 0;
+        });
+
+        var stored = await fixture.Database.Scalar<string>(
+            "SELECT phone FROM identity.users WHERE phone = @phone", new NpgsqlParameter("phone", phone.E164));
+
+        stored.Should().Be(phone.E164);
+    }
+
+    [Fact]
+    public async Task TwoUsersWithTheSamePhone_CannotBeStored()
+    {
+        var phone = NewPhone();
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(User.Register(Guid.NewGuid(), phone, T0), default);
+            return 0;
+        });
+
+        var duplicate = () => Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(User.Register(Guid.NewGuid(), phone, T0), default);
+            return 0;
+        });
+
+        var failure = (await duplicate.Should().ThrowAsync<DbUpdateException>()).Which;
+        failure.InnerException.Should().BeOfType<PostgresException>().Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
+    }
+
+    [Fact]
+    public async Task UpdatingAUser_StoresTheLastLoginAndNothingElse()
+    {
+        var phone = NewPhone();
+        var user = User.Register(Guid.NewGuid(), phone, T0);
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(user, default);
+            return 0;
+        });
+
+        var loaded = (await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(user.Id, default)))!;
+        loaded.RecordLogin(T0.AddHours(3));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Update(loaded, default);
+            return 0;
+        });
+
+        var reloaded = (await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(user.Id, default)))!;
+        reloaded.LastLoginAt.Should().Be(T0.AddHours(3));
+        reloaded.CreatedAt.Should().Be(T0);
+        reloaded.Phone.Should().Be(phone);
+    }
+
+    [Fact]
+    public async Task AChallenge_RoundTripsWithEveryField()
+    {
+        var phone = NewPhone();
+        var challenge = LoginChallenge.Issue(Guid.NewGuid(), phone, new string('c', 64), T0, TimeSpan.FromMinutes(5));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ILoginChallengeRepository>().Add(challenge, default);
+            return 0;
+        });
+
+        var found = await Using(Host, services => services.GetRequiredService<ILoginChallengeRepository>().FindLatest(phone, default));
+
+        found.Should().NotBeNull();
+        found!.Id.Should().Be(challenge.Id);
+        found.Phone.Should().Be(phone);
+        found.CodeHash.Should().Be(new string('c', 64));
+        found.CreatedAt.Should().Be(T0);
+        found.ExpiresAt.Should().Be(T0.AddMinutes(5));
+        found.FailedAttempts.Should().Be(0);
+        found.ConsumedAt.Should().BeNull();
+        found.LockedUntil.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheLatestChallenge_IsTheNewestOneOfThatPhoneOnly()
+    {
+        var phone = NewPhone();
+        var other = NewPhone();
+        var older = LoginChallenge.Issue(Guid.NewGuid(), phone, new string('1', 64), T0, TimeSpan.FromMinutes(5));
+        var newer = LoginChallenge.Issue(Guid.NewGuid(), phone, new string('2', 64), T0.AddMinutes(2), TimeSpan.FromMinutes(5));
+        var foreign = LoginChallenge.Issue(Guid.NewGuid(), other, new string('3', 64), T0.AddMinutes(9), TimeSpan.FromMinutes(5));
+        await Using(Host, async services =>
+        {
+            var repository = services.GetRequiredService<ILoginChallengeRepository>();
+            await repository.Add(newer, default);
+            await repository.Add(older, default);
+            await repository.Add(foreign, default);
+            return 0;
+        });
+
+        var latest = await Using(Host, services => services.GetRequiredService<ILoginChallengeRepository>().FindLatest(phone, default));
+        var none = await Using(Host, services => services.GetRequiredService<ILoginChallengeRepository>().FindLatest(NewPhone(), default));
+
+        latest!.Id.Should().Be(newer.Id);
+        none.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheRequestsSince_AreStrictlyAfterTheLimit_InOrder_AndOfThatPhoneOnly()
+    {
+        var phone = NewPhone();
+        await Using(Host, async services =>
+        {
+            var repository = services.GetRequiredService<ILoginChallengeRepository>();
+            foreach (var minutes in new[] { 30, 0, 10, 20 })
+            {
+                await repository.Add(
+                    LoginChallenge.Issue(Guid.NewGuid(), phone, new string('4', 64), T0.AddMinutes(minutes), TimeSpan.FromMinutes(5)),
+                    default);
+            }
+
+            await repository.Add(
+                LoginChallenge.Issue(Guid.NewGuid(), NewPhone(), new string('5', 64), T0.AddMinutes(15), TimeSpan.FromMinutes(5)),
+                default);
+            return 0;
+        });
+
+        var since = await Using(
+            Host,
+            services => services.GetRequiredService<ILoginChallengeRepository>().CreatedSince(phone, T0.AddMinutes(10), default));
+
+        since.Should().Equal(T0.AddMinutes(20), T0.AddMinutes(30));
+    }
+
+    [Fact]
+    public async Task UpdatingAChallenge_StoresTheAttempts_TheConsumptionAndTheLock()
+    {
+        var phone = NewPhone();
+        var challenge = LoginChallenge.Issue(Guid.NewGuid(), phone, new string('6', 64), T0, TimeSpan.FromMinutes(5));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ILoginChallengeRepository>().Add(challenge, default);
+            return 0;
+        });
+
+        var loaded = (await Using(Host, services => services.GetRequiredService<ILoginChallengeRepository>().FindLatest(phone, default)))!;
+        loaded.Verify(false, T0.AddSeconds(10), 1, TimeSpan.FromMinutes(15)).Should().Be(ChallengeVerification.Locked);
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ILoginChallengeRepository>().Update(loaded, default);
+            return 0;
+        });
+
+        var reloaded = (await Using(Host, services => services.GetRequiredService<ILoginChallengeRepository>().FindLatest(phone, default)))!;
+        reloaded.FailedAttempts.Should().Be(1);
+        reloaded.LockedUntil.Should().Be(T0.AddSeconds(10).AddMinutes(15));
+        reloaded.CodeHash.Should().Be(new string('6', 64));
+        reloaded.CreatedAt.Should().Be(T0);
+    }
+
+    [Fact]
+    public async Task ASession_RoundTripsByTheHashOfItsToken()
+    {
+        var userId = await NewUserId();
+        var family = Guid.NewGuid();
+        var hash = Hash();
+        var session = UserSession.Start(Guid.NewGuid(), userId, family, hash, T0, TimeSpan.FromDays(7));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ISessionRepository>().Add(session, default);
+            return 0;
+        });
+
+        var found = await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(hash, default));
+        var missing = await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(Hash(), default));
+
+        found.Should().NotBeNull();
+        found!.Id.Should().Be(session.Id);
+        found.UserId.Should().Be(userId);
+        found.FamilyId.Should().Be(family);
+        found.CreatedAt.Should().Be(T0);
+        found.ExpiresAt.Should().Be(T0.AddDays(7));
+        found.RotatedAt.Should().BeNull();
+        found.RevokedAt.Should().BeNull();
+        missing.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpdatingASession_StoresTheRotation()
+    {
+        var userId = await NewUserId();
+        var hash = Hash();
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ISessionRepository>().Add(
+                UserSession.Start(Guid.NewGuid(), userId, Guid.NewGuid(), hash, T0, TimeSpan.FromDays(7)), default);
+            return 0;
+        });
+
+        var loaded = (await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(hash, default)))!;
+        loaded.MarkRotated(T0.AddHours(1));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ISessionRepository>().Update(loaded, default);
+            return 0;
+        });
+
+        var reloaded = (await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(hash, default)))!;
+        reloaded.RotatedAt.Should().Be(T0.AddHours(1));
+        reloaded.RevokedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RevokingAFamily_EndsOnlyItsOpenSessions_AndKeepsTheEarlierRevocationTime()
+    {
+        var userId = await NewUserId();
+        var family = Guid.NewGuid();
+        var otherFamily = Guid.NewGuid();
+        var (open, alreadyRevoked, foreign) = (Hash(), Hash(), Hash());
+        await Using(Host, async services =>
+        {
+            var repository = services.GetRequiredService<ISessionRepository>();
+            var revoked = UserSession.Start(Guid.NewGuid(), userId, family, alreadyRevoked, T0, TimeSpan.FromDays(7));
+            revoked.Revoke(T0.AddMinutes(5));
+            await repository.Add(UserSession.Start(Guid.NewGuid(), userId, family, open, T0, TimeSpan.FromDays(7)), default);
+            await repository.Add(revoked, default);
+            await repository.Add(UserSession.Start(Guid.NewGuid(), userId, otherFamily, foreign, T0, TimeSpan.FromDays(7)), default);
+            return 0;
+        });
+
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<ISessionRepository>().RevokeFamily(family, T0.AddHours(2), default);
+            return 0;
+        });
+
+        async Task<UserSession> Load(string hash)
+            => (await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(hash, default)))!;
+
+        (await Load(open)).RevokedAt.Should().Be(T0.AddHours(2));
+        (await Load(alreadyRevoked)).RevokedAt.Should().Be(T0.AddMinutes(5), "a revogação mais antiga não é sobrescrita");
+        (await Load(foreign)).RevokedAt.Should().BeNull("outra família não é tocada");
+    }
+
+    [Fact]
+    public async Task WhatIsWrittenInsideATransaction_DisappearsOnRollback_AndStaysOnCommit()
+    {
+        var rolledBack = NewPhone();
+        var committed = NewPhone();
+
+        await using (var scope = Host.CreateScope())
+        {
+            var work = scope.ServiceProvider.GetRequiredService<IAtomicWork>();
+            await work.Begin(default);
+            await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+                .Add(User.Register(Guid.NewGuid(), rolledBack, T0), default);
+            await work.Rollback(default);
+        }
+
+        await using (var scope = Host.CreateScope())
+        {
+            var work = scope.ServiceProvider.GetRequiredService<IAtomicWork>();
+            await work.Begin(default);
+            await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+                .Add(User.Register(Guid.NewGuid(), committed, T0), default);
+            await work.Commit(default);
+        }
+
+        (await Using(Host, services => services.GetRequiredService<IUserRepository>().FindByPhone(rolledBack, default))).Should().BeNull();
+        (await Using(Host, services => services.GetRequiredService<IUserRepository>().FindByPhone(committed, default))).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task SeveralRepositoriesInTheSameTransaction_ShareItsFate()
+    {
+        var phone = NewPhone();
+        var userId = Guid.NewGuid();
+        var hash = Hash();
+
+        await using (var scope = Host.CreateScope())
+        {
+            var work = scope.ServiceProvider.GetRequiredService<IAtomicWork>();
+            await work.Begin(default);
+            await scope.ServiceProvider.GetRequiredService<IUserRepository>().Add(User.Register(userId, phone, T0), default);
+            await scope.ServiceProvider.GetRequiredService<ISessionRepository>().Add(
+                UserSession.Start(Guid.NewGuid(), userId, Guid.NewGuid(), hash, T0, TimeSpan.FromDays(7)), default);
+            await work.Rollback(default);
+        }
+
+        (await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(userId, default))).Should().BeNull();
+        (await Using(Host, services => services.GetRequiredService<ISessionRepository>().FindByTokenHash(hash, default))).Should().BeNull();
+    }
+
+    // 64 caracteres hexadecimais: o tamanho de um SHA-256, o que a coluna aceita.
+    private static string Hash() => Convert.ToHexStringLower(Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray());
+
+    private async Task<Guid> NewUserId()
+    {
+        var id = Guid.NewGuid();
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IUserRepository>().Add(User.Register(id, NewPhone(), T0), default);
+            return 0;
+        });
+        return id;
+    }
+}

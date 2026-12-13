@@ -1,0 +1,108 @@
+using System.Security.Claims;
+using Zelafy.Api.Http;
+using Zelafy.Identity.Application.Features.GetCurrentUser;
+using Zelafy.Identity.Application.Features.Logout;
+using Zelafy.Identity.Application.Features.RefreshSession;
+using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.VerifyLoginCode;
+using Zelafy.SharedKernel.Cqrs;
+
+namespace Zelafy.Api.Endpoints.Auth;
+
+/// <summary>Login por código de celular. Endpoints finos: a regra está nos handlers do módulo Identity.</summary>
+internal sealed class AuthEndpoints : IEndpointModule
+{
+    /// <summary>A claim "sub" do token de acesso: o id do usuário.</summary>
+    internal const string SubjectClaim = "sub";
+
+    public void Map(IEndpointRouteBuilder endpoints)
+    {
+        // Tokens e estados de login nunca podem ficar em cache de navegador nem de proxy.
+        var auth = endpoints.MapGroup("/api/auth").AddEndpointFilter(NoStore);
+
+        auth.MapPost("/code", RequestCode);
+        auth.MapPost("/code/verify", VerifyCode);
+        auth.MapPost("/refresh", Refresh);
+        auth.MapPost("/logout", Logout);
+        auth.MapGet("/me", CurrentUser).RequireAuthorization();
+    }
+
+    private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return await next(context);
+    }
+
+    private static async Task<IResult> RequestCode(
+        RequestCodeBody body,
+        ICommandDispatcher commands,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.Dispatch(new RequestLoginCodeCommand(body.Phone ?? string.Empty), cancellationToken);
+        return result.ToHttpResult(AuthResponses.ForCodeRequest);
+    }
+
+    private static async Task<IResult> VerifyCode(
+        VerifyCodeBody body,
+        ICommandDispatcher commands,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        var command = new VerifyLoginCodeCommand(body.Phone ?? string.Empty, body.Code ?? string.Empty);
+        var result = await commands.Dispatch(command, cancellationToken);
+        return result.ToHttpResult(verification => AuthResponses.ForVerification(verification, response));
+    }
+
+    private static async Task<IResult> Refresh(
+        HttpRequest request,
+        HttpResponse response,
+        ICommandDispatcher commands,
+        CancellationToken cancellationToken)
+    {
+        var token = RefreshCookie.Read(request);
+        if (token is null)
+        {
+            return AuthProblems.ForSessionInvalid();
+        }
+
+        var result = await commands.Dispatch(new RefreshSessionCommand(token), cancellationToken);
+        return result.ToHttpResult(refresh => AuthResponses.ForRefresh(refresh, response));
+    }
+
+    private static async Task<IResult> Logout(
+        HttpRequest request,
+        HttpResponse response,
+        ICommandDispatcher commands,
+        CancellationToken cancellationToken)
+    {
+        var token = RefreshCookie.Read(request);
+        RefreshCookie.Clear(response);
+
+        // Sair sem sessão é um sucesso: o resultado que a pessoa quer (estar fora) já vale.
+        if (token is null)
+        {
+            return Results.NoContent();
+        }
+
+        var result = await commands.Dispatch(new LogoutCommand(token), cancellationToken);
+        return result.ToHttpResult();
+    }
+
+    private static async Task<IResult> CurrentUser(
+        ClaimsPrincipal user,
+        IQueryDispatcher queries,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(user.FindFirstValue(SubjectClaim), out var userId))
+        {
+            return AuthProblems.ForSessionInvalid();
+        }
+
+        var result = await queries.Dispatch(new GetCurrentUserQuery(userId), cancellationToken);
+        return result.ToHttpResult();
+    }
+
+    internal sealed record RequestCodeBody(string? Phone);
+
+    internal sealed record VerifyCodeBody(string? Phone, string? Code);
+}

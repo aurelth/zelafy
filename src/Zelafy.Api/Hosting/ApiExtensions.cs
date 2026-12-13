@@ -26,7 +26,8 @@ internal static class ApiExtensions
     /// <summary>
     /// A ordem importa: a correlação vem primeiro (vale até para o log da requisição e para o 500); o log da
     /// requisição envolve o tratador de exceção, para registrar o status final; as páginas de status transformam
-    /// 404, 405 e semelhantes em ProblemDetails.
+    /// 404, 405 e semelhantes em ProblemDetails (inclusive o 401 de quem não manda o token); a autenticação vem
+    /// depois, para o 401 e o 403 também passarem por elas.
     /// </summary>
     public static WebApplication UseZelafyPipeline(this WebApplication app)
     {
@@ -42,6 +43,8 @@ internal static class ApiExtensions
         });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseAuthentication();
+        app.UseAuthorization();
 
         return app;
     }

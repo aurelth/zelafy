@@ -1,0 +1,148 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Net.Http.Headers;
+using Zelafy.Identity.Application.Abstractions;
+using Zelafy.TestSupport;
+
+namespace Zelafy.IntegrationTests.Identity;
+
+/// <summary>
+/// A API inteira sobre um PostgreSQL de verdade: transação real (sem o NoOpAtomicWork dos outros testes), migrations
+/// pela partida e o remetente capturado no lugar do SMS.
+/// </summary>
+internal sealed class IdentityApiFactory(string connectionString) : ApiFactory
+{
+    public CapturingOtpSender Sender { get; } = new();
+
+    protected override string PostgresConnectionString => connectionString;
+
+    protected override bool UseFakeAtomicWork => false;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Postgres:MigrateOnStart", "true");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IOtpSender>();
+            services.AddSingleton<IOtpSender>(Sender);
+        });
+    }
+}
+
+/// <summary>Um banco novo e a API em cima dele, por classe de testes. Os testes se isolam por celular novo.</summary>
+public sealed class IdentityApiFixture : IAsyncLifetime
+{
+    internal TestDatabase Database { get; private set; } = null!;
+
+    internal IdentityApiFactory Factory { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        Database = await TestDatabase.Create();
+        Factory = new IdentityApiFactory(Database.ConnectionString);
+        _ = Factory.Server; // sobe a API e roda a migration da partida
+    }
+
+    public async Task DisposeAsync()
+    {
+        await Factory.DisposeAsync();
+        await Database.DisposeAsync();
+    }
+}
+
+/// <summary>
+/// Um "navegador" mínimo: o cookie do refresh token é Secure e o servidor de teste fala http, então o cookie é
+/// lido do Set-Cookie e reenviado à mão, exatamente como o navegador faria sobre https.
+/// </summary>
+internal sealed class LoginClient(HttpClient http)
+{
+    public const string CookieName = "zelafy_refresh";
+
+    public string? RefreshCookie { get; set; }
+
+    public static LoginClient For(IdentityApiFactory factory)
+        => new(factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false }));
+
+    public Task<HttpResponseMessage> RequestCode(string phone) => Post("/api/auth/code", new { phone });
+
+    public async Task<HttpResponseMessage> Verify(string phone, string code)
+    {
+        var response = await Post("/api/auth/code/verify", new { phone, code });
+        Remember(response);
+        return response;
+    }
+
+    public async Task<HttpResponseMessage> Refresh()
+    {
+        var response = await Post("/api/auth/refresh", body: null);
+        Remember(response);
+        return response;
+    }
+
+    public async Task<HttpResponseMessage> Logout()
+    {
+        var response = await Post("/api/auth/logout", body: null);
+        Remember(response);
+        return response;
+    }
+
+    public async Task<HttpResponseMessage> Me(string? bearer)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        if (bearer is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
+        }
+
+        return await http.SendAsync(request);
+    }
+
+    public async Task<HttpResponseMessage> Post(string path, object? body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        if (RefreshCookie is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", $"{CookieName}={RefreshCookie}");
+        }
+
+        return await http.SendAsync(request);
+    }
+
+    /// <summary>A linha Set-Cookie do refresh token, se a resposta trouxe uma.</summary>
+    public static SetCookieHeaderValue? RefreshSetCookie(HttpResponseMessage response)
+        => response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? SetCookieHeaderValue.ParseList(values.ToList()).FirstOrDefault(cookie => cookie.Name.Value == CookieName)
+            : null;
+
+    private void Remember(HttpResponseMessage response)
+    {
+        var cookie = RefreshSetCookie(response);
+        if (cookie is null)
+        {
+            return;
+        }
+
+        var expired = cookie.Expires is { } at && at <= DateTimeOffset.UtcNow;
+        RefreshCookie = expired || string.IsNullOrEmpty(cookie.Value.Value) ? null : cookie.Value.Value;
+    }
+
+    /// <summary>Faz o login completo e devolve o token de acesso.</summary>
+    public async Task<string> LogIn(IdentityApiFactory factory, (string Formatted, string E164) phone)
+    {
+        (await RequestCode(phone.Formatted)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var verified = await Verify(phone.Formatted, factory.Sender.LastCodeFor(phone.E164));
+        verified.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await verified.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("accessToken").GetString()!;
+    }
+}
