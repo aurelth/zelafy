@@ -1,0 +1,235 @@
+using Microsoft.Extensions.Options;
+using Zelafy.Identity.Application;
+using Zelafy.Identity.Application.Abstractions;
+using Zelafy.Identity.Application.Features.Logout;
+using Zelafy.Identity.Application.Features.RefreshSession;
+using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.VerifyLoginCode;
+using Zelafy.Identity.Domain;
+using Zelafy.SharedKernel.Results;
+
+namespace Zelafy.UnitTests.Identity;
+
+// Dublês escritos à mão: guardam tudo em memória, o que basta para provar o que os handlers decidem.
+
+/// <summary>Relógio que só anda quando o teste manda.</summary>
+internal sealed class FixedClock(DateTimeOffset start) : TimeProvider
+{
+    private DateTimeOffset _now = start;
+
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public void Advance(TimeSpan by) => _now += by;
+}
+
+internal sealed class InMemoryChallenges : ILoginChallengeRepository
+{
+    public List<LoginChallenge> Items { get; } = [];
+
+    /// <summary>Tudo o que foi entregue ao repositório para gravar: um handler que muda e não grava perde a mudança.</summary>
+    public List<LoginChallenge> Updated { get; } = [];
+
+    public Task<LoginChallenge?> FindLatest(PhoneNumber phone, CancellationToken cancellationToken)
+        => Task.FromResult(Items.Where(item => item.Phone == phone).OrderByDescending(item => item.CreatedAt).FirstOrDefault());
+
+    public Task<IReadOnlyList<DateTimeOffset>> CreatedSince(PhoneNumber phone, DateTimeOffset since, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<DateTimeOffset>>(
+            [.. Items.Where(item => item.Phone == phone && item.CreatedAt > since).Select(item => item.CreatedAt).Order()]);
+
+    public Task Add(LoginChallenge challenge, CancellationToken cancellationToken)
+    {
+        Items.Add(challenge);
+        return Task.CompletedTask;
+    }
+
+    public Task Update(LoginChallenge challenge, CancellationToken cancellationToken)
+    {
+        Updated.Add(challenge);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemoryUsers : IUserRepository
+{
+    public List<User> Items { get; } = [];
+
+    public List<User> Updated { get; } = [];
+
+    public Task<User?> Find(Guid id, CancellationToken cancellationToken)
+        => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
+
+    public Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken)
+        => Task.FromResult(Items.FirstOrDefault(item => item.Phone == phone));
+
+    public Task Add(User user, CancellationToken cancellationToken)
+    {
+        Items.Add(user);
+        return Task.CompletedTask;
+    }
+
+    public Task Update(User user, CancellationToken cancellationToken)
+    {
+        Updated.Add(user);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class InMemorySessions : ISessionRepository
+{
+    public List<UserSession> Items { get; } = [];
+
+    public List<UserSession> Updated { get; } = [];
+
+    public Task<UserSession?> FindByTokenHash(string tokenHash, CancellationToken cancellationToken)
+        => Task.FromResult(Items.FirstOrDefault(item => item.TokenHash == tokenHash));
+
+    public Task Add(UserSession session, CancellationToken cancellationToken)
+    {
+        Items.Add(session);
+        return Task.CompletedTask;
+    }
+
+    public Task Update(UserSession session, CancellationToken cancellationToken)
+    {
+        Updated.Add(session);
+        return Task.CompletedTask;
+    }
+
+    public Task RevokeFamily(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        foreach (var session in Items.Where(item => item.FamilyId == familyId))
+        {
+            session.Revoke(now);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed record SentCode(PhoneNumber Phone, string Code);
+
+internal sealed class RecordingOtpSender : IOtpSender
+{
+    public List<SentCode> Sent { get; } = [];
+
+    /// <summary>O que o envio devolve; os testes trocam por uma falha quando precisam.</summary>
+    public Result Outcome { get; set; } = Result.Success();
+
+    public Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken)
+    {
+        Sent.Add(new SentCode(phone, code));
+        return Task.FromResult(Outcome);
+    }
+}
+
+/// <summary>Códigos previsíveis (111111, 222222, ...) e um resumo ligado ao celular, como o de verdade.</summary>
+internal sealed class SequentialOtpCodes : IOtpCodes
+{
+    private int _count;
+
+    public string Generate() => (++_count * 111111).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public string Hash(PhoneNumber phone, string code) => $"hash({phone.E164}|{code})";
+}
+
+internal sealed class SequentialRefreshTokens : IRefreshTokens
+{
+    private int _count;
+
+    public IssuedRefreshToken New()
+    {
+        var value = $"refresh-{++_count}";
+        return new IssuedRefreshToken(value, Hash(value));
+    }
+
+    public string Hash(string token) => $"hash({token})";
+}
+
+internal sealed class FakeAccessTokens : IAccessTokens
+{
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
+
+    public AccessToken Issue(User user, DateTimeOffset now) => new($"access:{user.Id}", now + Lifetime);
+}
+
+/// <summary>Tudo o que os handlers do Identity precisam, ligado e pronto, com o relógio nas mãos do teste.</summary>
+internal sealed class IdentityWorld
+{
+    public const string Phone = "(47) 99123-4567";
+
+    public const string PhoneE164 = "+5547991234567";
+
+    public const string OtherPhone = "(47) 99000-1111";
+
+    public static readonly DateTimeOffset Start = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+
+    public FixedClock Clock { get; } = new(Start);
+
+    public InMemoryChallenges Challenges { get; } = new();
+
+    public InMemoryUsers Users { get; } = new();
+
+    public InMemorySessions Sessions { get; } = new();
+
+    public RecordingOtpSender Sender { get; } = new();
+
+    public SequentialOtpCodes Codes { get; } = new();
+
+    public SequentialRefreshTokens RefreshTokens { get; } = new();
+
+    public FakeAccessTokens AccessTokens { get; } = new();
+
+    public OtpOptions Otp { get; } = new();
+
+    public SessionOptions SessionPolicy { get; } = new();
+
+    public string LastSentCode => Sender.Sent[^1].Code;
+
+    public RequestLoginCodeHandler RequestHandler()
+        => new(Challenges, Codes, Sender, Options.Create(Otp), Clock);
+
+    public VerifyLoginCodeHandler VerifyHandler()
+        => new(Challenges, Users, Codes, Issuer(), Options.Create(Otp), Clock);
+
+    public RefreshSessionHandler RefreshHandler()
+        => new(Sessions, Users, RefreshTokens, Issuer(), Clock);
+
+    public LogoutHandler LogoutHandler() => new(Sessions, RefreshTokens, Clock);
+
+    public async Task<LoginCodeRequest> RequestCode(string phone = Phone)
+        => (await RequestHandler().Handle(new RequestLoginCodeCommand(phone), default)).Value;
+
+    public async Task<LoginCodeVerification> Confirm(string code, string phone = Phone)
+        => (await VerifyHandler().Handle(new VerifyLoginCodeCommand(phone, code), default)).Value;
+
+    public async Task<SessionRefresh> Refresh(string refreshToken)
+        => (await RefreshHandler().Handle(new RefreshSessionCommand(refreshToken), default)).Value;
+
+    /// <summary>Pede o código e o confirma: devolve a sessão aberta.</summary>
+    public async Task<Session> SignIn(string phone = Phone)
+    {
+        await RequestCode(phone);
+        var verification = await Confirm(LastSentCode, phone);
+        return verification.Session!;
+    }
+
+    private SessionIssuer Issuer() => new(Sessions, RefreshTokens, AccessTokens, Options.Create(SessionPolicy));
+}
+
+internal static class IdentityWorldExtensions
+{
+    public const string WrongCode = "000000";
+
+    /// <summary>Pede o código e erra até o bloqueio: o celular fica em pausa.</summary>
+    public static async Task<LoginCodeVerification> LockThePhone(this IdentityWorld world)
+    {
+        await world.RequestCode();
+        LoginCodeVerification last = null!;
+        for (var attempt = 0; attempt < world.Otp.MaxAttempts; attempt++)
+        {
+            last = await world.Confirm(WrongCode);
+        }
+
+        return last;
+    }
+}
