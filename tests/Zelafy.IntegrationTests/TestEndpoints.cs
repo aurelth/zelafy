@@ -79,7 +79,7 @@ internal sealed class ProbeValueCommandHandler : ICommandHandler<ProbeValueComma
         => Task.FromResult(Result.Success(42));
 }
 
-/// <summary>Transação que não faz nada: a persistência de verdade ainda não existe.</summary>
+/// <summary>Transação que não faz nada: os testes da API não falam com o banco (os da persistência falam).</summary>
 internal sealed class NoOpAtomicWork : IAtomicWork
 {
     public Task Begin(CancellationToken cancellationToken) => Task.CompletedTask;

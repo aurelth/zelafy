@@ -3,10 +3,14 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="OpenTelemetry.Exporter.InMemory" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Zelafy.Api\Zelafy.Api.csproj" />
+    <ProjectReference Include="..\..\src\Zelafy.Persistence\Zelafy.Persistence.csproj" />
+    <ProjectReference Include="..\Zelafy.TestSupport\Zelafy.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>
