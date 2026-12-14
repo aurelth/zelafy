@@ -52,6 +52,13 @@ services:
       Identity__Otp__HashKey: ${OTP_HASH_KEY:?Falta OTP_HASH_KEY no arquivo .env do servidor}
       # Sem provedor de SMS ainda: o codigo de login aparece no log da API (so em ambientes que nao sao Production).
       Identity__Otp__Sender: Log
+      # Ha dois proxies na frente da API (o nginx da VPS e o do container web). Ela le o IP real do cliente no
+      # X-Forwarded-For so de redes privadas (a API so e alcancada pela rede do compose), e o limite de pedidos por
+      # IP depende disso. O ForwardLimit tem de ser igual ao numero de proxies: ver o CLAUDE.md.
+      Http__ForwardedHeaders__ForwardLimit: "2"
+      Http__ForwardedHeaders__TrustedNetworks__0: 10.0.0.0/8
+      Http__ForwardedHeaders__TrustedNetworks__1: 172.16.0.0/12
+      Http__ForwardedHeaders__TrustedNetworks__2: 192.168.0.0/16
     mem_limit: 512m
     cap_drop:
       - ALL

@@ -68,4 +68,11 @@ public class HttpMappingTests
     {
         HttpProblemCodes.Internal.Should().Be("internal.error");
     }
+
+    [Fact]
+    public void RateLimited_IsTheCodeOfTheRateLimitRejection_AndIsNotTheGenericOneOf429()
+    {
+        HttpProblemCodes.RateLimited.Should().Be("http.rate_limited");
+        HttpProblemCodes.RateLimited.Should().NotBe(HttpProblemCodes.For(429));
+    }
 }

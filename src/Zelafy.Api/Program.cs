@@ -9,6 +9,8 @@ builder.AddZelafyLogging();
 builder.AddZelafyTelemetry();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddZelafyForwardedHeaders(builder.Configuration);
+builder.Services.AddZelafyRateLimiting(builder.Configuration);
 builder.Services.AddZelafyAuthentication(builder.Configuration);
 builder.Services.AddZelafyApi();
 

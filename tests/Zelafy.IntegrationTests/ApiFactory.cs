@@ -53,6 +53,13 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:SigningKey", TestKeys.JwtSigningKey);
         builder.UseSetting("Identity:Otp:HashKey", TestKeys.OtpHashKey);
 
+        // Os testes que não falam de limite de pedidos fazem muitos pedidos do mesmo "endereço" (nenhum): sem isto
+        // bateriam no limite de produção. Os testes do limite sobrescrevem estes valores.
+        foreach (var rule in new[] { "AuthCode", "AuthVerify", "AuthGeneral" })
+        {
+            builder.UseSetting($"RateLimiting:{rule}:PermitLimit", "100000");
+        }
+
         if (ReadinessTimeout is not null)
         {
             builder.UseSetting("Postgres:ReadinessTimeout", ReadinessTimeout);
@@ -66,6 +73,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ILogEventSink>(Logs);
+            services.AddSingleton<IStartupFilter, RemoteIpStartupFilter>();
             services.AddSingleton<SlowSignal>();
             services.AddEndpointModules(typeof(TestEndpoints).Assembly);
             services.AddCqrs(typeof(TestEndpoints).Assembly);
