@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application.Abstractions;
 using Zelafy.Identity.Infrastructure;
 using Zelafy.Identity.Infrastructure.Delivery;
+using Zelafy.Identity.Infrastructure.Security;
 using Zelafy.SharedKernel.Persistence;
 using Zelafy.SharedKernel.Security;
 using Zelafy.TestSupport;
@@ -31,6 +32,14 @@ public class IdentityModuleRegistrationTests
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = false });
     }
 
+    /// <summary>A única falha que a validação da partida acusa.</summary>
+    private static string StartupFailure(ServiceProvider provider)
+    {
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        return act.Should().Throw<OptionsValidationException>().Which.Failures.Should().ContainSingle().Subject;
+    }
+
     private static IOtpSender SenderOf(ServiceProvider provider)
     {
         using var scope = provider.CreateScope();
@@ -53,6 +62,68 @@ public class IdentityModuleRegistrationTests
         using var provider = Build(new() { ["Identity:Otp:Sender"] = value });
 
         SenderOf(provider).Should().BeOfType<LoggingOtpSender>();
+    }
+
+    [Theory]
+    [InlineData("Brevo")]
+    [InlineData("brevo")]
+    public void TheBrevoSender_IsChosenByConfiguration(string value)
+    {
+        using var provider = Build(new() { ["Identity:Otp:Sender"] = value, ["Identity:Otp:Brevo:ApiKey"] = "xkeysib-chave-ficticia-0123456789" });
+
+        SenderOf(provider).Should().BeOfType<BrevoOtpSender>();
+    }
+
+    [Fact]
+    public void TheBrevoSettings_AreBoundFromTheConfiguration()
+    {
+        using var provider = Build(new()
+        {
+            ["Identity:Otp:Sender"] = "Brevo",
+            ["Identity:Otp:Brevo:ApiKey"] = "xkeysib-chave-ficticia-0123456789",
+            ["Identity:Otp:Brevo:SenderName"] = "ZelafyDev",
+            ["Identity:Otp:Brevo:Timeout"] = "00:00:05",
+        });
+
+        var brevo = provider.GetRequiredService<IOptions<OtpInfrastructureOptions>>().Value.Brevo;
+
+        brevo.ApiKey.Should().Be("xkeysib-chave-ficticia-0123456789");
+        brevo.SenderName.Should().Be("ZelafyDev");
+        brevo.Timeout.Should().Be(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void WithTheBrevoSenderAndNoKey_TheStartupValidationFailsAndNamesTheVariable()
+    {
+        using var provider = Build(new() { ["Identity:Otp:Sender"] = "Brevo" });
+
+        StartupFailure(provider).Should().Contain("Identity__Otp__Brevo__ApiKey");
+    }
+
+    [Fact]
+    public void WithTheBrevoSenderAndAKey_TheStartupValidationPasses_EvenInProduction()
+    {
+        using var provider = Build(new()
+        {
+            ["Identity:Otp:Sender"] = "Brevo",
+            ["Identity:Otp:Brevo:ApiKey"] = "xkeysib-chave-ficticia-0123456789",
+            ["env"] = "Production",
+        });
+
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void TheBrevoHttpClient_IsRegisteredWithTheApiAddress_AndNoClientTimeout()
+    {
+        using var provider = Build([]);
+
+        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(BrevoOtpSender.HttpClientName);
+
+        client.BaseAddress.Should().Be(new Uri("https://api.brevo.com/"));
+        client.Timeout.Should().Be(System.Threading.Timeout.InfiniteTimeSpan, "o prazo de cada envio é o da configuração, aplicado pelo remetente");
     }
 
     [Fact]
@@ -114,10 +185,7 @@ public class IdentityModuleRegistrationTests
     {
         using var provider = Build(new() { ["Identity:Otp:Sender"] = "Log", ["env"] = "Production" });
 
-        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
-
-        act.Should().Throw<OptionsValidationException>().Which.Failures.Should().ContainSingle()
-            .Which.Should().Contain("produção");
+        StartupFailure(provider).Should().Contain("produção");
     }
 
     [Fact]

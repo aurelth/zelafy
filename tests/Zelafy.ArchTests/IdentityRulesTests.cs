@@ -28,6 +28,7 @@ public class IdentityRulesTests
                 "Zelafy.Api",
                 "Microsoft.EntityFrameworkCore",
                 "Microsoft.Extensions",
+                "System.Net.Http",
                 "Npgsql",
                 "FluentValidation")
             .GetResult()
@@ -46,6 +47,7 @@ public class IdentityRulesTests
                 "Zelafy.Api",
                 "Microsoft.EntityFrameworkCore",
                 "Microsoft.AspNetCore",
+                "System.Net.Http",
                 "Npgsql")
             .GetResult()
             .ShouldBeSatisfied();
@@ -140,6 +142,19 @@ public class IdentityRulesTests
             .ShouldNot().HaveDependencyOnAny("Zelafy.Api", "Zelafy.Persistence", "Microsoft.AspNetCore", "Serilog")
             .GetResult()
             .ShouldBeSatisfied();
+    }
+
+    [Fact]
+    public void OnlyTheDeliveryNamespace_TalksHttp()
+    {
+        // O que fala com um provedor de SMS fica em Delivery: o resto da infraestrutura (banco, tokens) não abre conexão
+        // HTTP. O registro do módulo só configura o cliente (endereço e prazo), por isso fica de fora.
+        var httpUsers = Types.InAssembly(Infrastructure).That()
+            .HaveDependencyOn("System.Net.Http")
+            .And().DoNotHaveName(nameof(IdentityModuleExtensions));
+
+        httpUsers.GetTypes().Should().NotBeEmpty("a regra não pode passar no vazio: o remetente do Brevo usa HTTP");
+        httpUsers.Should().ResideInNamespace("Zelafy.Identity.Infrastructure.Delivery").GetResult().ShouldBeSatisfied();
     }
 
     [Fact]

@@ -194,6 +194,10 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
           OTP_HASH_KEY: ${{ secrets.OTP_HASH_KEY }}
+          # Quem entrega o codigo de login: variavel do Environment (gh variable set OTP_SENDER --env development).
+          # Sem ela vale Log: o codigo aparece so no log da API e nenhum SMS sai.
+          OTP_SENDER: ${{ vars.OTP_SENDER }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
         run: |
           set -euo pipefail
           postgres_password="$(printf '%s' "$POSTGRES_PASSWORD" | tr -d '\r\n')"
@@ -202,9 +206,18 @@ jobs:
           [[ $postgres_password =~ ^[A-Za-z0-9]{24,}$ ]] || { echo "::error::POSTGRES_PASSWORD fora do formato esperado (24 ou mais letras e numeros)"; exit 1; }
           [[ $jwt_signing_key =~ ^[A-Za-z0-9+/=]{44,}$ ]] || { echo "::error::JWT_SIGNING_KEY fora do formato esperado (base64 de 32 bytes ou mais)"; exit 1; }
           [[ $otp_hash_key =~ ^[A-Za-z0-9+/=]{44,}$ ]] || { echo "::error::OTP_HASH_KEY fora do formato esperado (base64 de 32 bytes ou mais)"; exit 1; }
+          otp_sender="$(printf '%s' "$OTP_SENDER" | tr -d '\r\n')"
+          otp_sender="${otp_sender:-Log}"
+          [[ $otp_sender =~ ^(Log|Brevo)$ ]] || { echo "::error::OTP_SENDER fora do formato esperado (Log ou Brevo)"; exit 1; }
+          # A chave do Brevo so vai para o servidor quando o remetente e Brevo: com Log ela nem sai do GitHub.
+          brevo_api_key=""
+          if [ "$otp_sender" = "Brevo" ]; then
+            brevo_api_key="$(printf '%s' "$BREVO_API_KEY" | tr -d '\r\n')"
+            [[ $brevo_api_key =~ ^[A-Za-z0-9._-]{16,}$ ]] || { echo "::error::BREVO_API_KEY ausente ou fora do formato esperado (16 ou mais letras, numeros, ponto, hifen ou sublinhado)"; exit 1; }
+          fi
           # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
-          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\n' \
-            "$postgres_password" "$jwt_signing_key" "$otp_hash_key" \
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\n' \
+            "$postgres_password" "$jwt_signing_key" "$otp_hash_key" "$otp_sender" "$brevo_api_key" \
             | ssh zelafy-vps "umask 077 && cat > '$REMOTE_DIR/.env.new' && mv -f '$REMOTE_DIR/.env.new' '$REMOTE_DIR/.env'"
 
       - name: Executar o deploy no servidor

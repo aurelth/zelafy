@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Zelafy.Identity.Infrastructure.Delivery;
 using Zelafy.SharedKernel.Security;
 
 namespace Zelafy.Identity.Infrastructure.Security;
@@ -13,14 +14,19 @@ internal sealed class OtpInfrastructureOptions
 {
     public const string LogSender = "Log";
 
+    public const string BrevoSender = "Brevo";
+
     /// <summary>A chave HMAC em base64, com pelo menos 32 bytes: sem ela, um vazamento do banco deixaria adivinhar os códigos offline.</summary>
     public string HashKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// Quem entrega o código: vazio (nenhum provedor, o envio falha) ou "Log" (escreve o código no log; só para
-    /// desenvolvimento). Os provedores de SMS de verdade entram aqui quando forem escolhidos.
+    /// Quem entrega o código: vazio (nenhum provedor, o envio falha), "Log" (escreve o código no log; só para
+    /// desenvolvimento) ou "Brevo" (SMS de verdade, configurado em <see cref="Brevo"/>).
     /// </summary>
     public string Sender { get; set; } = string.Empty;
+
+    /// <summary>A configuração do envio pelo Brevo, na seção "Identity:Otp:Brevo"; só vale com o remetente "Brevo".</summary>
+    public BrevoSmsOptions Brevo { get; set; } = new();
 
     public byte[] KeyBytes()
         => SecretKeys.Decode(HashKey)
@@ -47,14 +53,20 @@ internal sealed class OtpInfrastructureOptionsValidator(IHostEnvironment environ
             failures.Add($"Identity:Otp:HashKey deve ser uma chave em base64 com pelo menos {SecretKeys.MinimumBytes} bytes.");
         }
 
-        if (options.Sender.Length != 0 && !IsLogSender(options.Sender))
+        if (options.Sender.Length != 0 && !IsLogSender(options.Sender) && !IsBrevoSender(options.Sender))
         {
-            failures.Add($"Identity:Otp:Sender não conhece '{options.Sender}'. Valores aceitos: vazio ou '{OtpInfrastructureOptions.LogSender}'.");
+            failures.Add(
+                $"Identity:Otp:Sender não conhece '{options.Sender}'. Valores aceitos: vazio, '{OtpInfrastructureOptions.LogSender}' "
+                + $"ou '{OtpInfrastructureOptions.BrevoSender}'.");
         }
         else if (IsLogSender(options.Sender) && environment.IsProduction())
         {
             // Em produção o código no log daria entrada a quem lê o log.
             failures.Add($"Identity:Otp:Sender '{OtpInfrastructureOptions.LogSender}' não é permitido em produção.");
+        }
+        else if (IsBrevoSender(options.Sender))
+        {
+            BrevoSmsOptions.Validate(options.Brevo, failures);
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
@@ -62,4 +74,7 @@ internal sealed class OtpInfrastructureOptionsValidator(IHostEnvironment environ
 
     internal static bool IsLogSender(string sender)
         => string.Equals(sender, OtpInfrastructureOptions.LogSender, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsBrevoSender(string sender)
+        => string.Equals(sender, OtpInfrastructureOptions.BrevoSender, StringComparison.OrdinalIgnoreCase);
 }
