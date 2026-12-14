@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -11,7 +13,9 @@ describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
     installMatchMedia(false);
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   it('creates the root component with a router outlet', async () => {
@@ -37,7 +41,9 @@ describe('App', () => {
   it('applies the theme as soon as the app starts', async () => {
     TestBed.resetTestingModule();
     document.documentElement.removeAttribute('data-theme');
-    TestBed.configureTestingModule({ providers: [...appConfig.providers] });
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideHttpClientTesting()],
+    });
 
     await TestBed.inject(ApplicationInitStatus).donePromise;
     TestBed.tick();

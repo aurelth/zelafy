@@ -1,0 +1,74 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.boxes {
+  display: flex;
+  gap: 8px;
+}
+
+.box {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  // 60 px de caixa mais a borda de 2 px da caixa da vez, como no protótipo: 64 px, sempre.
+  height: 64px;
+  border: 1.5px solid var(--zf-field-border);
+  border-radius: 14px;
+  background: var(--zf-surface);
+  color: var(--zf-text);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.box.active {
+  border: 2px solid var(--zf-link);
+}
+
+.box.error {
+  border: 2px solid var(--zf-error);
+}
+
+.box.expired {
+  border: 1.5px solid var(--zf-border);
+  background: var(--zf-surface-soft);
+}
+
+.caret {
+  width: 2px;
+  height: 26px;
+  border-radius: 1px;
+  background: var(--zf-link);
+}
+
+// O campo de verdade cobre as caixas, invisível: tocar em qualquer uma abre o teclado.
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; // 16 px ou mais: o iOS não dá zoom ao focar
+}
+
+@media (min-width: 768px) {
+  .boxes {
+    gap: 10px;
+  }
+
+  .box {
+    height: 68px;
+    font-size: 28px;
+  }
+
+  .caret {
+    height: 28px;
+  }
+}

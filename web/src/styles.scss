@@ -16,7 +16,9 @@
     background: var(--zf-page);
     color: var(--zf-text);
     font-size: 16px;
-    line-height: 1.5;
+    // O protótipo não define altura de linha onde não precisa: vale a normal da fonte, e os textos
+    // que precisam de outra (parágrafos, títulos) dizem a sua.
+    line-height: normal;
     -webkit-font-smoothing: antialiased;
   }
 

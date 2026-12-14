@@ -1,0 +1,93 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  input,
+  model,
+  viewChildren,
+} from '@angular/core';
+import { Icon } from '../icon/icon';
+
+export interface ChoiceOption<T extends string = string> {
+  readonly value: T;
+  readonly title: string;
+  readonly description: string;
+}
+
+let nextId = 0;
+
+/**
+ * Escolha de uma opção entre poucas, em cartões grandes (o "como você vai usar o Zelafy" do cadastro).
+ * É um grupo de botões de opção: setas movem a escolha, Tab entra e sai do grupo uma vez só.
+ */
+@Component({
+  selector: 'zf-choice-group',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
+  styleUrl: './choice-group.scss',
+  host: { role: 'radiogroup', '[attr.aria-labelledby]': 'legendId' },
+  template: `
+    <span class="legend" [id]="legendId">{{ label() }}</span>
+    @for (option of options(); track option.value) {
+      <button
+        #card
+        type="button"
+        role="radio"
+        class="card"
+        [class.selected]="isSelected(option)"
+        [attr.aria-checked]="isSelected(option)"
+        [attr.tabindex]="isTabStop(option) ? 0 : -1"
+        (click)="choose(option)"
+        (keydown)="onKeydown($event, $index)"
+      >
+        <span class="dot">
+          @if (isSelected(option)) {
+            <zf-icon name="check" [size]="14" [strokeWidth]="3" />
+          }
+        </span>
+        <span class="texts">
+          <span class="title">{{ option.title }}</span>
+          <span class="description">{{ option.description }}</span>
+        </span>
+      </button>
+    }
+  `,
+})
+export class ChoiceGroup {
+  protected readonly legendId = `zf-choice-${nextId++}`;
+  private readonly cards = viewChildren<ElementRef<HTMLButtonElement>>('card');
+
+  readonly label = input.required<string>();
+  readonly options = input.required<readonly ChoiceOption[]>();
+  readonly value = model<string | null>(null);
+
+  protected isSelected(option: ChoiceOption): boolean {
+    return option.value === this.value();
+  }
+
+  /** Só uma opção entra na ordem do Tab: a marcada, ou a primeira se nenhuma estiver marcada. */
+  protected isTabStop(option: ChoiceOption): boolean {
+    const selected = this.options().some((candidate) => this.isSelected(candidate));
+    return selected ? this.isSelected(option) : option === this.options()[0];
+  }
+
+  protected choose(option: ChoiceOption): void {
+    this.value.set(option.value);
+  }
+
+  protected onKeydown(event: KeyboardEvent, index: number): void {
+    const step = ['ArrowDown', 'ArrowRight'].includes(event.key)
+      ? 1
+      : ['ArrowUp', 'ArrowLeft'].includes(event.key)
+        ? -1
+        : 0;
+    if (step === 0) {
+      return;
+    }
+    event.preventDefault();
+    const options = this.options();
+    const target = (index + step + options.length) % options.length;
+    this.value.set(options[target].value);
+    this.cards()[target].nativeElement.focus();
+  }
+}

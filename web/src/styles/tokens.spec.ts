@@ -43,6 +43,9 @@ const prototypeLight: Tokens = {
   surface: '#ffffff',
   error: '#b3261e',
   'field-border': '#7f87b5',
+  'disabled-bg': '#dce3f7',
+  'panel-raised': '#151c5f',
+  'on-link': '#ffffff',
 };
 
 const prototypeDark: Tokens = {
@@ -62,6 +65,9 @@ const prototypeDark: Tokens = {
   'chip-text': '#c9d2f5',
   error: '#ffb4ab',
   'field-border': '#6a74c0',
+  'disabled-bg': '#1e2772',
+  'panel-raised': '#151c5f',
+  'on-link': '#0c1343',
 };
 
 describe('design tokens', () => {
@@ -107,6 +113,8 @@ describe('design tokens', () => {
       ['error', 'page', 4.5],
       // Bordas de campo: 3:1 contra o cartão onde o campo fica (WCAG 1.4.11).
       ['field-border', 'surface', 3],
+      ['text-muted', 'disabled-bg', 4.5],
+      ['on-link', 'link', 4.5],
     ])('%s on %s is at least %f:1', (foreground, background, minimum) => {
       expect(ratio(foreground, background)).toBeGreaterThanOrEqual(minimum);
     });
