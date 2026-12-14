@@ -1,7 +1,12 @@
-name: cd
+name: Deploy Development
+
+# O titulo de cada execucao na lista do GitHub e a mensagem do commit que a disparou; no disparo manual, o nome da branch.
+run-name: ${{ github.event.head_commit.message || github.ref_name }}
 
 # Entrega continua do ambiente Development (dev.zelafy.com): a cada merge na develop, constroi e publica as imagens
-# no GHCR e faz o deploy na VPS. Staging e Production vem depois, com o PR de promocao.
+# no GHCR e faz o deploy na VPS. O nome do ambiente vai em tudo: este arquivo, o workflow, o job de deploy e o Environment
+# (development, sempre em minusculas, porque os segredos e as regras de branch estao ligados a ele). Staging e Production
+# vem depois, com o PR de promocao, no mesmo molde (cd-staging.yml e cd-production.yml).
 on:
   push:
     branches: [develop]
@@ -12,12 +17,12 @@ permissions:
 
 # Um deploy por vez; um deploy em andamento nunca e cancelado no meio.
 concurrency:
-  group: cd-development
+  group: deploy-development
   cancel-in-progress: false
 
 jobs:
   images:
-    name: images
+    name: Construir e publicar imagens
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -122,7 +127,7 @@ jobs:
           docker push "$prefix/web:$TAG"
 
   deploy:
-    name: deploy
+    name: Deploy para Development
     needs: images
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
@@ -212,8 +217,8 @@ jobs:
           printf '%s\n' "$REGISTRY_TOKEN" | ssh zelafy-vps "bash '$REMOTE_DIR/deploy.sh' '$TAG' '$REGISTRY_USER'"
 
       - name: Teste de fumaca publico
-        # Aviso, nao falha: enquanto o nginx e o certificado de dev.zelafy.com nao existem, a resposta publica ainda
-        # nao e a da aplicacao. O deploy ja foi validado pelo proprio deploy.sh dentro do servidor.
+        # Aviso, nao falha: o deploy ja foi validado pelo proprio deploy.sh dentro do servidor, e uma falha aqui pode ser do
+        # caminho publico (DNS, certificado ou nginx do servidor), nao da aplicacao.
         run: |
           for _ in 1 2 3; do
             if curl -fsS --max-time 10 https://dev.zelafy.com/api/version | grep -q "\"$TAG\""; then
@@ -223,8 +228,8 @@ jobs:
             fi
             sleep 5
           done
-          echo "::warning::https://dev.zelafy.com ainda nao responde com a versao $TAG (nginx e certificado ja foram configurados no servidor?)"
-          echo "Development: $TAG no servidor; o endereco publico ainda nao responde" >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::https://dev.zelafy.com nao respondeu com a versao $TAG (DNS, certificado e nginx do servidor estao em ordem?)"
+          echo "Development: $TAG no servidor; o endereco publico nao respondeu" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apagar a chave do disco do runner
         if: always()
