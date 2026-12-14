@@ -22,6 +22,16 @@ public sealed class OtpOptions
     public int MaxRequestsPerHour { get; set; } = 3;
 
     public TimeSpan LockDuration { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// O teto de SMS de código de login de TODO o sistema na última hora (o limite por celular é o <see cref="MaxRequestsPerHour"/>).
+    /// Protege o gasto do provedor contra quem pede códigos para muitos celulares; o valor é inicial e cada ambiente
+    /// o ajusta pela configuração.
+    /// </summary>
+    public int MaxSmsPerHour { get; set; } = 20;
+
+    /// <summary>O teto de SMS de código de login de todo o sistema nas últimas 24 horas. Tem de caber o da hora.</summary>
+    public int MaxSmsPerDay { get; set; } = 50;
 }
 
 public sealed class SessionOptions
@@ -56,6 +66,11 @@ internal sealed class OtpOptionsValidator : IValidateOptions<OtpOptions>
         Require(failures, options.ResendInterval > TimeSpan.Zero, "Identity:Otp:ResendInterval deve ser positivo.");
         Require(failures, options.MaxRequestsPerHour >= 1, "Identity:Otp:MaxRequestsPerHour deve ser pelo menos 1.");
         Require(failures, options.LockDuration > TimeSpan.Zero, "Identity:Otp:LockDuration deve ser positivo.");
+        Require(failures, options.MaxSmsPerHour >= 1, "Identity:Otp:MaxSmsPerHour deve ser pelo menos 1.");
+        Require(
+            failures,
+            options.MaxSmsPerDay >= options.MaxSmsPerHour,
+            "Identity:Otp:MaxSmsPerDay deve ser pelo menos o valor de Identity:Otp:MaxSmsPerHour.");
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

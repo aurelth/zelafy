@@ -18,20 +18,7 @@ public class LoginConcurrencyTests(IdentityDatabase fixture) : IClassFixture<Ide
 
     private IdentityHost Host => fixture.Host;
 
-    private static async Task<T[]> InParallel<T>(int count, Func<int, Task<T>> action)
-    {
-        using var gate = new ManualResetEventSlim(false);
-        var tasks = Enumerable.Range(0, count)
-            .Select(index => Task.Run(
-                async () =>
-                {
-                    gate.Wait();
-                    return await action(index);
-                }))
-            .ToArray();
-        gate.Set();
-        return await Task.WhenAll(tasks);
-    }
+    private static Task<T[]> InParallel<T>(int count, Func<int, Task<T>> action) => ConcurrentRequests.InParallel(count, action);
 
     private async Task<(string Formatted, string E164)> RequestedPhone()
     {

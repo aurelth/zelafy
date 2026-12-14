@@ -23,5 +23,8 @@ internal sealed class LoginChallengeConfiguration : IEntityTypeConfiguration<Log
 
         // O desafio mais recente do celular e os pedidos da última hora saem deste índice.
         challenge.HasIndex(c => new { c.Phone, c.CreatedAt });
+
+        // O teto global de SMS conta os desafios de todos os celulares por data.
+        challenge.HasIndex(c => c.CreatedAt);
     }
 }

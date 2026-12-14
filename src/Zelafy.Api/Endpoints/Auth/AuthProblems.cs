@@ -14,6 +14,8 @@ internal static class AuthProblems
     public const string CodeRejected = "identity.code.rejected";
     public const string CodeExpired = "identity.code.expired";
     public const string SessionInvalid = "identity.session.invalid";
+    public const string SmsLimitReached = "identity.sms.limit_reached";
+    public const string SmsBusy = "identity.sms.busy";
 
     public static IResult ForWaitToResend(int retryAfterSeconds)
         => new ProblemHttpResult(
@@ -34,6 +36,22 @@ internal static class AuthProblems
             StatusCodes.Status429TooManyRequests,
             Locked,
             "Muitas tentativas erradas. Tente de novo mais tarde.",
+            retryAfterSeconds);
+
+    // Os dois são do sistema, não de quem pediu: 503, não 429 (o cliente não passou de limite nenhum). A tela os trata
+    // como a falha ao enviar, que já existe; o tempo de espera vai no cabeçalho e no campo, como nos demais.
+    public static IResult ForSmsLimitReached(int retryAfterSeconds)
+        => new ProblemHttpResult(
+            StatusCodes.Status503ServiceUnavailable,
+            SmsLimitReached,
+            "O envio de códigos está indisponível por enquanto. Tente de novo mais tarde.",
+            retryAfterSeconds);
+
+    public static IResult ForSmsBusy(int retryAfterSeconds)
+        => new ProblemHttpResult(
+            StatusCodes.Status503ServiceUnavailable,
+            SmsBusy,
+            "O envio de códigos está ocupado agora. Tente de novo em instantes.",
             retryAfterSeconds);
 
     public static IResult ForCodeRejected(int attemptsLeft)

@@ -17,6 +17,19 @@ public interface ILoginChallengeRepository
     /// <summary>Os instantes em que o celular pediu código depois de <paramref name="since"/> (o limite não conta), do mais antigo ao mais novo.</summary>
     Task<IReadOnlyList<DateTimeOffset>> CreatedSince(PhoneNumber phone, DateTimeOffset since, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Os instantes dos desafios (um por SMS enviado) de TODOS os celulares depois de <paramref name="since"/> (o limite
+    /// não conta), no máximo <paramref name="limit"/>, do mais novo ao mais antigo. É daqui que sai o teto global de SMS.
+    /// </summary>
+    Task<IReadOnlyList<DateTimeOffset>> NewestCreatedSince(DateTimeOffset since, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Pega a trava global de envio até o fim da transação: quem a tem é o único que confere o teto e envia, e é isso
+    /// que impede que pedidos simultâneos passem juntos do teto. Espera até <paramref name="wait"/> pela vez e devolve
+    /// falso se ela não chegou. Fora de uma transação a trava não vale: o pipeline dos comandos sempre abre uma.
+    /// </summary>
+    Task<bool> TryLockSending(TimeSpan wait, CancellationToken cancellationToken);
+
     Task Add(LoginChallenge challenge, CancellationToken cancellationToken);
 
     Task Update(LoginChallenge challenge, CancellationToken cancellationToken);

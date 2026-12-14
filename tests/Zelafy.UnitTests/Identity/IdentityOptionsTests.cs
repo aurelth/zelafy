@@ -24,6 +24,8 @@ public class IdentityOptionsTests
         otp.ResendInterval.Should().Be(TimeSpan.FromSeconds(60));
         otp.MaxRequestsPerHour.Should().Be(3);
         otp.LockDuration.Should().Be(TimeSpan.FromMinutes(15));
+        otp.MaxSmsPerHour.Should().Be(20);
+        otp.MaxSmsPerDay.Should().Be(50);
         new SessionOptions().RefreshTokenLifetime.Should().Be(TimeSpan.FromDays(7));
         new OtpOptionsValidator().Validate(null, otp).Succeeded.Should().BeTrue();
         new SessionOptionsValidator().Validate(null, new SessionOptions()).Succeeded.Should().BeTrue();
@@ -34,6 +36,8 @@ public class IdentityOptionsTests
     [InlineData(nameof(OtpOptions.CodeLength), 9)]
     [InlineData(nameof(OtpOptions.MaxAttempts), 0)]
     [InlineData(nameof(OtpOptions.MaxRequestsPerHour), 0)]
+    [InlineData(nameof(OtpOptions.MaxSmsPerHour), 0)]
+    [InlineData(nameof(OtpOptions.MaxSmsPerHour), -5)]
     public void ANumberOutOfRange_IsRefusedAndNamed(string property, int value)
     {
         var options = new OtpOptions();
@@ -60,6 +64,29 @@ public class IdentityOptionsTests
     }
 
     [Fact]
+    public void ADailySmsCapBelowTheHourlyOne_IsRefusedAndNamed()
+    {
+        var options = new OtpOptions { MaxSmsPerHour = 10, MaxSmsPerDay = 9 };
+
+        var result = new OtpOptionsValidator().Validate(null, options);
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().ContainSingle().Which.Should().Contain("Identity:Otp:MaxSmsPerDay");
+    }
+
+    [Theory]
+    [InlineData(10, 10)]
+    [InlineData(1, 1)]
+    [InlineData(10, 11)]
+    [InlineData(100000, 100000)]
+    public void ADailySmsCapThatFitsTheHourlyOne_IsAccepted(int perHour, int perDay)
+    {
+        var options = new OtpOptions { MaxSmsPerHour = perHour, MaxSmsPerDay = perDay };
+
+        new OtpOptionsValidator().Validate(null, options).Succeeded.Should().BeTrue();
+    }
+
+    [Fact]
     public void ARefreshTokenLifetimeThatIsNotPositive_IsRefused()
     {
         var result = new SessionOptionsValidator().Validate(null, new SessionOptions { RefreshTokenLifetime = TimeSpan.Zero });
@@ -74,6 +101,8 @@ public class IdentityOptionsTests
         {
             ["Identity:Otp:MaxAttempts"] = "5",
             ["Identity:Otp:ResendInterval"] = "00:00:30",
+            ["Identity:Otp:MaxSmsPerHour"] = "7",
+            ["Identity:Otp:MaxSmsPerDay"] = "30",
             ["Identity:Session:RefreshTokenLifetime"] = "1.00:00:00",
         });
 
@@ -81,6 +110,8 @@ public class IdentityOptionsTests
 
         otp.MaxAttempts.Should().Be(5);
         otp.ResendInterval.Should().Be(TimeSpan.FromSeconds(30));
+        otp.MaxSmsPerHour.Should().Be(7);
+        otp.MaxSmsPerDay.Should().Be(30);
         provider.GetRequiredService<IOptions<SessionOptions>>().Value.RefreshTokenLifetime.Should().Be(TimeSpan.FromDays(1));
     }
 

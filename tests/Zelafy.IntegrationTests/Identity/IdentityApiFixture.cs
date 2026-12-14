@@ -16,9 +16,11 @@ namespace Zelafy.IntegrationTests.Identity;
 /// A API inteira sobre um PostgreSQL de verdade: transação real (sem o NoOpAtomicWork dos outros testes), migrations
 /// pela partida e o remetente capturado no lugar do SMS.
 /// </summary>
-internal sealed class IdentityApiFactory(string connectionString) : ApiFactory
+internal sealed class IdentityApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? settings = null) : ApiFactory
 {
     public CapturingOtpSender Sender { get; } = new();
+
+    protected override IReadOnlyDictionary<string, string?> ExtraSettings { get; } = settings ?? new Dictionary<string, string?>();
 
     protected override string PostgresConnectionString => connectionString;
 
@@ -37,16 +39,19 @@ internal sealed class IdentityApiFactory(string connectionString) : ApiFactory
 }
 
 /// <summary>Um banco novo e a API em cima dele, por classe de testes. Os testes se isolam por celular novo.</summary>
-public sealed class IdentityApiFixture : IAsyncLifetime
+public class IdentityApiFixture : IAsyncLifetime
 {
     internal TestDatabase Database { get; private set; } = null!;
 
     internal IdentityApiFactory Factory { get; private set; } = null!;
 
+    /// <summary>Configuração que a classe de testes troca (por exemplo, os tetos de SMS); nula deixa valer a de teste padrão.</summary>
+    protected virtual IReadOnlyDictionary<string, string?>? Settings => null;
+
     public async Task InitializeAsync()
     {
         Database = await TestDatabase.Create();
-        Factory = new IdentityApiFactory(Database.ConnectionString);
+        Factory = new IdentityApiFactory(Database.ConnectionString, Settings);
         _ = Factory.Server; // sobe a API e roda a migration da partida
     }
 

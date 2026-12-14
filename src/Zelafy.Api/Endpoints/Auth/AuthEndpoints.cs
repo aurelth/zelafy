@@ -43,9 +43,15 @@ internal sealed class AuthEndpoints : IEndpointModule
     private static async Task<IResult> RequestCode(
         RequestCodeBody body,
         ICommandDispatcher commands,
+        ILogger<AuthEndpoints> logger,
         CancellationToken cancellationToken)
     {
         var result = await commands.Dispatch(new RequestLoginCodeCommand(body.Phone ?? string.Empty), cancellationToken);
+        if (result.IsSuccess)
+        {
+            AuthLog.SmsCapacityRefusal(logger, result.Value.Status);
+        }
+
         return result.ToHttpResult(AuthResponses.ForCodeRequest);
     }
 

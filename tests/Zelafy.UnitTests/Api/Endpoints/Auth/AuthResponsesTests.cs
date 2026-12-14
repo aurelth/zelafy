@@ -47,17 +47,25 @@ public class AuthResponsesTests
     }
 
     [Theory]
-    [InlineData(LoginCodeRequestStatus.WaitToResend, "identity.code.wait_to_resend")]
-    [InlineData(LoginCodeRequestStatus.TooManyRequests, "identity.code.too_many_requests")]
-    [InlineData(LoginCodeRequestStatus.Locked, "identity.login.locked")]
-    public async Task ARefusedCodeRequest_Is429WithTheWaitInTheHeaderAndTheBody(LoginCodeRequestStatus status, string code)
+    [InlineData(LoginCodeRequestStatus.WaitToResend, 429, "identity.code.wait_to_resend")]
+    [InlineData(LoginCodeRequestStatus.TooManyRequests, 429, "identity.code.too_many_requests")]
+    [InlineData(LoginCodeRequestStatus.Locked, 429, "identity.login.locked")]
+    // O teto de SMS é do sistema, não de quem pediu: 503, não 429 (o cliente não passou de limite nenhum).
+    [InlineData(LoginCodeRequestStatus.HourlySmsLimitReached, 503, "identity.sms.limit_reached")]
+    [InlineData(LoginCodeRequestStatus.DailySmsLimitReached, 503, "identity.sms.limit_reached")]
+    [InlineData(LoginCodeRequestStatus.SmsBusy, 503, "identity.sms.busy")]
+    public async Task ARefusedCodeRequest_CarriesTheWaitInTheHeaderAndTheBody_WithoutTheNumber(
+        LoginCodeRequestStatus status,
+        int httpStatus,
+        string code)
     {
         var (context, body) = await Run(_ => AuthResponses.ForCodeRequest(new LoginCodeRequest(status, 42, "(47) *****-4567")));
 
-        context.Response.StatusCode.Should().Be(429);
+        context.Response.StatusCode.Should().Be(httpStatus);
         context.Response.Headers.RetryAfter.ToString().Should().Be("42");
         body!.Value.GetProperty("code").GetString().Should().Be(code);
         body.Value.GetProperty("retryAfterSeconds").GetInt32().Should().Be(42);
+        body.Value.GetRawText().Should().NotContain("4567", "a resposta de erro não repete o celular");
         SetCookie(context).Should().BeNull();
     }
 

@@ -20,11 +20,21 @@ public enum LoginCodeRequestStatus
 
     /// <summary>O celular está em pausa por tentativas erradas.</summary>
     Locked,
+
+    /// <summary>O sistema já enviou SMS demais na última hora: nenhum celular recebe código até abrir vaga.</summary>
+    HourlySmsLimitReached,
+
+    /// <summary>O sistema já enviou SMS demais nas últimas 24 horas: nenhum celular recebe código até abrir vaga.</summary>
+    DailySmsLimitReached,
+
+    /// <summary>Há outros envios em andamento e a vez não chegou a tempo: vale tentar de novo em instantes.</summary>
+    SmsBusy,
 }
 
 /// <summary>
 /// O resultado do pedido. Esperar, pedir demais e estar em pausa são respostas normais (não falhas): a tela precisa
-/// do tempo de espera para mostrar a contagem. <paramref name="RequestsLeft"/> vale só quando o código foi enviado:
+/// do tempo de espera para mostrar a contagem. Os três estados de teto de SMS (hora, dia e ocupado) valem para o sistema
+/// inteiro, não para o celular. <paramref name="RequestsLeft"/> vale só quando o código foi enviado:
 /// quantos pedidos ainda cabem na hora, para a tela dizer "você pode pedir mais N códigos" sem cravar o limite.
 /// </summary>
 public sealed record LoginCodeRequest(
