@@ -1,5 +1,5 @@
 # Compose de DEPLOY do ambiente Development (dev.zelafy.com), na VPS. Quem o sobe e o deploy.sh, chamado pelo
-# workflow cd; ele passa a tag da imagem em ZELAFY_TAG, e os segredos vem do arquivo .env que o workflow grava no
+# workflow cd-development.yml; ele passa a tag da imagem em ZELAFY_TAG, e os segredos vem do arquivo .env que o workflow grava no
 # servidor (nunca no repositorio).
 #
 # A VPS e compartilhada com outras aplicacoes: este projeto tem nome, rede e volume proprios, e so a porta

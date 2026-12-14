@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy do ambiente Development. Roda NA VPS, chamado pelo workflow cd por ssh:
+# Deploy do ambiente Development. Roda NA VPS, chamado pelo workflow cd-development.yml por ssh:
 #
 #   printf '%s\n' "$TOKEN" | bash deploy.sh <tag> <usuario-do-ghcr>
 #
