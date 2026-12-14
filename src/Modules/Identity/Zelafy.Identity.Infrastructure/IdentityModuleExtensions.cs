@@ -37,6 +37,13 @@ public static class IdentityModuleExtensions
         services.TryAddSingleton<IRefreshTokens, RandomRefreshTokens>();
         services.TryAddSingleton<IAccessTokens, JwtAccessTokens>();
         services.TryAddScoped<IOtpSender>(ChooseOtpSender);
+        services.AddHttpClient(BrevoOtpSender.HttpClientName, client =>
+        {
+            client.BaseAddress = BrevoOtpSender.BaseAddress;
+
+            // O prazo de cada envio é o da configuração (Identity:Otp:Brevo:Timeout), e quem o aplica é o remetente.
+            client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+        });
 
         services.TryAddScoped<IdentityDb>();
         services.TryAddScoped<ILoginChallengeRepository, LoginChallengeRepository>();
@@ -51,8 +58,13 @@ public static class IdentityModuleExtensions
     {
         var sender = provider.GetRequiredService<IOptions<OtpInfrastructureOptions>>().Value.Sender;
 
-        return OtpInfrastructureOptionsValidator.IsLogSender(sender)
-            ? ActivatorUtilities.CreateInstance<LoggingOtpSender>(provider)
+        if (OtpInfrastructureOptionsValidator.IsLogSender(sender))
+        {
+            return ActivatorUtilities.CreateInstance<LoggingOtpSender>(provider);
+        }
+
+        return OtpInfrastructureOptionsValidator.IsBrevoSender(sender)
+            ? ActivatorUtilities.CreateInstance<BrevoOtpSender>(provider)
             : ActivatorUtilities.CreateInstance<UnavailableOtpSender>(provider);
     }
 }
