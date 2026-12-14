@@ -19,6 +19,13 @@ public class JwtAccessTokensTests
         PhoneNumber.Create(IdentityWorld.Phone).Value,
         Now);
 
+    private static User WithProfile(params UserRole[] roles)
+    {
+        var user = User.Register(Someone.Id, Someone.Phone, Now);
+        user.CompleteProfile(PersonName.Create("Maria Souza").Value, roles[0], "v1", Now);
+        return user;
+    }
+
     private static JwtOptions Options(string? key = null, string audience = "zelafy-app", string issuer = "zelafy")
         => new() { SigningKey = key ?? TestKeys.JwtSigningKey, Audience = audience, Issuer = issuer };
 
@@ -167,5 +174,40 @@ public class JwtAccessTokensTests
         var act = () => Tokens(Options("curta"));
 
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void AUserWithoutRoles_GetsNoRoleClaim()
+    {
+        var token = new JsonWebToken(Tokens().Issue(Someone, Now).Value);
+
+        token.Claims.Should().NotContain(claim => claim.Type == "role");
+    }
+
+    [Theory]
+    [InlineData(UserRole.Client, "client")]
+    [InlineData(UserRole.Professional, "professional")]
+    public void TheRoleOfTheUser_TravelsAsARoleClaim(UserRole role, string code)
+    {
+        var token = new JsonWebToken(Tokens().Issue(WithProfile(role), Now).Value);
+
+        token.Claims.Where(claim => claim.Type == "role").Select(claim => claim.Value).Should().Equal(code);
+    }
+
+    [Fact]
+    public void TheRoleClaimName_IsTheOneTheApiValidatesWith()
+    {
+        Zelafy.SharedKernel.Security.AccessTokenClaims.Role.Should().Be("role");
+    }
+
+    [Fact]
+    public void TheToken_NeverCarriesTheNameOrThePhone_EvenWithAProfile()
+    {
+        var issued = Tokens().Issue(WithProfile(UserRole.Professional), Now);
+        var payload = Encoding.UTF8.GetString(Base64UrlEncoder.DecodeBytes(issued.Value.Split('.')[1]));
+
+        payload.Should().NotContain("Maria").And.NotContain("Souza").And.NotContain("5547991234567").And.NotContain("name");
+        new JsonWebToken(issued.Value).Claims.Select(claim => claim.Type).Should()
+            .BeEquivalentTo(["iss", "aud", "sub", "jti", "iat", "nbf", "exp", "role"]);
     }
 }

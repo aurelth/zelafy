@@ -1,5 +1,6 @@
 using Zelafy.Api.Endpoints;
 using Zelafy.Api.Http;
+using Zelafy.Identity.Domain;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Persistence;
 using Zelafy.SharedKernel.Results;
@@ -14,6 +15,10 @@ internal sealed class TestEndpoints : IEndpointModule
         endpoints.MapGet("/test/throw", Throw);
         endpoints.MapGet("/test/bad-request", BadRequest);
         endpoints.MapGet("/test/orders/{id}", (string id) => Results.Ok(id));
+        endpoints.MapGet("/test/professional-only", () => Results.Ok("professional"))
+            .RequireAuthorization(policy => policy.RequireRole(UserRoles.ProfessionalCode));
+        endpoints.MapGet("/test/client-only", () => Results.Ok("client"))
+            .RequireAuthorization(policy => policy.RequireRole(UserRoles.ClientCode));
         endpoints.MapPost("/test/body", (BodyPayload body) => Results.Ok(body.Name));
 
         endpoints.MapGet(

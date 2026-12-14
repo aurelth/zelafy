@@ -363,4 +363,119 @@ public class IdentityRepositoriesTests(IdentityDatabase fixture) : IClassFixture
         });
         return id;
     }
+
+    // Atalhos para o repositório de usuários, cada chamada no escopo próprio de uma requisição.
+    private Task OnUsers(Func<IUserRepository, Task> action)
+        => Using(Host, async services =>
+        {
+            await action(services.GetRequiredService<IUserRepository>());
+            return 0;
+        });
+
+    private Task<T> OnUsers<T>(Func<IUserRepository, Task<T>> action)
+        => Using(Host, services => action(services.GetRequiredService<IUserRepository>()));
+
+    private async Task<User> Registered(Guid id, DateTimeOffset at)
+    {
+        await OnUsers(repository => repository.Add(User.Register(id, NewPhone(), at), default));
+        return (await Stored(id))!;
+    }
+
+    private Task<User?> Stored(Guid id) => OnUsers(repository => repository.Find(id, default));
+
+    [Fact]
+    public async Task AUserWithoutAProfile_RoundTripsWithNoNameAndNoRoles()
+    {
+        var found = await Registered(Guid.NewGuid(), T0);
+
+        found.Name.Should().BeNull();
+        found.Roles.Should().BeEmpty();
+        found.TermsVersion.Should().BeNull();
+        found.TermsAcceptedAt.Should().BeNull();
+        found.IsProfileComplete.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheProfile_RoundTripsThroughTheDatabase()
+    {
+        var user = await Registered(Guid.NewGuid(), T0);
+        user.CompleteProfile(PersonName.Create("José da Silva").Value, UserRole.Professional, "rascunho-1", T0.AddMinutes(2));
+
+        await OnUsers(repository => repository.UpdateProfile(user, default));
+        var found = (await Stored(user.Id))!;
+
+        found.Name!.Value.Should().Be("José da Silva");
+        found.Roles.Should().Equal(UserRole.Professional);
+        found.TermsVersion.Should().Be("rascunho-1");
+        found.TermsAcceptedAt.Should().Be(T0.AddMinutes(2));
+        found.IsProfileComplete.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ALoginRecordedFromAStaleCopy_DoesNotUndoTheProfile()
+    {
+        var id = Guid.NewGuid();
+        var staleCopy = await Registered(id, T0);
+
+        // O login leu o usuário antes de o cadastro ser concluído e grava depois dele.
+        var profiled = (await Stored(id))!;
+        profiled.CompleteProfile(PersonName.Create("Maria Souza").Value, UserRole.Client, "v1", T0.AddMinutes(1));
+        await OnUsers(repository => repository.UpdateProfile(profiled, default));
+        staleCopy.RecordLogin(T0.AddMinutes(2));
+        await OnUsers(repository => repository.Update(staleCopy, default));
+
+        var found = (await Stored(id))!;
+        found.LastLoginAt.Should().Be(T0.AddMinutes(2));
+        found.Name!.Value.Should().Be("Maria Souza", "o login só grava o instante do login");
+        found.Roles.Should().Equal(UserRole.Client);
+        found.TermsVersion.Should().Be("v1");
+    }
+
+    [Fact]
+    public async Task TheProfileSave_DoesNotRewriteTheLastLogin()
+    {
+        var id = Guid.NewGuid();
+        var staleLogin = await Registered(id, T0);
+        var later = (await Stored(id))!;
+        later.RecordLogin(T0.AddHours(1));
+        await OnUsers(repository => repository.Update(later, default));
+
+        staleLogin.CompleteProfile(PersonName.Create("Maria Souza").Value, UserRole.Client, "v1", T0.AddHours(2));
+        await OnUsers(repository => repository.UpdateProfile(staleLogin, default));
+
+        var found = (await Stored(id))!;
+        found.LastLoginAt.Should().Be(T0.AddHours(1), "o cadastro só grava nome, papéis e aceite");
+        found.Name!.Value.Should().Be("Maria Souza");
+    }
+
+    [Fact]
+    public async Task ReadingTheUserForUpdate_BlocksAnotherTransactionUntilTheFirstEnds()
+    {
+        var id = Guid.NewGuid();
+        await Registered(id, T0);
+
+        await using var first = Host.CreateScope();
+        await first.ServiceProvider.GetRequiredService<IAtomicWork>().Begin(default);
+        var locked = await first.ServiceProvider.GetRequiredService<IUserRepository>().FindForUpdate(id, default);
+        locked.Should().NotBeNull();
+
+        await using var second = Host.CreateScope();
+        await second.ServiceProvider.GetRequiredService<IAtomicWork>().Begin(default);
+        var waiting = second.ServiceProvider.GetRequiredService<IUserRepository>().FindForUpdate(id, default);
+
+        (await Task.WhenAny(waiting, Task.Delay(TimeSpan.FromMilliseconds(800))) == waiting)
+            .Should().BeFalse("o segundo precisa esperar a transação do primeiro");
+
+        await first.ServiceProvider.GetRequiredService<IAtomicWork>().Commit(default);
+        (await waiting.WaitAsync(TimeSpan.FromSeconds(10))).Should().NotBeNull();
+        await second.ServiceProvider.GetRequiredService<IAtomicWork>().Rollback(default);
+    }
+
+    [Fact]
+    public async Task ReadingAnUnknownUserForUpdate_IsNull()
+    {
+        var found = await OnUsers(repository => repository.FindForUpdate(Guid.NewGuid(), default));
+
+        found.Should().BeNull();
+    }
 }

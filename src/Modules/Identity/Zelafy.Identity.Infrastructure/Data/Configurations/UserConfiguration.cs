@@ -13,6 +13,16 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         user.Property(u => u.Id).ValueGeneratedNever();
         user.Property(u => u.Phone).AsE164();
 
+        // O cadastro: nulo (e sem papéis) até a pessoa concluí-lo.
+        user.Property(u => u.Name)
+            .HasConversion(name => name!.Value, stored => PersonName.Create(stored).Value)
+            .HasMaxLength(PersonName.MaxLength);
+        user.Property(u => u.TermsVersion).HasMaxLength(User.MaxTermsVersionLength);
+        user.Property(u => u.TermsAcceptedAt);
+
+        // Os papéis são um conjunto: uma coluna de lista (text[]), cada papel gravado pelo nome, como as demais enums.
+        user.PrimitiveCollection(u => u.Roles).HasField("_roles").ElementType().HasConversion<string>();
+
         // Propriedades só com get não entram no modelo por convenção: o construtor privado precisa delas mapeadas.
         user.Property(u => u.CreatedAt);
         user.HasIndex(u => u.Phone).IsUnique();

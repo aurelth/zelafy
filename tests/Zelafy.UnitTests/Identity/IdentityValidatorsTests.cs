@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
+using Zelafy.Identity.Application.Features.CompleteProfile;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -92,5 +93,49 @@ public class IdentityValidatorsTests
         logout.Validate(new LogoutCommand("token")).IsValid.Should().BeTrue();
         logout.Validate(new LogoutCommand(string.Empty)).IsValid.Should().BeFalse();
         logout.Validate(new LogoutCommand(tooLong)).IsValid.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Maria Souza", "client")]
+    [InlineData("José", "professional")]
+    [InlineData("  Ana   Clara ", "client")]
+    public void CompletingTheProfile_AcceptsANameAndARole(string name, string role)
+    {
+        new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, role)).IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("A")]
+    [InlineData("Ana1")]
+    [InlineData("<b>")]
+    public void CompletingTheProfile_RefusesAnInvalidNameWithAStableCode(string name)
+    {
+        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, "client")));
+
+        failure.PropertyName.Should().Be("Name");
+        failure.ErrorCode.Should().Be("identity.name.invalid");
+        failure.ErrorMessage.Should().Be("Informe seu nome, com pelo menos 2 letras.");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Client")]
+    [InlineData("admin")]
+    public void CompletingTheProfile_RefusesAnInvalidRoleWithAStableCode(string role)
+    {
+        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "Maria Souza", role)));
+
+        failure.PropertyName.Should().Be("Role");
+        failure.ErrorCode.Should().Be("identity.role.invalid");
+        failure.ErrorMessage.Should().Be("Escolha como você quer começar.");
+    }
+
+    [Fact]
+    public void CompletingTheProfile_ReportsBothFieldsWhenBothAreWrong()
+    {
+        var result = new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "", ""));
+
+        result.Errors.Select(failure => failure.PropertyName).Should().BeEquivalentTo("Name", "Role");
     }
 }

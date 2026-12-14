@@ -20,6 +20,3 @@ app.UseZelafyPipeline();
 app.MapEndpointModules();
 
 app.Run();
-
-// Único tipo público da API: os testes de integração precisam dele para subir o host (WebApplicationFactory).
-public partial class Program;

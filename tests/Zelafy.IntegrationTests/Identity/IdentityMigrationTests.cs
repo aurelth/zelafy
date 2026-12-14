@@ -1,6 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using Zelafy.Identity.Application.Abstractions;
+using Zelafy.Identity.Domain;
 using Zelafy.Identity.Infrastructure.Data;
 using Zelafy.TestSupport;
 
@@ -8,6 +13,16 @@ namespace Zelafy.IntegrationTests.Identity;
 
 public class IdentityMigrationTests
 {
+    // Quantas migrations o módulo tem: o histórico do banco precisa ter uma linha para cada, nem a mais nem a menos.
+    private static int MigrationCount
+    {
+        get
+        {
+            using var db = new IdentityDbContext(IdentityDbOptions.ForDesignTime());
+            return db.Database.GetMigrations().Count();
+        }
+    }
+
     private static async Task<long> Count(TestDatabase database, string sql, params NpgsqlParameter[] parameters)
         => await database.Scalar<long>(sql, parameters);
 
@@ -23,7 +38,7 @@ public class IdentityMigrationTests
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'identity' "
             + "AND table_name IN ('users', 'login_challenges', 'user_sessions', 'migrations_history')"))
             .Should().Be(4);
-        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(1);
+        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
     }
 
     [Fact]
@@ -57,7 +72,7 @@ public class IdentityMigrationTests
 
         await host.RunHostedServices();
 
-        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(1);
+        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
     }
 
     [Fact]
@@ -69,7 +84,7 @@ public class IdentityMigrationTests
 
         await Task.WhenAll(first.RunHostedServices(), second.RunHostedServices());
 
-        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(1);
+        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
         (await Count(database, "SELECT count(*) FROM identity.users")).Should().Be(0);
     }
 
@@ -112,12 +127,48 @@ public class IdentityMigrationTests
         (await TypeOf("users", "phone")).Should().Be("character varying");
         (await TypeOf("users", "created_at")).Should().Be("timestamp with time zone");
         (await TypeOf("users", "last_login_at")).Should().Be("timestamp with time zone");
+        (await TypeOf("users", "name")).Should().Be("character varying");
+        (await TypeOf("users", "roles")).Should().Be("ARRAY");
+        (await TypeOf("users", "terms_version")).Should().Be("character varying");
+        (await TypeOf("users", "terms_accepted_at")).Should().Be("timestamp with time zone");
         (await TypeOf("login_challenges", "code_hash")).Should().Be("character varying");
         (await TypeOf("login_challenges", "failed_attempts")).Should().Be("integer");
         (await TypeOf("login_challenges", "locked_until")).Should().Be("timestamp with time zone");
         (await TypeOf("user_sessions", "token_hash")).Should().Be("character varying");
         (await TypeOf("user_sessions", "family_id")).Should().Be("uuid");
         (await TypeOf("user_sessions", "revoked_at")).Should().Be("timestamp with time zone");
+    }
+
+    [Fact]
+    public async Task AnOldDatabaseWithUsers_IsUpgraded_AndTheUsersStayWithoutAProfile()
+    {
+        await using var database = await TestDatabase.Create();
+        await using (var dataSource = NpgsqlDataSource.Create(database.ConnectionString))
+        await using (var db = new IdentityDbContext(IdentityDbOptions.For(dataSource)))
+        {
+            var first = db.Database.GetMigrations().First();
+            await db.GetService<IMigrator>().MigrateAsync(first);
+        }
+
+        var (_, phone) = TestPhones.New();
+        await database.Execute(
+            $"INSERT INTO identity.users (id, phone, created_at, last_login_at) VALUES ('{Guid.NewGuid()}', '{phone}', now(), now())");
+        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(1, "o banco antigo só tem a primeira migration");
+
+        await using var host = await IdentityHost.Migrated(database.ConnectionString);
+
+        (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
+        (await Count(
+            database,
+            "SELECT count(*) FROM identity.users WHERE name IS NULL AND terms_version IS NULL AND terms_accepted_at IS NULL AND cardinality(roles) = 0"))
+            .Should().Be(1);
+
+        await using var scope = host.CreateScope();
+        var found = await scope.ServiceProvider.GetRequiredService<IUserRepository>()
+            .FindByPhone(PhoneNumber.Create(phone).Value, default);
+        found.Should().NotBeNull();
+        found!.IsProfileComplete.Should().BeFalse();
+        found.Roles.Should().BeEmpty();
     }
 
     [Fact]

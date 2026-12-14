@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Zelafy.UnitTests" />
+    <InternalsVisibleTo Include="Zelafy.IntegrationTests" />
   </ItemGroup>
 
 </Project>

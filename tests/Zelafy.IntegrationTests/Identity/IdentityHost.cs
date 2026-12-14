@@ -43,6 +43,7 @@ internal sealed class IdentityHost : IAsyncDisposable
                 ["Postgres:MigrateOnStart"] = migrateOnStart ? "true" : "false",
                 ["Jwt:SigningKey"] = TestKeys.JwtSigningKey,
                 ["Identity:Otp:HashKey"] = TestKeys.OtpHashKey,
+                ["Identity:Terms:Version"] = "teste-1",
             }).Build();
 
         var services = new ServiceCollection();

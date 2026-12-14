@@ -1,4 +1,6 @@
 using Zelafy.Identity.Application;
+using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
@@ -13,7 +15,19 @@ internal sealed record CodeSentResponse(string MaskedPhone, int ResendAfterSecon
 /// </summary>
 internal sealed record AccessTokenResponse(string AccessToken, DateTimeOffset AccessTokenExpiresAt);
 
-internal sealed record LoginResponse(Guid UserId, bool IsNewUser, string AccessToken, DateTimeOffset AccessTokenExpiresAt);
+/// <summary>
+/// O login confirmado. <paramref name="ProfileComplete"/> decide a tela seguinte: falso leva a "Complete seu cadastro",
+/// inclusive para quem já entrou antes e abandonou o cadastro (<paramref name="IsNewUser"/> sozinho não basta).
+/// </summary>
+internal sealed record LoginResponse(
+    Guid UserId,
+    bool IsNewUser,
+    bool ProfileComplete,
+    string AccessToken,
+    DateTimeOffset AccessTokenExpiresAt);
+
+/// <summary>O cadastro concluído: a pessoa e o token de acesso novo, que já leva o papel escolhido.</summary>
+internal sealed record ProfileCompletedResponse(CurrentUser User, string AccessToken, DateTimeOffset AccessTokenExpiresAt);
 
 /// <summary>Traduz o resultado de cada caso de uso na resposta HTTP, incluindo o cookie do refresh token.</summary>
 internal static class AuthResponses
@@ -37,6 +51,7 @@ internal static class AuthResponses
                 return Results.Ok(new LoginResponse(
                     session.UserId,
                     session.IsNewUser,
+                    session.ProfileComplete,
                     session.Tokens.AccessToken,
                     session.Tokens.AccessTokenExpiresAt));
             case LoginCodeVerificationStatus.Rejected:
@@ -63,4 +78,7 @@ internal static class AuthResponses
         RefreshCookie.Write(response, tokens.RefreshToken, tokens.RefreshTokenExpiresAt);
         return Results.Ok(new AccessTokenResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt));
     }
+
+    public static IResult ForCompletedProfile(CompletedProfile profile)
+        => Results.Ok(new ProfileCompletedResponse(profile.User, profile.AccessToken, profile.AccessTokenExpiresAt));
 }

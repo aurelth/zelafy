@@ -88,6 +88,6 @@ internal sealed class VerifyLoginCodeHandler(
             LoginCodeVerificationStatus.Accepted,
             0,
             0,
-            new Session(user.Id, isNewUser, tokens));
+            new Session(user.Id, isNewUser, user.IsProfileComplete, tokens));
     }
 }

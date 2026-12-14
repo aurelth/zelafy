@@ -171,4 +171,16 @@ public class RefreshAndLogoutHandlerTests
 
         session.Tokens.RefreshTokenExpiresAt.Should().Be(IdentityWorld.Start + TimeSpan.FromDays(1));
     }
+
+    [Fact]
+    public async Task ARefreshedAccessToken_CarriesTheRolesTheUserHasNow()
+    {
+        var world = new IdentityWorld();
+        var session = await world.SignIn();
+        await world.CompleteProfile(session.UserId, "Maria Souza", "professional");
+
+        var refresh = await world.Refresh(session.Tokens.RefreshToken);
+
+        refresh.Tokens!.AccessToken.Should().Be($"access:{session.UserId}:professional");
+    }
 }

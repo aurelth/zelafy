@@ -33,6 +33,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddScoped<IAtomicWork>(provider => provider.GetRequiredService<AtomicWork>());
         services.TryAddScoped<IDbSession>(provider => provider.GetRequiredService<AtomicWork>());
         services.TryAddSingleton<IDatabaseProbe, DatabaseProbe>();
+        services.TryAddSingleton<IMigrationLock, PostgresMigrationLock>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, MigrationRunner>());
 
         return services;

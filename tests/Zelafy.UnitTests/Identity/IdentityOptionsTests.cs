@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
+using Zelafy.Identity.Application.Features.CompleteProfile;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -113,6 +114,62 @@ public class IdentityOptionsTests
         act.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain("Identity:Otp:MaxAttempts");
     }
 
+    [Theory]
+    [InlineData("rascunho-1")]
+    [InlineData("2026-12.v1_a")]
+    [InlineData("A")]
+    public void ATermsVersionMadeOfSafeCharacters_IsAccepted(string version)
+    {
+        new TermsOptionsValidator().Validate(null, new TermsOptions { Version = version }).Succeeded.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("com espaço")]
+    [InlineData("a b")]
+    [InlineData("a\nb")]
+    [InlineData("a\tb")]
+    [InlineData("versão-1")]
+    [InlineData("a/b")]
+    [InlineData("a;b")]
+    [InlineData("0123456789012345678901234567890123")]
+    public void ATermsVersionThatIsEmptyLongOrHasOtherCharacters_IsRefusedAndNamed(string version)
+    {
+        var result = new TermsOptionsValidator().Validate(null, new TermsOptions { Version = version });
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().ContainSingle().Which.Should().Contain("Identity:Terms:Version");
+    }
+
+    [Fact]
+    public void ATermsVersionOfExactlyTheMaximumLength_IsAccepted()
+    {
+        var version = new string('a', TermsOptions.MaxVersionLength);
+
+        new TermsOptionsValidator().Validate(null, new TermsOptions { Version = version }).Succeeded.Should().BeTrue();
+        TermsOptions.MaxVersionLength.Should().Be(32);
+    }
+
+    [Fact]
+    public void TheTermsVersion_IsBoundFromTheIdentitySection()
+    {
+        using var provider = Build(new() { ["Identity:Terms:Version"] = "v2026-12" });
+
+        provider.GetRequiredService<IOptions<TermsOptions>>().Value.Version.Should().Be("v2026-12");
+    }
+
+    [Fact]
+    public void WithoutATermsVersion_TheStartupFailsAndNamesTheSetting()
+    {
+        var services = new ServiceCollection();
+        services.AddIdentityApplication(new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        act.Should().Throw<OptionsValidationException>().Which.Message.Should().Contain("Identity:Terms:Version");
+    }
+
     [Fact]
     public void TheModule_RegistersItsHandlersAndValidatorsWithTheScopeLifetime()
     {
@@ -127,6 +184,8 @@ public class IdentityOptionsTests
             typeof(ICommandHandler<VerifyLoginCodeCommand, LoginCodeVerification>),
             typeof(ICommandHandler<RefreshSessionCommand, SessionRefresh>),
             typeof(ICommandHandler<LogoutCommand>),
+            typeof(ICommandHandler<CompleteProfileCommand, CompletedProfile>),
+            typeof(FluentValidation.IValidator<CompleteProfileCommand>),
             typeof(FluentValidation.IValidator<RequestLoginCodeCommand>),
             typeof(FluentValidation.IValidator<VerifyLoginCodeCommand>),
             typeof(FluentValidation.IValidator<RefreshSessionCommand>),
@@ -148,6 +207,8 @@ public class IdentityOptionsTests
 
     private static ServiceProvider Build(Dictionary<string, string?> values)
     {
+        values.TryAdd("Identity:Terms:Version", "teste-1");
+
         var services = new ServiceCollection();
         services.AddIdentityApplication(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
         return services.BuildServiceProvider();

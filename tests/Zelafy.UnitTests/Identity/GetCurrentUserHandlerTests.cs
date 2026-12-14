@@ -56,4 +56,43 @@ public class GetCurrentUserHandlerTests
 
         result.Value.Id.Should().Be(second.Id);
     }
+
+    [Fact]
+    public async Task AUserWithoutAProfile_HasNoNameNorRoles()
+    {
+        var user = User.Register(Guid.NewGuid(), PhoneNumber.Create(IdentityWorld.Phone).Value, IdentityWorld.Start);
+        _users.Items.Add(user);
+
+        var current = (await Handler().Handle(new GetCurrentUserQuery(user.Id), default)).Value;
+
+        current.Name.Should().BeNull();
+        current.Roles.Should().BeEmpty();
+        current.ProfileComplete.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AUserWithAProfile_ShowsTheNameTheRoleCodesAndTheCompletion()
+    {
+        var user = User.Register(Guid.NewGuid(), PhoneNumber.Create(IdentityWorld.Phone).Value, IdentityWorld.Start);
+        user.CompleteProfile(PersonName.Create("Maria Souza").Value, UserRole.Professional, "v1", IdentityWorld.Start);
+        _users.Items.Add(user);
+
+        var current = (await Handler().Handle(new GetCurrentUserQuery(user.Id), default)).Value;
+
+        current.Name.Should().Be("Maria Souza");
+        current.Roles.Should().Equal("professional");
+        current.ProfileComplete.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheProfileData_NeverBringsTheFullPhone()
+    {
+        var user = User.Register(Guid.NewGuid(), PhoneNumber.Create(IdentityWorld.Phone).Value, IdentityWorld.Start);
+        user.CompleteProfile(PersonName.Create("Maria Souza").Value, UserRole.Client, "v1", IdentityWorld.Start);
+        _users.Items.Add(user);
+
+        var current = (await Handler().Handle(new GetCurrentUserQuery(user.Id), default)).Value;
+
+        System.Text.Json.JsonSerializer.Serialize(current).Should().NotContain("99123-4567").And.NotContain(IdentityWorld.PhoneE164);
+    }
 }

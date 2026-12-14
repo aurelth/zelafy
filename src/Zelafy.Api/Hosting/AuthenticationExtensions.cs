@@ -46,6 +46,7 @@ internal static class AuthenticationExtensions
                     RequireExpirationTime = true,
                     ClockSkew = ClockSkew,
                     NameClaimType = AuthEndpoints.SubjectClaim,
+                    RoleClaimType = AccessTokenClaims.Role,
                 };
             });
 
