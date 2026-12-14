@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Button } from '../button/button';
 import { Icon, IconName } from '../icon/icon';
 import { Logo } from '../logo/logo';
+import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 interface Highlight {
   readonly icon: IconName;
@@ -12,13 +13,14 @@ interface Highlight {
 
 /**
  * A moldura das telas de entrar e de cadastro, igual ao protótipo aprovado.
- * Na web: cabeçalho com o logo, painel marinho com os três motivos para confiar e o cartão do formulário.
- * No celular: só o logo (ou o botão de voltar) no alto e o formulário direto na página.
+ * Na web: cabeçalho com o logo e, à direita, o botão de tema e "Voltar ao início"; painel marinho com os três
+ * motivos para confiar e o cartão do formulário.
+ * No celular: o logo (ou o botão de voltar) no alto, com o botão de tema à direita, e o formulário direto na página.
  */
 @Component({
   selector: 'zf-auth-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, Icon, Logo],
+  imports: [RouterLink, Button, Icon, Logo, ThemeToggle],
   template: `
     <div class="bg-page text-ink flex min-h-dvh flex-col">
       <header class="bg-surface border-line hidden border-b md:block">
@@ -29,11 +31,14 @@ interface Highlight {
           <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
             <zf-logo />
           </a>
-          <a zfButton="outline" routerLink="/">Voltar ao início</a>
+          <div class="flex items-center gap-2.5">
+            <zf-theme-toggle />
+            <a zfButton="outline" routerLink="/">Voltar ao início</a>
+          </div>
         </div>
       </header>
 
-      <div class="flex px-5 pt-5 md:hidden">
+      <div class="flex items-center justify-between px-5 pt-5 md:hidden">
         @if (showBack()) {
           <button zfButton="square" type="button" aria-label="Voltar" (click)="back.emit()">
             <zf-icon name="arrow-left" />
@@ -41,6 +46,7 @@ interface Highlight {
         } @else {
           <zf-logo style="--zf-logo-ring: var(--zf-page)" />
         }
+        <zf-theme-toggle />
       </div>
 
       <main

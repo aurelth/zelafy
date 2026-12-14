@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { AuthApi } from '../app/core/auth/auth.api';
 import { AuthStore } from '../app/core/auth/auth.store';
 import { ApiMock, createApiMock } from './auth-fakes';
+import { installMatchMedia } from './match-media';
 
 /**
  * Só o relógio dos intervalos (a contagem) e a data são falsos: o agendador do Angular continua
@@ -46,6 +47,8 @@ export async function renderPage<T>(
   component: Type<T>,
   extraProviders: unknown[] = [],
 ): Promise<Harness<T>> {
+  // O botão de tema do cabeçalho lê a preferência do aparelho, e o jsdom não tem matchMedia.
+  installMatchMedia(false);
   const api = createApiMock();
   const signIn = jest.fn<(login: unknown) => Promise<void>>().mockResolvedValue(undefined);
   TestBed.configureTestingModule({

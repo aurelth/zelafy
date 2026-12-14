@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Button } from '../../shared/ui/button/button';
 import { Logo } from '../../shared/ui/logo/logo';
+import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 
 /**
  * Termos de Uso e Política de Privacidade, em versão provisória, marcada como "versão de teste".
@@ -11,13 +12,16 @@ import { Logo } from '../../shared/ui/logo/logo';
 @Component({
   selector: 'zf-legal-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Logo, Button, RouterLink],
+  imports: [Logo, Button, RouterLink, ThemeToggle],
   host: { class: 'block' },
   template: `
     <main class="mx-auto flex min-h-dvh max-w-[640px] flex-col gap-5 px-5 py-8">
-      <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex self-start">
-        <zf-logo style="--zf-logo-ring: var(--zf-page)" />
-      </a>
+      <div class="flex items-center justify-between">
+        <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
+          <zf-logo style="--zf-logo-ring: var(--zf-page)" />
+        </a>
+        <zf-theme-toggle />
+      </div>
       <span
         class="bg-verified text-on-verified inline-flex h-8 items-center self-start rounded-full px-3 text-[13px] font-bold"
       >

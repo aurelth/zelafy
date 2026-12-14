@@ -17,6 +17,19 @@ const ICONS = {
     'M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z',
   ],
   document: ['M7 3h8l4 4v14H7z', 'M15 3v4h4', 'M10 13h6', 'M10 17h4'],
+  // Lua e sol do botão de tema (aprovados em 2026-12-14): a lua é uma meia-lua cheia; o sol, um círculo com oito raios curtos.
+  moon: ['M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z'],
+  sun: [
+    'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+    'M12 2.8v2',
+    'M12 19.2v2',
+    'M2.8 12h2',
+    'M19.2 12h2',
+    'M5.5 5.5l1.4 1.4',
+    'M17.1 17.1l1.4 1.4',
+    'M5.5 18.5l1.4-1.4',
+    'M17.1 6.9l1.4-1.4',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof ICONS;

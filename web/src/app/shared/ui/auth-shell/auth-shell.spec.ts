@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { installMatchMedia } from '../../../../testing/match-media';
 import { AuthShell } from './auth-shell';
 import { AuthStep } from './auth-step';
 import { StepHeading } from './step-heading';
@@ -25,7 +26,10 @@ class Host {
 }
 
 describe('AuthShell', () => {
+  const THEME_BUTTON = 'button[aria-label^="Mudar para o tema"]';
+
   const render = async () => {
+    installMatchMedia(false);
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
@@ -68,7 +72,7 @@ describe('AuthShell', () => {
     const top = root.querySelector('div.md\\:hidden')!;
 
     expect(top.querySelector('zf-logo')).not.toBeNull();
-    expect(top.querySelector('button')).toBeNull();
+    expect(top.querySelector('button[aria-label="Voltar"]')).toBeNull();
   });
 
   it('swaps the logo for the back button on mobile and tells the page when it is pressed', async () => {
@@ -76,12 +80,49 @@ describe('AuthShell', () => {
     host.showBack.set(true);
     await fixture.whenStable();
     const top = root.querySelector('div.md\\:hidden')!;
-    const back = top.querySelector('button')!;
+    const back = top.querySelector<HTMLButtonElement>('button[aria-label="Voltar"]')!;
 
     expect(top.querySelector('zf-logo')).toBeNull();
     expect(back.getAttribute('aria-label')).toBe('Voltar');
     back.click();
     expect(host.backs).toBe(1);
+  });
+
+  it('puts the theme button at the right of the web header, before "Voltar ao início"', async () => {
+    const { root } = await render();
+    const group = root.querySelector('header a[zfButton]')!.parentElement!;
+
+    expect([...group.children].map((child) => child.tagName.toLowerCase())).toEqual([
+      'zf-theme-toggle',
+      'a',
+    ]);
+    expect(group.parentElement!.lastElementChild).toBe(group);
+    expect(group.firstElementChild!.querySelector(THEME_BUTTON)).not.toBeNull();
+    expect(group.classList.contains('gap-2.5')).toBe(true);
+  });
+
+  it('puts the theme button at the right of the mobile top, after the logo', async () => {
+    const { root } = await render();
+    const top = root.querySelector('div.md\\:hidden')!;
+
+    expect([...top.children].map((child) => child.tagName.toLowerCase())).toEqual([
+      'zf-logo',
+      'zf-theme-toggle',
+    ]);
+    expect(top.classList.contains('justify-between')).toBe(true);
+    expect(top.querySelector(THEME_BUTTON)).not.toBeNull();
+  });
+
+  it('keeps the theme button at the right of the mobile top when the back button takes the place of the logo', async () => {
+    const { fixture, host, root } = await render();
+    host.showBack.set(true);
+    await fixture.whenStable();
+    const top = root.querySelector('div.md\\:hidden')!;
+
+    expect([...top.children].map((child) => child.tagName.toLowerCase())).toEqual([
+      'button',
+      'zf-theme-toggle',
+    ]);
   });
 
   it('puts the actions in their own bar, after the content', async () => {

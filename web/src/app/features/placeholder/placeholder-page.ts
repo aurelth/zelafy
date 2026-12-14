@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { Button } from '../../shared/ui/button/button';
 import { Logo } from '../../shared/ui/logo/logo';
+import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 
 /**
  * Página provisória da raiz: existe só para o esqueleto ter o que mostrar e para quem entrou ver que entrou.
@@ -11,10 +12,14 @@ import { Logo } from '../../shared/ui/logo/logo';
 @Component({
   selector: 'zf-placeholder-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Logo, Button, RouterLink],
+  imports: [Logo, Button, RouterLink, ThemeToggle],
   host: { class: 'block' },
   template: `
-    <main class="grid min-h-dvh place-items-center p-6" style="--zf-logo-ring: var(--zf-page)">
+    <main
+      class="relative grid min-h-dvh place-items-center p-6"
+      style="--zf-logo-ring: var(--zf-page)"
+    >
+      <zf-theme-toggle class="absolute top-5 right-5 md:right-6" />
       <div class="flex flex-col items-center gap-3 text-center">
         <zf-logo />
         @if (greeting(); as text) {

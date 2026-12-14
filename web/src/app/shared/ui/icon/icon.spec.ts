@@ -33,6 +33,35 @@ describe('Icon', () => {
     expect(paths).toEqual(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 8v5', 'M12 16.5v.01']);
   });
 
+  it('draws the approved moon of the theme button', async () => {
+    const element = await render((host) => {
+      host.name = 'moon';
+    });
+
+    expect([...element.querySelectorAll('path')].map((path) => path.getAttribute('d'))).toEqual([
+      'M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z',
+    ]);
+  });
+
+  it('draws the approved sun of the theme button: a circle and eight short rays', async () => {
+    const element = await render((host) => {
+      host.name = 'sun';
+    });
+    const paths = [...element.querySelectorAll('path')].map((path) => path.getAttribute('d'));
+
+    expect(paths[0]).toBe('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z');
+    expect(paths.slice(1)).toEqual([
+      'M12 2.8v2',
+      'M12 19.2v2',
+      'M2.8 12h2',
+      'M19.2 12h2',
+      'M5.5 5.5l1.4 1.4',
+      'M17.1 17.1l1.4 1.4',
+      'M5.5 18.5l1.4-1.4',
+      'M17.1 6.9l1.4-1.4',
+    ]);
+  });
+
   it('uses the prototype stroke: round ends, current color, 24 viewBox', async () => {
     const svg = (await render()).querySelector('svg')!;
 
@@ -68,6 +97,8 @@ describe('Icon', () => {
     ['shield-check', 2],
     ['lock', 2],
     ['document', 4],
+    ['moon', 1],
+    ['sun', 9],
   ])('draws %s with %i path(s)', async (name, count) => {
     const element = await render((host) => {
       host.name = name;
