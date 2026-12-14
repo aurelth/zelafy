@@ -5,6 +5,9 @@ internal static class HttpProblemCodes
     /// <summary>Código do erro interno inesperado (o 500 do tratador global).</summary>
     public const string Internal = "internal.error";
 
+    /// <summary>Código do 429 do limite de pedidos por endereço (quem passou do limite na API toda, não só no login).</summary>
+    public const string RateLimited = "http.rate_limited";
+
     /// <summary>
     /// Código estável para uma resposta que não nasceu de um erro de negócio (rota inexistente, JSON malformado...).
     /// O front-end decide pelo código, nunca pelo texto.

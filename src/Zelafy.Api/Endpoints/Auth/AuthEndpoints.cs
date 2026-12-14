@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Zelafy.Api.Hosting;
 using Zelafy.Api.Http;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
@@ -17,11 +18,15 @@ internal sealed class AuthEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        // Tokens e estados de login nunca podem ficar em cache de navegador nem de proxy.
-        var auth = endpoints.MapGroup("/api/auth").AddEndpointFilter(NoStore);
+        // Tokens e estados de login nunca podem ficar em cache de navegador nem de proxy. O limite de pedidos por
+        // endereço vale para o grupo todo; as duas rotas mais sensíveis têm o seu, e a política da própria rota
+        // substitui a do grupo (os contadores são separados).
+        var auth = endpoints.MapGroup("/api/auth")
+            .AddEndpointFilter(NoStore)
+            .RequireRateLimiting(RateLimitPolicies.AuthGeneral);
 
-        auth.MapPost("/code", RequestCode);
-        auth.MapPost("/code/verify", VerifyCode);
+        auth.MapPost("/code", RequestCode).RequireRateLimiting(RateLimitPolicies.AuthCode);
+        auth.MapPost("/code/verify", VerifyCode).RequireRateLimiting(RateLimitPolicies.AuthVerify);
         auth.MapPost("/refresh", Refresh);
         auth.MapPost("/logout", Logout);
         auth.MapGet("/me", CurrentUser).RequireAuthorization();
