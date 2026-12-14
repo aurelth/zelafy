@@ -34,6 +34,7 @@ public class LoginFlowTests(IdentityApiFixture fixture) : IClassFixture<Identity
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         body.GetProperty("maskedPhone").GetString().Should().NotContain(phone.E164[^8..]);
         body.GetProperty("resendAfterSeconds").GetInt32().Should().BeGreaterThan(0);
+        body.GetProperty("requestsLeft").GetInt32().Should().Be(2);
         Factory.Sender.SentTo(phone.E164).Should().Be(1);
     }
 

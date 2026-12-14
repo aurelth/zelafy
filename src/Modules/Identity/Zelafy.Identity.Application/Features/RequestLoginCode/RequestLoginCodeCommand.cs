@@ -24,9 +24,14 @@ public enum LoginCodeRequestStatus
 
 /// <summary>
 /// O resultado do pedido. Esperar, pedir demais e estar em pausa são respostas normais (não falhas): a tela precisa
-/// do tempo de espera para mostrar a contagem.
+/// do tempo de espera para mostrar a contagem. <paramref name="RequestsLeft"/> vale só quando o código foi enviado:
+/// quantos pedidos ainda cabem na hora, para a tela dizer "você pode pedir mais N códigos" sem cravar o limite.
 /// </summary>
-public sealed record LoginCodeRequest(LoginCodeRequestStatus Status, int RetryAfterSeconds, string MaskedPhone);
+public sealed record LoginCodeRequest(
+    LoginCodeRequestStatus Status,
+    int RetryAfterSeconds,
+    string MaskedPhone,
+    int RequestsLeft = 0);
 
 internal sealed class RequestLoginCodeValidator : AbstractValidator<RequestLoginCodeCommand>
 {

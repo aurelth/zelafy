@@ -1,0 +1,91 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/**
+ * A resposta de erro da API (ProblemDetails, RFC 9457) já lida: a tela decide pelo `code`, nunca pelo texto.
+ * `status` 0 e o código "network" valem para quando nem houve resposta (sem rede, servidor fora do ar).
+ */
+export interface Problem {
+  readonly status: number;
+  readonly code: string;
+  readonly detail: string | null;
+  /** Erros por campo (validação), com o nome do campo como a API manda, sem mexer na caixa. */
+  readonly errors: Readonly<Record<string, readonly string[]>>;
+  readonly retryAfterSeconds: number | null;
+  readonly attemptsLeft: number | null;
+}
+
+export const NETWORK_PROBLEM_CODE = 'network';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const numberOrNull = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+function readErrors(value: unknown): Record<string, readonly string[]> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const errors: Record<string, readonly string[]> = {};
+  for (const [field, messages] of Object.entries(value)) {
+    if (Array.isArray(messages)) {
+      errors[field] = messages.filter((message): message is string => typeof message === 'string');
+    }
+  }
+  return errors;
+}
+
+/** O Retry-After em segundos (o cabeçalho também pode vir como data; essa forma a API não usa). */
+function readRetryAfterHeader(error: HttpErrorResponse): number | null {
+  const header = error.headers.get('Retry-After');
+  if (header === null || !/^\d+$/.test(header.trim())) {
+    return null;
+  }
+  return Number(header.trim());
+}
+
+/** Lê qualquer erro de uma chamada à API. Nunca lança: o que não se entende vira um problema genérico. */
+export function toProblem(error: unknown): Problem {
+  if (!(error instanceof HttpErrorResponse)) {
+    return emptyProblem(0, NETWORK_PROBLEM_CODE);
+  }
+  if (error.status === 0) {
+    return emptyProblem(0, NETWORK_PROBLEM_CODE);
+  }
+
+  const body: unknown = error.error;
+  if (!isRecord(body) || typeof body['code'] !== 'string') {
+    // Uma resposta que não é nossa (página de erro de um proxy, por exemplo).
+    return {
+      ...emptyProblem(error.status, `http.${error.status}`),
+      retryAfterSeconds: readRetryAfterHeader(error),
+    };
+  }
+
+  return {
+    status: error.status,
+    code: body['code'],
+    detail: typeof body['detail'] === 'string' ? body['detail'] : null,
+    errors: readErrors(body['errors']),
+    retryAfterSeconds: numberOrNull(body['retryAfterSeconds']) ?? readRetryAfterHeader(error),
+    attemptsLeft: numberOrNull(body['attemptsLeft']),
+  };
+}
+
+function emptyProblem(status: number, code: string): Problem {
+  return { status, code, detail: null, errors: {}, retryAfterSeconds: null, attemptsLeft: null };
+}
+
+/** Os códigos que a tela de login trata (contrato com a API: AuthProblems e HttpProblemCodes). */
+export const ProblemCodes = {
+  codeRejected: 'identity.code.rejected',
+  codeExpired: 'identity.code.expired',
+  waitToResend: 'identity.code.wait_to_resend',
+  tooManyRequests: 'identity.code.too_many_requests',
+  loginLocked: 'identity.login.locked',
+  sessionInvalid: 'identity.session.invalid',
+  profileAlreadyCompleted: 'identity.profile.already_completed',
+  nameInvalid: 'identity.name.invalid',
+  roleInvalid: 'identity.role.invalid',
+  rateLimited: 'http.rate_limited',
+} as const;

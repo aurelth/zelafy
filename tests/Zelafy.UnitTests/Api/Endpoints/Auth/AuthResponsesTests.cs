@@ -38,11 +38,12 @@ public class AuthResponsesTests
     public async Task ACodeSent_IsAnOkWithTheMaskedPhoneAndTheResendWait()
     {
         var (context, body) = await Run(_ => AuthResponses.ForCodeRequest(
-            new LoginCodeRequest(LoginCodeRequestStatus.Sent, 60, "(47) *****-4567")));
+            new LoginCodeRequest(LoginCodeRequestStatus.Sent, 60, "(47) *****-4567", 2)));
 
         context.Response.StatusCode.Should().Be(200);
         body!.Value.GetProperty("maskedPhone").GetString().Should().Be("(47) *****-4567");
         body.Value.GetProperty("resendAfterSeconds").GetInt32().Should().Be(60);
+        body.Value.GetProperty("requestsLeft").GetInt32().Should().Be(2);
     }
 
     [Theory]

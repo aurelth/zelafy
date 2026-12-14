@@ -1,0 +1,48 @@
+/** Os papéis como a API os escreve (UserRoles.Code). Quem não concluiu o cadastro não tem nenhum. */
+export type RoleCode = 'client' | 'professional';
+
+/** POST /api/auth/code: o código foi enviado. */
+export interface CodeSent {
+  readonly maskedPhone: string;
+  readonly resendAfterSeconds: number;
+  /** Quantos pedidos ainda cabem na hora (o que a tela diz depois de um reenvio). */
+  readonly requestsLeft: number;
+}
+
+/** POST /api/auth/code/verify: o código valeu e a sessão abriu (o refresh token vai só no cookie). */
+export interface LoginResult {
+  readonly userId: string;
+  readonly isNewUser: boolean;
+  /** Falso leva a "Complete seu cadastro", inclusive para quem já entrou antes e não terminou. */
+  readonly profileComplete: boolean;
+  readonly accessToken: string;
+  readonly accessTokenExpiresAt: string;
+}
+
+/** POST /api/auth/refresh. */
+export interface RenewedToken {
+  readonly accessToken: string;
+  readonly accessTokenExpiresAt: string;
+}
+
+/** GET /api/auth/me. O celular vem mascarado: nem para o dono a tela precisa do número inteiro. */
+export interface CurrentUser {
+  readonly id: string;
+  readonly maskedPhone: string;
+  readonly name: string | null;
+  readonly roles: readonly RoleCode[];
+  readonly profileComplete: boolean;
+  readonly createdAt: string;
+}
+
+/** POST /api/auth/profile: o cadastro concluído, já com um token de acesso que leva o papel. */
+export interface ProfileCompleted {
+  readonly user: CurrentUser;
+  readonly accessToken: string;
+  readonly accessTokenExpiresAt: string;
+}
+
+export interface ProfileInput {
+  readonly name: string;
+  readonly role: RoleCode;
+}

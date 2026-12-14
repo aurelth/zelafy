@@ -71,6 +71,44 @@ public class RequestLoginCodeHandlerTests
     }
 
     [Fact]
+    public async Task EachSentCode_SaysHowManyMoreRequestsFitInTheHour()
+    {
+        var world = new IdentityWorld();
+
+        var first = await world.RequestCode();
+        world.Clock.Advance(TimeSpan.FromSeconds(61));
+        var second = await world.RequestCode();
+        world.Clock.Advance(TimeSpan.FromSeconds(61));
+        var third = await world.RequestCode();
+
+        // O limite é de 3 por hora: depois do primeiro sobram 2, depois do terceiro nenhum.
+        new[] { first, second, third }.Select(request => request.RequestsLeft).Should().Equal(2, 1, 0);
+    }
+
+    [Fact]
+    public async Task TheRequestsLeft_FollowTheConfiguredLimit()
+    {
+        var world = new IdentityWorld();
+        world.Otp.MaxRequestsPerHour = 5;
+
+        var request = await world.RequestCode();
+
+        request.RequestsLeft.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task ARefusedRequest_ReportsNoRequestsLeft()
+    {
+        var world = new IdentityWorld();
+        await world.RequestCode();
+
+        var refused = await world.RequestCode();
+
+        refused.Status.Should().Be(LoginCodeRequestStatus.WaitToResend);
+        refused.RequestsLeft.Should().Be(0);
+    }
+
+    [Fact]
     public async Task TheLimitPerHour_IsConfigurable()
     {
         var world = new IdentityWorld();
@@ -127,7 +165,11 @@ public class RequestLoginCodeHandlerTests
         var forNew = await newPhone.RequestCode();
         var forKnown = await knownPhone.RequestCode();
 
-        forKnown.Should().Be(forNew);
+        // A resposta não revela se há conta: só o que o próprio celular já gastou da hora muda, e isso vale para qualquer um
+        // (quem já tem conta pediu um código para entrar antes, então sobra um pedido a menos).
+        forKnown.Should().BeEquivalentTo(forNew, options => options.Excluding(request => request.RequestsLeft));
+        forNew.RequestsLeft.Should().Be(2);
+        forKnown.RequestsLeft.Should().Be(1);
     }
 
     [Fact]

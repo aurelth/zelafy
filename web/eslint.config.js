@@ -47,6 +47,36 @@ module.exports = defineConfig([
     },
   },
   {
+    // Ajudantes de teste: o parâmetro de tipo só diz o que o seletor devolve, e a asserção é segura num teste.
+    files: ['src/testing/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unnecessary-type-parameters': 'off',
+    },
+  },
+  {
+    // Com relógio falso, rodar "todos" os temporizadores faz uma contagem de 15 minutos andar tique a tique,
+    // com uma espera de verdade por tique: no Windows isso estoura o limite de 5 s do teste. Andar um tempo
+    // certo (advanceTimersByTime) ou só deixar as promessas terminarem (advanceTimersByTimeAsync(0)).
+    files: ['**/*.spec.ts', 'src/testing/**/*.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'jest',
+          property: 'runAllTimers',
+          message: 'Use jest.advanceTimersByTime(ms): runAllTimers anda toda contagem até o fim.',
+        },
+        {
+          object: 'jest',
+          property: 'runAllTimersAsync',
+          message:
+            'Use jest.advanceTimersByTimeAsync(0) para deixar as promessas terminarem, ou advanceTimersByTimeAsync(ms): runAllTimersAsync anda toda contagem até o fim, com uma espera real por tique.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

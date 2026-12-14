@@ -1,0 +1,81 @@
+// Tudo dentro da camada "components": as classes utilitárias do Tailwind (hidden, md:hidden, self-start...)
+// ficam numa camada mais acima e conseguem mudar o botão onde ele é usado. CSS sem camada venceria todas.
+@layer components {
+  :host {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :host([data-variant='primary']) {
+    display: flex;
+    width: 100%;
+    height: 54px;
+    border-radius: 14px;
+    background: var(--zf-brand);
+    color: var(--zf-on-brand);
+    font-size: 16px;
+  }
+
+  :host([data-variant='primary']:disabled),
+  :host([data-variant='primary'][aria-disabled='true']) {
+    background: var(--zf-disabled-bg);
+    color: var(--zf-text-muted);
+    cursor: default;
+  }
+
+  // Pedido em andamento: o botão segue no lugar, só fica mais apagado.
+  :host([aria-busy='true']) {
+    opacity: 0.72;
+    cursor: progress;
+  }
+
+  :host([data-variant='outline']),
+  :host([data-variant='back']),
+  :host([data-variant='square']) {
+    border: 1px solid var(--zf-border);
+    background: var(--zf-surface);
+    color: var(--zf-text);
+  }
+
+  // Os botões de contorno têm 44 px de miolo mais a borda de 1 px, como no protótipo: 46 px.
+  :host([data-variant='outline']) {
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  :host([data-variant='back']) {
+    height: 46px;
+    padding: 0 14px 0 8px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+  :host([data-variant='square']) {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  :host([data-variant='link']) {
+    height: 44px;
+    color: var(--zf-link);
+    font-size: 14px;
+  }
+}

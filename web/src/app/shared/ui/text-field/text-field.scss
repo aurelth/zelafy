@@ -1,0 +1,68 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zf-text-muted);
+}
+
+.box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  // 56 px de campo mais a borda de 2 px do foco e do erro, como no protótipo: 60 px, sempre, para a tela
+  // não pular quando a borda engrossa de 1,5 para 2 px.
+  height: 60px;
+  overflow: hidden;
+  border: 1.5px solid var(--zf-field-border);
+  border-radius: 14px;
+  background: var(--zf-surface);
+}
+
+.box.focus {
+  border: 2px solid var(--zf-link);
+}
+
+// O erro vale mais que o foco: a borda fica vermelha mesmo com o cursor no campo.
+.box.invalid {
+  border: 2px solid var(--zf-error);
+}
+
+.prefix {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 100%;
+  padding: 0 14px;
+  border-right: 1px solid var(--zf-border);
+  color: var(--zf-text-muted);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 16px;
+  border: 0;
+  outline: 0; // a caixa já mostra o foco
+  background: transparent;
+  color: var(--zf-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.input-after-prefix {
+  padding: 0 14px;
+}
+
+.input::placeholder {
+  color: var(--zf-text-muted);
+  opacity: 0.8;
+}

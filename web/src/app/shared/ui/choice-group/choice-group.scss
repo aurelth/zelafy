@@ -1,0 +1,68 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.legend {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zf-text-muted);
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--zf-field-border);
+  border-radius: 16px;
+  background: var(--zf-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card.selected {
+  border: 2px solid var(--zf-link);
+  background: var(--zf-surface-soft);
+}
+
+.dot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--zf-field-border);
+  border-radius: 50%;
+}
+
+.selected .dot {
+  border: 0;
+  background: var(--zf-link);
+  color: var(--zf-on-link);
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.description {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--zf-text-muted);
+}

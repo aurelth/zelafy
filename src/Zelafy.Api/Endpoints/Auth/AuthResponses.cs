@@ -7,8 +7,11 @@ using Zelafy.Identity.Application.Features.VerifyLoginCode;
 
 namespace Zelafy.Api.Endpoints.Auth;
 
-/// <summary>O corpo da resposta ao pedir um código: o celular mascarado e quando dá para pedir outro.</summary>
-internal sealed record CodeSentResponse(string MaskedPhone, int ResendAfterSeconds);
+/// <summary>
+/// O corpo da resposta ao pedir um código: o celular mascarado, quando dá para pedir outro e quantos pedidos ainda
+/// cabem na hora (a tela mostra "você pode pedir mais N códigos").
+/// </summary>
+internal sealed record CodeSentResponse(string MaskedPhone, int ResendAfterSeconds, int RequestsLeft);
 
 /// <summary>
 /// O que o front-end guarda em memória. O refresh token não está aqui de propósito: ele só viaja no cookie HttpOnly.
@@ -34,7 +37,7 @@ internal static class AuthResponses
 {
     public static IResult ForCodeRequest(LoginCodeRequest request) => request.Status switch
     {
-        LoginCodeRequestStatus.Sent => Results.Ok(new CodeSentResponse(request.MaskedPhone, request.RetryAfterSeconds)),
+        LoginCodeRequestStatus.Sent => Results.Ok(new CodeSentResponse(request.MaskedPhone, request.RetryAfterSeconds, request.RequestsLeft)),
         LoginCodeRequestStatus.WaitToResend => AuthProblems.ForWaitToResend(request.RetryAfterSeconds),
         LoginCodeRequestStatus.TooManyRequests => AuthProblems.ForTooManyRequests(request.RetryAfterSeconds),
         LoginCodeRequestStatus.Locked => AuthProblems.ForLocked(request.RetryAfterSeconds),

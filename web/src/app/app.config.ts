@@ -5,19 +5,25 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { AuthStore } from './core/auth/auth.store';
 import { ThemeStore } from './core/theme/theme.store';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // Cria o ThemeStore na partida: é ele que marca o tema no <html>.
+    // Cria o ThemeStore e o AuthStore na partida: o primeiro marca o tema no <html>; o segundo
+    // começa a renovação silenciosa da sessão sem atrasar a primeira tela.
     provideAppInitializer(() => {
       inject(ThemeStore);
+      inject(AuthStore);
     }),
     provideRouter(routes),
+    provideHttpClient(withInterceptors([authInterceptor])),
     // O service worker só vale no build de produção (ver "serviceWorker" no angular.json).
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- assinatura do Angular: pede a classe SwRegistrationOptions, mas aceita o objeto
     provideServiceWorker('ngsw-worker.js', {

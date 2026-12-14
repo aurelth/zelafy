@@ -28,10 +28,10 @@ internal sealed class RequestLoginCodeHandler(
         var policy = options.Value;
         var now = time.GetUtcNow();
 
-        var blocked = await BlockedBy(phone, policy, now, cancellationToken);
-        if (blocked is not null)
+        var screening = await Screen(phone, policy, now, cancellationToken);
+        if (screening.Refusal is not null)
         {
-            return blocked;
+            return screening.Refusal;
         }
 
         var code = codes.Generate();
@@ -45,10 +45,20 @@ internal sealed class RequestLoginCodeHandler(
             return Result.Failure<LoginCodeRequest>(sent.Error);
         }
 
-        return new LoginCodeRequest(LoginCodeRequestStatus.Sent, RetryAfter.Seconds(policy.ResendInterval), phone.Masked);
+        // Este pedido também conta na hora: o que sobra é o limite menos os da janela e menos este (nunca negativo:
+        // com o limite já atingido o pedido foi recusado antes).
+        var requestsLeft = policy.MaxRequestsPerHour - screening.RequestsInWindow - 1;
+        return new LoginCodeRequest(
+            LoginCodeRequestStatus.Sent,
+            RetryAfter.Seconds(policy.ResendInterval),
+            phone.Masked,
+            requestsLeft);
     }
 
-    private async Task<LoginCodeRequest?> BlockedBy(
+    /// <summary>Quem recusa o pedido (se alguém) e quantos pedidos o celular já fez na última hora.</summary>
+    private sealed record Screening(LoginCodeRequest? Refusal, int RequestsInWindow);
+
+    private async Task<Screening> Screen(
         PhoneNumber phone,
         OtpOptions policy,
         DateTimeOffset now,
@@ -58,12 +68,12 @@ internal sealed class RequestLoginCodeHandler(
 
         if (latest is { LockedUntil: { } lockedUntil } && latest.IsLocked(now))
         {
-            return Blocked(LoginCodeRequestStatus.Locked, lockedUntil - now, phone);
+            return Refused(LoginCodeRequestStatus.Locked, lockedUntil - now, phone);
         }
 
         if (latest is not null && latest.CreatedAt + policy.ResendInterval > now)
         {
-            return Blocked(LoginCodeRequestStatus.WaitToResend, latest.CreatedAt + policy.ResendInterval - now, phone);
+            return Refused(LoginCodeRequestStatus.WaitToResend, latest.CreatedAt + policy.ResendInterval - now, phone);
         }
 
         var recent = await challenges.CreatedSince(phone, now - RequestWindow, cancellationToken);
@@ -71,12 +81,12 @@ internal sealed class RequestLoginCodeHandler(
         {
             // Libera quando o pedido mais antigo que ainda conta sair da janela de uma hora.
             var oldestThatCounts = recent[recent.Count - policy.MaxRequestsPerHour];
-            return Blocked(LoginCodeRequestStatus.TooManyRequests, oldestThatCounts + RequestWindow - now, phone);
+            return Refused(LoginCodeRequestStatus.TooManyRequests, oldestThatCounts + RequestWindow - now, phone);
         }
 
-        return null;
+        return new Screening(null, recent.Count);
     }
 
-    private static LoginCodeRequest Blocked(LoginCodeRequestStatus status, TimeSpan wait, PhoneNumber phone)
-        => new(status, RetryAfter.Seconds(wait), phone.Masked);
+    private static Screening Refused(LoginCodeRequestStatus status, TimeSpan wait, PhoneNumber phone)
+        => new(new LoginCodeRequest(status, RetryAfter.Seconds(wait), phone.Masked), 0);
 }

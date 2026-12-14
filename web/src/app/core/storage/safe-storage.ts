@@ -25,4 +25,12 @@ export class SafeStorage {
       // Sem armazenamento: a escolha vale só até fechar a página.
     }
   }
+
+  remove(key: string): void {
+    try {
+      this.window?.localStorage.removeItem(key);
+    } catch {
+      // Sem armazenamento: não há o que apagar.
+    }
+  }
 }

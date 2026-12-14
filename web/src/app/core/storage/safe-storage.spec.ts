@@ -22,6 +22,25 @@ describe('SafeStorage', () => {
     expect(localStorage.getItem('k')).toBe('v');
   });
 
+  it('removes what was stored', () => {
+    storage.set('k', 'v');
+
+    storage.remove('k');
+
+    expect(storage.get('k')).toBeNull();
+    expect(localStorage.getItem('k')).toBeNull();
+  });
+
+  it('does not throw when removing fails', () => {
+    jest.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(() => {
+      storage.remove('k');
+    }).not.toThrow();
+  });
+
   it('returns null for a key that was never stored', () => {
     expect(storage.get('missing')).toBeNull();
   });

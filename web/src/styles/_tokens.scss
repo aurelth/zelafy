@@ -20,6 +20,7 @@
   --zf-brand: #383afe;
   --zf-on-brand: #ffffff;
   --zf-link: #383afe;
+  --zf-on-link: #ffffff; // o visto dentro da bolinha marcada, sobre --zf-link
 
   --zf-accent: #ffd028;
   --zf-accent-soft: #fff1b8; // o texto sobre ele usa --zf-on-accent, nos dois temas
@@ -31,6 +32,9 @@
   --zf-chip-text: #3a3f63;
 
   --zf-error: #b3261e;
+
+  --zf-disabled-bg: #dce3f7; // botão principal desabilitado (login aprovado em 2026-12-12)
+  --zf-panel-raised: #151c5f; // quadrado do ícone sobre o painel marinho, igual nos dois temas
 }
 
 :root[data-theme='dark'] {
@@ -48,6 +52,7 @@
   --zf-on-panel-border: #36408c;
 
   --zf-link: #9ea4ff;
+  --zf-on-link: #0c1343;
 
   --zf-verified-bg: #262f8f;
   --zf-verified-text: #c9ceff;
@@ -55,4 +60,6 @@
   --zf-chip-text: #c9d2f5;
 
   --zf-error: #ffb4ab;
+
+  --zf-disabled-bg: #1e2772;
 }
