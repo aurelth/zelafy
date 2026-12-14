@@ -55,6 +55,9 @@ services:
       Identity__Otp__Sender: ${OTP_SENDER:-Log}
       # A chave da API do Brevo: o workflow so a grava no .env quando o remetente e Brevo; fora disso fica vazia.
       Identity__Otp__Brevo__ApiKey: ${BREVO_API_KEY:-}
+      # O nome do remetente do SMS (1 a 11 letras sem acento e numeros). O workflow o grava no .env a partir da variavel do
+      # Environment; vazia, vale o padrao do codigo (Zelafy). Nao troque por ${VAR:-}: um nome vazio derruba a partida da API.
+      Identity__Otp__Brevo__SenderName: ${BREVO_SENDER_NAME:-Zelafy}
       # O teto de SMS de codigo de login do sistema inteiro, por hora e por dia (protege o gasto no provedor). O workflow
       # grava as variaveis do Environment no .env; vazias, valem estes padroes, que sao os do codigo. Nao troque por
       # ${VAR:-}: um numero vazio derruba a partida da API.

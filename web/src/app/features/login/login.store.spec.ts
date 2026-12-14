@@ -151,6 +151,38 @@ describe('LoginStore', () => {
       expect(store.busy()).toBe(false);
     });
 
+    it.each([
+      ['the hourly or daily limit', 'identity.sms.limit_reached'],
+      ['a busy sender', 'identity.sms.busy'],
+    ])(
+      'says the SMS is unavailable (and not a connection problem) on %s, and lets the person try again',
+      async (_name, code) => {
+        api.requestCode.mockRejectedValueOnce(apiFailure(503, code, { retryAfterSeconds: 3000 }));
+        store.setPhone(PHONE);
+
+        await store.submitPhone();
+
+        expect(store.phoneProblem()).toBe('sms-unavailable');
+        expect(store.step()).toBe('phone');
+        expect(store.phone()).toBe(PHONE);
+        expect(store.busy()).toBe(false);
+
+        api.requestCode.mockResolvedValueOnce(CODE_SENT);
+        await store.submitPhone();
+        expect(store.step()).toBe('code');
+        expect(store.phoneProblem()).toBeNull();
+      },
+    );
+
+    it('keeps saying the SMS could not be sent for a 503 that is not the SMS limit', async () => {
+      api.requestCode.mockRejectedValueOnce(apiFailure(503, 'http.503'));
+      store.setPhone(PHONE);
+
+      await store.submitPhone();
+
+      expect(store.phoneProblem()).toBe('send-failed');
+    });
+
     it('says the number is invalid when the API refuses it (400)', async () => {
       api.requestCode.mockRejectedValue(
         apiFailure(400, 'validation.failed', { errors: { Phone: ['x'] } }),
@@ -520,6 +552,20 @@ describe('LoginStore', () => {
       expect(store.codeProblem()).toEqual({ kind: 'send-failed' });
       expect(store.phoneProblem()).toBeNull();
     });
+
+    it.each([['identity.sms.limit_reached'], ['identity.sms.busy']])(
+      'says the SMS is unavailable when the resend meets %s, and stays on the code step',
+      async (code) => {
+        jest.advanceTimersByTime(3000);
+        api.requestCode.mockRejectedValueOnce(apiFailure(503, code, { retryAfterSeconds: 3000 }));
+
+        await store.resendCode();
+
+        expect(store.step()).toBe('code');
+        expect(store.codeProblem()).toEqual({ kind: 'sms-unavailable' });
+        expect(store.phoneProblem()).toBeNull();
+      },
+    );
 
     it('shows the block screen when the limit per hour was reached on the resend', async () => {
       jest.advanceTimersByTime(3000);

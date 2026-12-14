@@ -14,6 +14,7 @@ import { CodeField } from '../../shared/ui/code-field/code-field';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
 import { formatClock } from '../../shared/util/countdown';
+import { SMS_UNAVAILABLE_TEXT } from './login-texts';
 import { CodeProblem, LoginStore } from './login.store';
 
 const problemText = (problem: CodeProblem | null): string | null => {
@@ -24,6 +25,8 @@ const problemText = (problem: CodeProblem | null): string | null => {
       return 'Esse código expirou. Peça um novo para continuar.';
     case 'send-failed':
       return 'Não conseguimos enviar o SMS agora. Confira sua conexão e tente de novo.';
+    case 'sms-unavailable':
+      return SMS_UNAVAILABLE_TEXT;
     case 'verify-failed':
       return 'Não conseguimos confirmar o código agora. Confira sua conexão e tente de novo.';
     default:

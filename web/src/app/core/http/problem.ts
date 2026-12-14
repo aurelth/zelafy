@@ -88,4 +88,7 @@ export const ProblemCodes = {
   nameInvalid: 'identity.name.invalid',
   roleInvalid: 'identity.role.invalid',
   rateLimited: 'http.rate_limited',
+  /** O teto de SMS do sistema (hora ou dia) foi atingido, ou há outros envios em andamento: não é culpa de quem pediu. */
+  smsLimitReached: 'identity.sms.limit_reached',
+  smsBusy: 'identity.sms.busy',
 } as const;

@@ -29,8 +29,8 @@ internal static partial class IdentityLog
     [LoggerMessage(
         EventId = 4004,
         Level = LogLevel.Error,
-        Message = "O Brevo recusou o SMS do código de login: status {StatusCode}, {ElapsedMs} ms")]
-    public static partial void SmsRejected(ILogger logger, int statusCode, long elapsedMs);
+        Message = "O Brevo recusou o SMS do código de login: status {StatusCode}, {ElapsedMs} ms, código {BrevoCode}, motivo {Reason}")]
+    public static partial void SmsRejected(ILogger logger, int statusCode, long elapsedMs, string brevoCode, string reason);
 
     [LoggerMessage(
         EventId = 4005,

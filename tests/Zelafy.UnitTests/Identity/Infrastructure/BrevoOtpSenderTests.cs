@@ -155,9 +155,9 @@ public class BrevoOtpSenderTests
     [InlineData(HttpStatusCode.BadGateway)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.Found)]
-    public async Task AnyNonSuccessStatus_FailsTheSend_WithoutRetrying_AndWithoutLoggingTheResponseBody(HttpStatusCode status)
+    public async Task AnyNonSuccessStatus_FailsTheSend_WithoutRetrying_AndLogsTheProvidersCodeAndReason(HttpStatusCode status)
     {
-        _brevo.Answer(status, """{"code":"segredo-do-corpo","message":"texto do erro do provedor"}""");
+        _brevo.Answer(status, """{"code":"invalid_parameter","message":"Sender name is not valid","detalhe":"segredo-do-corpo"}""");
 
         var result = await Sender().Send(Phone, Code, CancellationToken.None);
 
@@ -167,7 +167,92 @@ public class BrevoOtpSenderTests
         entry.EventId.Should().Be(4004);
         entry.Level.Should().Be(LogLevel.Error);
         entry.Properties["StatusCode"].Should().Be((int)status);
-        entry.Message.Should().NotContain("segredo-do-corpo").And.NotContain("texto do erro");
+        entry.Properties["BrevoCode"].Should().Be("invalid_parameter");
+        entry.Properties["Reason"].Should().Be("Sender name is not valid");
+        entry.Message.Should().Contain("invalid_parameter").And.Contain("Sender name is not valid");
+        entry.Message.Should().NotContain("segredo-do-corpo", "só o code e a message do erro são lidos: o resto do corpo nunca");
+    }
+
+    [Theory]
+    [InlineData("""{"code":"not_enough_credits","message":"Not enough credits"}""", "not_enough_credits", "Not enough credits")]
+    [InlineData("""{"code":400,"message":"Bad request"}""", "400", "Bad request")]
+    [InlineData("""{"code":"com espaço","message":"x"}""", "(não informado)", "x")]
+    [InlineData("""{"code":"código-fora-do-ascii","message":"x"}""", "(não informado)", "x")]
+    [InlineData("""{"code":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","message":"x"}""", "(não informado)", "x")]
+    [InlineData("""{"code":{"a":1},"message":"x"}""", "(não informado)", "x")]
+    [InlineData("""{"message":"só a mensagem"}""", "(não informado)", "s? a mensagem")]
+    [InlineData("""{"code":"so_o_codigo"}""", "so_o_codigo", "(não informado)")]
+    [InlineData("""{"code":"a","message":42}""", "a", "(não informado)")]
+    [InlineData("""{"code":"a","message":"   "}""", "a", "(não informado)")]
+    [InlineData("""[1,2]""", "(não informado)", "(não informado)")]
+    [InlineData("não é json", "(não informado)", "(não informado)")]
+    [InlineData("", "(não informado)", "(não informado)")]
+    public async Task TheProvidersCodeAndReason_AreLoggedOnlyInTheFormsThatAreSafe_AndNeverChangeTheResult(
+        string body,
+        string expectedCode,
+        string expectedReason)
+    {
+        _brevo.Answer(HttpStatusCode.BadRequest, body);
+
+        var result = await Sender().Send(Phone, Code, CancellationToken.None);
+
+        ShouldBeAFailedSend(result);
+        var entry = _sink.Entries.Should().ContainSingle().Subject;
+        entry.Properties["BrevoCode"].Should().Be(expectedCode);
+        entry.Properties["Reason"].Should().Be(expectedReason);
+    }
+
+    [Fact]
+    public async Task TheReason_HasEveryDigitReplaced_SoANumberOrACodeNeverReachesTheLog()
+    {
+        _brevo.Answer(HttpStatusCode.BadRequest, $$"""{"code":"invalid_parameter","message":"Recipient {{Phone.E164}} is invalid, code {{Code}}, 47 99 12 34"}""");
+
+        await Sender().Send(Phone, Code, CancellationToken.None);
+
+        var reason = (string)_sink.Entries.Single().Properties["Reason"]!;
+        reason.Should().Be("Recipient +############# is invalid, code ######, ## ## ## ##");
+    }
+
+    [Fact]
+    public async Task TheReason_HasTheApiKeyErased_EvenWhenItHasNoDigits()
+    {
+        var key = "chave-sem-numeros-abcdefghij";
+        _brevo.Answer(HttpStatusCode.Unauthorized, $$"""{"code":"unauthorized","message":"Key {{key}} is not allowed"}""");
+
+        await Sender(brevo => brevo.ApiKey = $"  {key}  ").Send(Phone, Code, CancellationToken.None);
+
+        _sink.Entries.Single().Properties["Reason"].Should().Be("Key *** is not allowed");
+    }
+
+    [Fact]
+    public async Task TheReason_IsAsciiWithoutControlCharacters()
+    {
+        _brevo.Answer(HttpStatusCode.BadRequest, "{\"code\":\"a\",\"message\":\"Número\\ninválido\\t\\u0000fim\"}");
+
+        await Sender().Send(Phone, Code, CancellationToken.None);
+
+        _sink.Entries.Single().Properties["Reason"].Should().Be("N?mero?inv?lido??fim");
+    }
+
+    [Fact]
+    public async Task ALongReason_IsCutAtOneHundredAndTwentyCharacters()
+    {
+        _brevo.Answer(HttpStatusCode.BadRequest, $$"""{"code":"a","message":"{{new string('a', 300)}}"}""");
+
+        await Sender().Send(Phone, Code, CancellationToken.None);
+
+        _sink.Entries.Single().Properties["Reason"].Should().Be(new string('a', 120) + "...");
+    }
+
+    [Fact]
+    public async Task AHugeErrorBody_IsNotReadBeyondALimit_AndStillFailsTheSend()
+    {
+        _brevo.Answer(HttpStatusCode.BadRequest, new string('x', 200_000));
+
+        var result = await Sender().Send(Phone, Code, CancellationToken.None);
+
+        ShouldBeAFailedSend(result);
+        _sink.Entries.Single().Properties["BrevoCode"].Should().Be("(não informado)");
     }
 
     [Fact]
@@ -232,7 +317,7 @@ public class BrevoOtpSenderTests
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     public async Task NothingSensitive_EndsUpInTheLog_WhateverTheAnswer(HttpStatusCode status)
     {
-        _brevo.Answer(status, $$"""{"messageId":99,"eco":"{{ApiKey}} {{Code}} {{Phone.E164}}"}""");
+        _brevo.Answer(status, $$"""{"messageId":99,"code":"eco","message":"{{ApiKey}} {{Code}} {{Phone.E164}}","eco":"{{ApiKey}} {{Code}} {{Phone.E164}}"}""");
 
         await Sender().Send(Phone, Code, CancellationToken.None);
         _brevo.Fail(new HttpRequestException(HttpRequestError.SecureConnectionError, ApiKey + Code + Phone.E164));

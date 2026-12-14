@@ -119,6 +119,18 @@ describe('LoginPage', () => {
       expect(phoneInput().value).toBe('(47) 98888-7766');
     });
 
+    it('says the code sending is unavailable when the SMS limit was reached, and offers "Tentar de novo"', async () => {
+      h.api.requestCode.mockRejectedValueOnce(apiFailure(503, 'identity.sms.limit_reached'));
+      await h.type(phoneInput(), PHONE_DIGITS);
+      await h.submit();
+
+      expect(alerts()).toEqual([
+        'O envio de códigos está indisponível por enquanto. Tente de novo mais tarde.',
+      ]);
+      expect(cta().textContent.trim()).toBe('Tentar de novo');
+      expect(phoneInput().value).toBe('(47) 98888-7766');
+    });
+
     it('sends the SMS request when the button is pressed', async () => {
       h.api.requestCode.mockResolvedValueOnce(CODE_SENT);
       await h.type(phoneInput(), PHONE_DIGITS);
@@ -320,6 +332,21 @@ describe('LoginPage', () => {
         expect(h.text()).toContain('Você pode pedir mais 2 códigos nesta hora.');
         expect(h.text()).toContain('Reenviar código em 1:00');
         expect(codeInput().value).toBe('');
+      });
+
+      it('says the code sending is unavailable when the resend meets the SMS limit, staying on the code step', async () => {
+        jest.advanceTimersByTime(60_000);
+        await h.settle();
+        h.api.requestCode.mockRejectedValueOnce(apiFailure(503, 'identity.sms.busy'));
+
+        await h.click(
+          h.$$('button').find((button) => button.textContent.trim() === 'Reenviar código')!,
+        );
+
+        expect(h.$('[role="alert"]')?.textContent.trim()).toBe(
+          'O envio de códigos está indisponível por enquanto. Tente de novo mais tarde.',
+        );
+        expect(h.text()).toContain('Enviamos um SMS com o código para');
       });
 
       it.each([

@@ -7,6 +7,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
 import { TextField } from '../../shared/ui/text-field/text-field';
 import { formatPhone } from '../../shared/util/phone';
+import { SMS_UNAVAILABLE_TEXT } from './login-texts';
 import { LoginStore } from './login.store';
 
 /** A área de toque dos links do texto legal chega a 44 px sem mexer no visual (o texto tem 12 px). */
@@ -50,6 +51,9 @@ const LEGAL_LINK =
               Não conseguimos enviar o SMS agora. Confira sua conexão e tente de novo.
             </zf-notice>
           }
+          @case ('sms-unavailable') {
+            <zf-notice id="phone-problem" kind="error">{{ smsUnavailable }}</zf-notice>
+          }
           @default {
             <span class="text-ink-muted text-[12px]">Só números, com DDD.</span>
           }
@@ -87,8 +91,11 @@ export class PhoneStep {
   protected readonly store = inject(LoginStore);
   protected readonly format = formatPhone;
   protected readonly legalLink = LEGAL_LINK;
+  protected readonly smsUnavailable = SMS_UNAVAILABLE_TEXT;
 
   protected readonly label = computed(() =>
-    this.store.phoneProblem() === 'send-failed' ? 'Tentar de novo' : 'Receber código',
+    this.store.phoneProblem() === 'send-failed' || this.store.phoneProblem() === 'sms-unavailable'
+      ? 'Tentar de novo'
+      : 'Receber código',
   );
 }

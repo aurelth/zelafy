@@ -138,7 +138,7 @@ public class BrevoSmsTests(BrevoApiFixture fixture) : IClassFixture<BrevoApiFixt
         var phone = TestPhones.New();
         var client = NewClient();
         Brevo.Status = status;
-        Brevo.ResponseBody = $$"""{"code":"corpo-secreto-do-brevo","message":"{{BrevoApiFactory.ApiKey}}"}""";
+        Brevo.ResponseBody = $$"""{"code":"service_unavailable","message":"{{BrevoApiFactory.ApiKey}}","detalhe":"corpo-secreto-do-brevo"}""";
 
         var failed = await client.RequestCode(phone.Formatted);
         var body = await failed.Content.ReadAsStringAsync();
@@ -170,15 +170,17 @@ public class BrevoSmsTests(BrevoApiFixture fixture) : IClassFixture<BrevoApiFixt
         var code = Brevo.LastCodeSentTo(phone.E164);
         var failing = TestPhones.New();
         Brevo.Status = HttpStatusCode.BadRequest;
-        Brevo.ResponseBody = """{"code":"corpo-secreto-do-brevo"}""";
+        Brevo.ResponseBody = """{"code":"invalid_parameter","message":"Sender name is not valid","detalhe":"corpo-secreto-do-brevo"}""";
         await NewClient().RequestCode(failing.Formatted);
 
         var logs = string.Join('\n', fixture.Factory.Logs.Events.Select(Zelafy.IntegrationTests.LogEventExtensions.Json));
 
         logs.Should().Contain("4003", "o envio aceito deixa o rastro do status e do messageId")
             .And.Contain("4242")
-            .And.Contain("4004");
-        logs.Should().NotContain(BrevoApiFactory.ApiKey).And.NotContain("corpo-secreto-do-brevo");
+            .And.Contain("4004")
+            .And.Contain("invalid_parameter", "o motivo do Brevo dá o diagnóstico do primeiro envio")
+            .And.Contain("Sender name is not valid");
+        logs.Should().NotContain(BrevoApiFactory.ApiKey).And.NotContain("corpo-secreto-do-brevo", "só o code e a message do erro são lidos");
         logs.Should().NotContain(phone.E164).And.NotContain(phone.Formatted).And.NotContain(failing.E164);
         logs.Should().NotContain("Zelafy: seu codigo", "o texto do SMS carrega o código");
         Regex.IsMatch(logs, $@"\b{code}\b").Should().BeFalse("o código de login não vai para o log");
