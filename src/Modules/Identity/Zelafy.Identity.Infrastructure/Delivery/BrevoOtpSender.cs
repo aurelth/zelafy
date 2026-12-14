@@ -18,8 +18,11 @@ namespace Zelafy.Identity.Infrastructure.Delivery;
 /// <item>Qualquer resposta que não seja de sucesso, o prazo vencido ou uma falha de rede vira
 /// <see cref="IdentityErrors.OtpSendFailed"/>; o pedido do código então desfaz o desafio e a pessoa pode tentar de novo.</item>
 /// <item>O cancelamento de quem chamou NÃO é falha de envio: é relançado.</item>
-/// <item>O log leva só o status, a duração e o <c>messageId</c> do Brevo. Nunca o código, o celular, o texto do SMS,
-/// a chave da API nem o corpo da resposta de erro.</item>
+/// <item>O log leva o status, a duração e o <c>messageId</c> do Brevo; quando ele recusa, também o <c>code</c> e a
+/// <c>message</c> do erro dele, que dizem por que (remetente inválido, crédito acabado...). Só esses dois campos são
+/// lidos: o <c>code</c> só se parecer um identificador, e a <c>message</c> com todo dígito trocado por <c>#</c>, a chave
+/// apagada, só ASCII e no máximo 120 caracteres. Nunca o código, o celular, o texto do SMS, a chave da API nem o resto
+/// do corpo.</item>
 /// <item>O texto é ASCII e curto (um segmento só): sem acento, para as operadoras não o trocarem nem o dividirem.</item>
 /// </list>
 /// </summary>
@@ -36,8 +39,14 @@ internal sealed class BrevoOtpSender(
 
     internal const string ApiKeyHeader = "api-key";
 
-    /// <summary>O Brevo só devolve o identificador da mensagem; mais do que isso no corpo não é lido.</summary>
+    /// <summary>O que se lê do corpo da resposta, de sucesso ou de erro: o resto não importa.</summary>
     private const int MaximumResponseBytes = 4096;
+
+    private const int MaximumBrevoCodeLength = 40;
+
+    private const int MaximumMessageIdLength = 64;
+
+    private const int MaximumReasonLength = 120;
 
     private const string NotInformed = "(não informado)";
 
@@ -68,7 +77,8 @@ internal sealed class BrevoOtpSender(
 
             if (!response.IsSuccessStatusCode)
             {
-                IdentityLog.SmsRejected(logger, (int)response.StatusCode, elapsed);
+                var (brevoCode, reason) = await ReadRejection(response, brevo.Key(), deadline.Token);
+                IdentityLog.SmsRejected(logger, (int)response.StatusCode, elapsed, brevoCode, reason);
                 return Result.Failure(IdentityErrors.OtpSendFailed);
             }
 
@@ -108,31 +118,92 @@ internal sealed class BrevoOtpSender(
     }
 
     /// <summary>
-    /// O <c>messageId</c> da resposta de sucesso, só para o log. Qualquer problema ao lê-lo (corpo vazio, outro
-    /// formato, prazo, cancelamento) devolve "não informado": o SMS já foi aceito e o envio não pode virar falha.
+    /// O JSON do corpo da resposta, ou nulo se não der para lê-lo (vazio, outro formato, grande demais, prazo,
+    /// cancelamento). O Brevo já respondeu e o envio já foi decidido: ler o corpo nunca pode mudar o resultado.
     /// </summary>
-    private static async Task<string> ReadMessageId(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<JsonDocument?> ReadBody(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         try
         {
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
             var buffer = new byte[MaximumResponseBytes];
             var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
-            using var document = JsonDocument.Parse(buffer.AsMemory(0, read));
-
-            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("messageId", out var id))
-            {
-                return NotInformed;
-            }
-
-            // Só caracteres de identificador: o valor vem de fora e vai para o log.
-            var text = id.ValueKind is JsonValueKind.Number or JsonValueKind.String ? id.ToString() : string.Empty;
-            return text.Length is >= 1 and <= 64 && text.All(IsIdentifierCharacter) ? text : NotInformed;
+            return JsonDocument.Parse(buffer.AsMemory(0, read));
         }
         catch (Exception exception) when (exception is JsonException or HttpRequestException or IOException or InvalidOperationException or OperationCanceledException)
         {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// O <c>messageId</c> da resposta de sucesso, só para o log. Qualquer problema ao lê-lo devolve "não informado":
+    /// o SMS já foi aceito e o envio não pode virar falha.
+    /// </summary>
+    private static async Task<string> ReadMessageId(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        using var document = await ReadBody(response, cancellationToken);
+        return document is null ? NotInformed : Identifier(document.RootElement, "messageId", MaximumMessageIdLength);
+    }
+
+    /// <summary>
+    /// O <c>code</c> e a <c>message</c> do erro do Brevo, só para o log: é o que diz por que ele recusou. Os dois valores
+    /// vêm de fora e vão para o log, então passam por um filtro (ver <see cref="Identifier"/> e <see cref="Scrubbed"/>).
+    /// </summary>
+    private static async Task<(string Code, string Reason)> ReadRejection(
+        HttpResponseMessage response,
+        string apiKey,
+        CancellationToken cancellationToken)
+    {
+        using var document = await ReadBody(response, cancellationToken);
+        return document is null
+            ? (NotInformed, NotInformed)
+            : (Identifier(document.RootElement, "code", MaximumBrevoCodeLength), Scrubbed(document.RootElement, "message", apiKey));
+    }
+
+    /// <summary>Um campo que só vale se parecer um identificador (letras, dígitos, hífen, sublinhado e ponto, até o tamanho dado).</summary>
+    private static string Identifier(JsonElement root, string name, int maximumLength)
+    {
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(name, out var value))
+        {
             return NotInformed;
         }
+
+        var text = value.ValueKind is JsonValueKind.Number or JsonValueKind.String ? value.ToString() : string.Empty;
+        return text.Length >= 1 && text.Length <= maximumLength && text.All(IsIdentifierCharacter) ? text : NotInformed;
+    }
+
+    /// <summary>
+    /// Um texto do Brevo que vai para o log: a chave apagada, todo dígito trocado por <c>#</c> (um número de celular ou
+    /// um código nunca passa, nem escrito em pedaços), só ASCII visível e no máximo <see cref="MaximumReasonLength"/> caracteres.
+    /// </summary>
+    private static string Scrubbed(JsonElement root, string name, string apiKey)
+    {
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return NotInformed;
+        }
+
+        var text = value.GetString() ?? string.Empty;
+        if (apiKey.Length > 0)
+        {
+            text = text.Replace(apiKey, "***", StringComparison.Ordinal);
+        }
+
+        var builder = new StringBuilder();
+        foreach (var character in text)
+        {
+            if (builder.Length >= MaximumReasonLength)
+            {
+                builder.Append("...");
+                break;
+            }
+
+            builder.Append(char.IsAsciiDigit(character) ? '#' : char.IsAscii(character) && !char.IsControl(character) ? character : '?');
+        }
+
+        var scrubbed = builder.ToString().Trim();
+        return scrubbed.Length == 0 ? NotInformed : scrubbed;
     }
 
     private static bool IsIdentifierCharacter(char character) => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.';

@@ -20,12 +20,13 @@ export type LoginStep = 'phone' | 'code' | 'blocked';
 /** attempts: códigos errados ou pedidos demais para este celular; address: pedidos demais deste endereço de internet. */
 export type BlockReason = 'attempts' | 'address';
 
-export type PhoneProblem = 'invalid' | 'send-failed';
+export type PhoneProblem = 'invalid' | 'send-failed' | 'sms-unavailable';
 
 export type CodeProblem =
   | { readonly kind: 'rejected'; readonly attemptsLeft: number }
   | { readonly kind: 'expired' }
   | { readonly kind: 'send-failed' }
+  | { readonly kind: 'sms-unavailable' }
   | { readonly kind: 'verify-failed' };
 
 interface LoginState {
@@ -61,6 +62,18 @@ const INITIAL: LoginState = {
   block: null,
   busy: false,
   focusTick: 0,
+};
+
+/** O teto de SMS do sistema (hora ou dia) ou o envio ocupado: a API recusa com 503 e um destes dois códigos. */
+const isSmsUnavailable = (code: string): boolean =>
+  code === ProblemCodes.smsLimitReached || code === ProblemCodes.smsBusy;
+
+/** O que dizer quando o pedido do código falha no passo do celular. */
+const phoneProblemOf = (status: number, code: string): PhoneProblem => {
+  if (isSmsUnavailable(code)) {
+    return 'sms-unavailable';
+  }
+  return status === 400 ? 'invalid' : 'send-failed';
 };
 
 /** Se a API mandar o bloqueio sem dizer por quanto tempo (não deveria), este é o tempo mostrado. */
@@ -158,9 +171,13 @@ export const LoginStore = signalStore(
           showCodeStep(maskPhone(store.digits()), { resent: false, requestsLeft: null });
           store.resend.start(problem.retryAfterSeconds ?? FALLBACK_WAIT_SECONDS);
         } else if (store.step() === 'code') {
-          patchState(store, { codeProblem: { kind: 'send-failed' } });
+          patchState(store, {
+            codeProblem: {
+              kind: isSmsUnavailable(problem.code) ? 'sms-unavailable' : 'send-failed',
+            },
+          });
         } else {
-          patchState(store, { phoneProblem: problem.status === 400 ? 'invalid' : 'send-failed' });
+          patchState(store, { phoneProblem: phoneProblemOf(problem.status, problem.code) });
         }
       } finally {
         patchState(store, { busy: false });

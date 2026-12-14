@@ -198,6 +198,9 @@ jobs:
           # Sem ela vale Log: o codigo aparece so no log da API e nenhum SMS sai.
           OTP_SENDER: ${{ vars.OTP_SENDER }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          # O nome que aparece como remetente do SMS (gh variable set BREVO_SENDER_NAME --env development --body Zelafy):
+          # de 1 a 11 letras sem acento e numeros. Sem ele vale Zelafy.
+          BREVO_SENDER_NAME: ${{ vars.BREVO_SENDER_NAME }}
           # Os tetos de SMS do sistema inteiro (gh variable set OTP_MAX_SMS_PER_HOUR --env development --body 20).
           # Sem elas valem os padroes do compose, que sao os do codigo.
           OTP_MAX_SMS_PER_HOUR: ${{ vars.OTP_MAX_SMS_PER_HOUR }}
@@ -219,6 +222,8 @@ jobs:
             brevo_api_key="$(printf '%s' "$BREVO_API_KEY" | tr -d '\r\n')"
             [[ $brevo_api_key =~ ^[A-Za-z0-9._-]{16,}$ ]] || { echo "::error::BREVO_API_KEY ausente ou fora do formato esperado (16 ou mais letras, numeros, ponto, hifen ou sublinhado)"; exit 1; }
           fi
+          brevo_sender_name="$(printf '%s' "$BREVO_SENDER_NAME" | tr -d '\r\n')"
+          [[ -z $brevo_sender_name || $brevo_sender_name =~ ^[A-Za-z0-9]{1,11}$ ]] || { echo "::error::BREVO_SENDER_NAME fora do formato esperado (de 1 a 11 letras sem acento e numeros, ou vazio)"; exit 1; }
           max_sms_per_hour="$(printf '%s' "$OTP_MAX_SMS_PER_HOUR" | tr -d '\r\n')"
           max_sms_per_day="$(printf '%s' "$OTP_MAX_SMS_PER_DAY" | tr -d '\r\n')"
           [[ -z $max_sms_per_hour || $max_sms_per_hour =~ ^[1-9][0-9]{0,5}$ ]] || { echo "::error::OTP_MAX_SMS_PER_HOUR fora do formato esperado (um numero inteiro de 1 a 999999, ou vazio)"; exit 1; }
@@ -227,8 +232,8 @@ jobs:
             echo "::error::OTP_MAX_SMS_PER_DAY nao pode ser menor que OTP_MAX_SMS_PER_HOUR"; exit 1
           fi
           # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
-          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\n' \
-            "$postgres_password" "$jwt_signing_key" "$otp_hash_key" "$otp_sender" "$brevo_api_key" "$max_sms_per_hour" "$max_sms_per_day" \
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\nBREVO_SENDER_NAME=%s\n' \
+            "$postgres_password" "$jwt_signing_key" "$otp_hash_key" "$otp_sender" "$brevo_api_key" "$max_sms_per_hour" "$max_sms_per_day" "$brevo_sender_name" \
             | ssh zelafy-vps "umask 077 && cat > '$REMOTE_DIR/.env.new' && mv -f '$REMOTE_DIR/.env.new' '$REMOTE_DIR/.env'"
 
       - name: Executar o deploy no servidor
