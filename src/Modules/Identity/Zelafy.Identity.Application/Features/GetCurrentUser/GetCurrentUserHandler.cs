@@ -14,6 +14,6 @@ internal sealed class GetCurrentUserHandler(IUserRepository users) : IQueryHandl
         // Um token válido de um usuário que não existe mais: a sessão não vale, e a resposta é a mesma de um token ruim.
         return user is null
             ? Result.Failure<CurrentUser>(IdentityErrors.SessionInvalid)
-            : new CurrentUser(user.Id, user.Phone.Masked, user.CreatedAt);
+            : CurrentUsers.Of(user);
     }
 }

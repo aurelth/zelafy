@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -103,9 +104,17 @@ internal sealed class LoginClient(HttpClient http)
         return await http.SendAsync(request);
     }
 
-    public async Task<HttpResponseMessage> Post(string path, object? body)
+    /// <summary>Conclui o cadastro de quem está logado: o corpo é o que o front-end mandaria.</summary>
+    public Task<HttpResponseMessage> Profile(string? bearer, object? body) => Post("/api/auth/profile", body, bearer);
+
+    public async Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        if (bearer is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
+        }
+
         if (body is not null)
         {
             request.Content = JsonContent.Create(body);
@@ -145,4 +154,12 @@ internal sealed class LoginClient(HttpClient http)
         verified.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await verified.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("accessToken").GetString()!;
     }
+}
+
+/// <summary>A leitura do corpo JSON das respostas e do código estável dos erros, igual para os testes da API.</summary>
+internal static class ApiJson
+{
+    public static async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
+
+    public static string Code(JsonElement problem) => problem.GetProperty("code").GetString()!;
 }

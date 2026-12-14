@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Zelafy.Identity.Domain;
 
 namespace Zelafy.Identity.Application;
 
@@ -28,6 +29,19 @@ public sealed class SessionOptions
     public const string SectionName = "Identity:Session";
 
     public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(7);
+}
+
+/// <summary>
+/// A versão dos Termos de Uso e da Política de Privacidade em vigor. Quem conclui o cadastro aceita esta versão, e ela
+/// fica gravada com a data (LGPD). Troca-se por ambiente, pela configuração, quando os textos mudarem.
+/// </summary>
+public sealed class TermsOptions
+{
+    public const string SectionName = "Identity:Terms";
+
+    public const int MaxVersionLength = User.MaxTermsVersionLength;
+
+    public string Version { get; set; } = string.Empty;
 }
 
 internal sealed class OtpOptionsValidator : IValidateOptions<OtpOptions>
@@ -61,4 +75,20 @@ internal sealed class SessionOptionsValidator : IValidateOptions<SessionOptions>
         => options.RefreshTokenLifetime > TimeSpan.Zero
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail("Identity:Session:RefreshTokenLifetime deve ser positivo.");
+}
+
+internal sealed class TermsOptionsValidator : IValidateOptions<TermsOptions>
+{
+    public ValidateOptionsResult Validate(string? name, TermsOptions options)
+    {
+        var version = options.Version;
+
+        // A versão vai ao banco e aos logs: só letras, números, ponto, hífen e sublinhado, para nunca carregar texto livre.
+        return !string.IsNullOrEmpty(version)
+               && version.Length <= TermsOptions.MaxVersionLength
+               && version.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_')
+            ? ValidateOptionsResult.Success
+            : ValidateOptionsResult.Fail(
+                $"Identity:Terms:Version é obrigatório: até {TermsOptions.MaxVersionLength} caracteres, só letras, números, ponto, hífen e sublinhado.");
+    }
 }

@@ -1,17 +1,36 @@
+using Zelafy.SharedKernel.Results;
+
 namespace Zelafy.Identity.Domain;
 
 /// <summary>
-/// Quem entra no Zelafy, identificado pelo celular. O papel (cliente ou profissional) vem com o cadastro,
-/// que é um passo seguinte ao primeiro login.
+/// Quem entra no Zelafy, identificado pelo celular. O cadastro (nome, papel e aceite dos termos) é um passo seguinte
+/// ao primeiro login: quem entrou e ainda não o concluiu existe, mas não tem nome nem papéis.
 /// </summary>
 public sealed class User
 {
-    private User(Guid id, PhoneNumber phone, DateTimeOffset createdAt, DateTimeOffset lastLoginAt)
+    /// <summary>O maior tamanho da versão dos termos: é o que cabe na coluna.</summary>
+    public const int MaxTermsVersionLength = 32;
+
+    private readonly List<UserRole> _roles;
+
+    private User(
+        Guid id,
+        PhoneNumber phone,
+        DateTimeOffset createdAt,
+        DateTimeOffset lastLoginAt,
+        PersonName? name,
+        IReadOnlyList<UserRole> roles,
+        string? termsVersion,
+        DateTimeOffset? termsAcceptedAt)
     {
         Id = id;
         Phone = phone;
         CreatedAt = createdAt;
         LastLoginAt = lastLoginAt;
+        Name = name;
+        _roles = [.. roles];
+        TermsVersion = termsVersion;
+        TermsAcceptedAt = termsAcceptedAt;
     }
 
     public Guid Id { get; }
@@ -22,11 +41,52 @@ public sealed class User
 
     public DateTimeOffset LastLoginAt { get; private set; }
 
+    /// <summary>O nome, nulo enquanto o cadastro não foi concluído.</summary>
+    public PersonName? Name { get; private set; }
+
+    /// <summary>Os papéis da pessoa, sem repetição e na ordem em que foram dados. Vazio até o cadastro ser concluído.</summary>
+    public IReadOnlyList<UserRole> Roles => _roles.AsReadOnly();
+
+    /// <summary>A versão dos Termos de Uso e da Política de Privacidade que a pessoa aceitou (LGPD).</summary>
+    public string? TermsVersion { get; private set; }
+
+    /// <summary>Quando a pessoa aceitou os termos.</summary>
+    public DateTimeOffset? TermsAcceptedAt { get; private set; }
+
+    public bool IsProfileComplete => Name is not null;
+
     public static User Register(Guid id, PhoneNumber phone, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(phone);
-        return new User(id, phone, now, now);
+        return new User(id, phone, now, now, null, [], null, null);
     }
 
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
+
+    /// <summary>
+    /// Conclui o cadastro: guarda o nome, o papel com que a pessoa quer começar e o aceite dos termos (versão e
+    /// instante). Só vale uma vez: depois disso o cadastro está concluído, e mudar nome ou papéis é outra
+    /// funcionalidade.
+    /// </summary>
+    public Result CompleteProfile(PersonName name, UserRole startingRole, string termsVersion, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(termsVersion);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(termsVersion.Length, MaxTermsVersionLength);
+        if (!Enum.IsDefined(startingRole))
+        {
+            throw new ArgumentOutOfRangeException(nameof(startingRole), startingRole, "Papel desconhecido.");
+        }
+
+        if (IsProfileComplete)
+        {
+            return Result.Failure(IdentityErrors.ProfileAlreadyCompleted);
+        }
+
+        Name = name;
+        _roles.Add(startingRole);
+        TermsVersion = termsVersion;
+        TermsAcceptedAt = now;
+        return Result.Success();
+    }
 }

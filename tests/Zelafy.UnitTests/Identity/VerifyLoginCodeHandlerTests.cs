@@ -176,4 +176,44 @@ public class VerifyLoginCodeHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(IdentityErrors.InvalidPhone);
     }
+
+    [Fact]
+    public async Task TheFirstLogin_SaysTheProfileIsNotCompleteYet()
+    {
+        var world = await WorldWithACodeRequested();
+
+        var session = (await world.Confirm(world.LastSentCode)).Session!;
+
+        session.IsNewUser.Should().BeTrue();
+        session.ProfileComplete.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SomeoneWhoLeftBeforeFinishingTheSignUp_ComesBackToTheSignUp()
+    {
+        var world = new IdentityWorld();
+        await world.SignIn();
+        world.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        var again = await world.SignIn();
+
+        again.IsNewUser.Should().BeFalse("o usuário já existe");
+        again.ProfileComplete.Should().BeFalse("mas o cadastro nunca foi concluído, e a tela precisa levá-lo até ele");
+    }
+
+    [Fact]
+    public async Task SomeoneWithTheProfileComplete_LogsInStraightIntoTheApp()
+    {
+        var world = new IdentityWorld();
+        var first = await world.SignIn();
+        await world.CompleteProfile(first.UserId, "Maria Souza", "professional");
+        world.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        var again = await world.SignIn();
+
+        again.UserId.Should().Be(first.UserId);
+        again.IsNewUser.Should().BeFalse();
+        again.ProfileComplete.Should().BeTrue();
+        again.Tokens.AccessToken.Should().Be($"access:{first.UserId}:professional", "o token do login já leva o papel");
+    }
 }

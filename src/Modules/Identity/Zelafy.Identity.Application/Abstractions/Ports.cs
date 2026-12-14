@@ -26,11 +26,21 @@ public interface IUserRepository
 {
     Task<User?> Find(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// O usuário, ou nulo se não existe. Dentro de uma transação, trava o usuário até o fim dela: duas conclusões de
+    /// cadastro simultâneas passam uma de cada vez, e a segunda já o encontra concluído.
+    /// </summary>
+    Task<User?> FindForUpdate(Guid id, CancellationToken cancellationToken);
+
     Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken);
 
     Task Add(User user, CancellationToken cancellationToken);
 
+    /// <summary>Grava só o instante do último login. O cadastro tem o seu próprio gravador, para um não pisar no outro.</summary>
     Task Update(User user, CancellationToken cancellationToken);
+
+    /// <summary>Grava só o que o cadastro muda: nome, papéis e aceite dos termos.</summary>
+    Task UpdateProfile(User user, CancellationToken cancellationToken);
 }
 
 public interface ISessionRepository

@@ -10,7 +10,7 @@ public class ApiRulesTests
     [Fact]
     public void Api_ExposesOnlyProgramPublicly()
     {
-        // O Program é público só para os testes de integração subirem o host; todo o resto é interno.
+        // O Program é público porque o SDK web do .NET 10 o gera assim (PublicProgramSourceGenerator); todo o resto é interno.
         var types = Types.InAssembly(Api).That().DoNotHaveName("Program");
 
         types.GetTypes().Should().NotBeEmpty("a regra não pode passar no vazio");

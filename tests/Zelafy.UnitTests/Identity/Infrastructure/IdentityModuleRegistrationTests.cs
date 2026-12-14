@@ -20,6 +20,7 @@ public class IdentityModuleRegistrationTests
         {
             settings.TryAdd("Jwt:SigningKey", TestKeys.JwtSigningKey);
             settings.TryAdd("Identity:Otp:HashKey", TestKeys.OtpHashKey);
+            settings.TryAdd("Identity:Terms:Version", "teste-1");
         }
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
@@ -62,6 +63,7 @@ public class IdentityModuleRegistrationTests
             {
                 ["Jwt:SigningKey"] = TestKeys.JwtSigningKey,
                 ["Identity:Otp:HashKey"] = TestKeys.OtpHashKey,
+                ["Identity:Terms:Version"] = "teste-1",
             }).Build();
         var services = new ServiceCollection();
         services.AddIdentityModule(configuration);
@@ -78,6 +80,7 @@ public class IdentityModuleRegistrationTests
             {
                 ["Jwt:SigningKey"] = TestKeys.JwtSigningKey,
                 ["Identity:Otp:HashKey"] = TestKeys.OtpHashKey,
+                ["Identity:Terms:Version"] = "teste-1",
             }).Build();
         var services = new ServiceCollection();
         services.AddIdentityModule(configuration);

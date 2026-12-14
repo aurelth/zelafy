@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Zelafy.Api.Hosting;
 using Zelafy.Api.Http;
+using Zelafy.Identity.Application.Features.CompleteProfile;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
@@ -30,6 +31,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         auth.MapPost("/refresh", Refresh);
         auth.MapPost("/logout", Logout);
         auth.MapGet("/me", CurrentUser).RequireAuthorization();
+        auth.MapPost("/profile", CompleteProfile).RequireAuthorization();
     }
 
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -98,7 +100,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         IQueryDispatcher queries,
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(user.FindFirstValue(SubjectClaim), out var userId))
+        if (!TryGetUserId(user, out var userId))
         {
             return AuthProblems.ForSessionInvalid();
         }
@@ -107,7 +109,28 @@ internal sealed class AuthEndpoints : IEndpointModule
         return result.ToHttpResult();
     }
 
+    private static async Task<IResult> CompleteProfile(
+        ProfileBody body,
+        ClaimsPrincipal user,
+        ICommandDispatcher commands,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+        {
+            return AuthProblems.ForSessionInvalid();
+        }
+
+        var command = new CompleteProfileCommand(userId, body.Name ?? string.Empty, body.Role ?? string.Empty);
+        var result = await commands.Dispatch(command, cancellationToken);
+        return result.ToHttpResult(AuthResponses.ForCompletedProfile);
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
+        => Guid.TryParse(user.FindFirstValue(SubjectClaim), out userId);
+
     internal sealed record RequestCodeBody(string? Phone);
 
     internal sealed record VerifyCodeBody(string? Phone, string? Code);
+
+    internal sealed record ProfileBody(string? Name, string? Role);
 }

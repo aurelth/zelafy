@@ -5,6 +5,8 @@ using Microsoft.Net.Http.Headers;
 using Zelafy.Api.Endpoints.Auth;
 using Zelafy.Api.Http;
 using Zelafy.Identity.Application;
+using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
@@ -26,6 +28,9 @@ public class AuthResponsesTests
         await make(context).ExecuteAsync(context);
         return (context, HttpHarness.BodyOf(context));
     }
+
+    private static LoginCodeVerification Accepted(Session session)
+        => new(LoginCodeVerificationStatus.Accepted, 0, 0, session);
 
     private static string? SetCookie(HttpContext context) => context.Response.Headers.SetCookie.SingleOrDefault();
 
@@ -59,8 +64,7 @@ public class AuthResponsesTests
     public async Task AnAcceptedCode_OpensTheSession_WithTheRefreshTokenOnlyInTheCookie()
     {
         var userId = Guid.NewGuid();
-        var verification = new LoginCodeVerification(
-            LoginCodeVerificationStatus.Accepted, 0, 0, new Session(userId, true, Tokens));
+        var verification = Accepted(new Session(userId, true, false, Tokens));
 
         var (context, body) = await Run(ctx => AuthResponses.ForVerification(verification, ctx.Response));
 
@@ -151,6 +155,41 @@ public class AuthResponsesTests
 
         request.Should().Throw<InvalidOperationException>();
         verification.Should().Throw<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheLoginAnswer_SaysWhetherTheSignUpIsComplete(bool complete)
+    {
+        var verification = Accepted(new Session(Guid.NewGuid(), false, complete, Tokens));
+
+        var (_, body) = await Run(ctx => AuthResponses.ForVerification(verification, ctx.Response));
+
+        body!.Value.GetProperty("profileComplete").GetBoolean().Should().Be(complete);
+        body.Value.GetProperty("isNewUser").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACompletedProfile_Is200WithThePersonAndTheNewAccessToken_AndNoCookie()
+    {
+        var userId = Guid.NewGuid();
+        var user = new CurrentUser(
+            userId, "(47) 9****-4567", "Maria Souza", ["professional"], true, new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
+        var completed = new CompletedProfile(user, "access-new", AccessExpiry);
+
+        var (context, body) = await Run(_ => AuthResponses.ForCompletedProfile(completed));
+
+        context.Response.StatusCode.Should().Be(200);
+        var shown = body!.Value.GetProperty("user");
+        shown.GetProperty("id").GetGuid().Should().Be(userId);
+        shown.GetProperty("name").GetString().Should().Be("Maria Souza");
+        shown.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Should().Equal("professional");
+        shown.GetProperty("profileComplete").GetBoolean().Should().BeTrue();
+        shown.GetProperty("maskedPhone").GetString().Should().Be("(47) 9****-4567");
+        body.Value.GetProperty("accessToken").GetString().Should().Be("access-new");
+        body.Value.GetProperty("accessTokenExpiresAt").GetDateTimeOffset().Should().Be(AccessExpiry);
+        SetCookie(context).Should().BeNull("a sessão é a mesma: o refresh token não muda");
     }
 }
 

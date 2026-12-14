@@ -9,10 +9,12 @@ namespace Zelafy.Persistence;
 /// <summary>
 /// Antes de o processo aceitar pedidos, leva o schema de cada módulo à versão do código, na ordem em que os módulos
 /// foram registrados. Se uma migration falhar, o processo não sobe: servir pedidos com o schema velho é pior do que
-/// não servir. Vários processos subindo juntos se acertam sozinhos, porque o EF Core trava o banco enquanto migra.
+/// não servir. Vários processos subindo juntos se acertam sozinhos: cada um espera a trava de migração do banco
+/// (<see cref="IMigrationLock"/>) e só migra quando o anterior terminou.
 /// </summary>
 internal sealed class MigrationRunner(
     IEnumerable<IModuleMigrator> migrators,
+    IMigrationLock migrationLock,
     IOptions<PostgresOptions> options,
     ILogger<MigrationRunner> logger) : IHostedService
 {
@@ -22,6 +24,8 @@ internal sealed class MigrationRunner(
         {
             return;
         }
+
+        await using var held = await AcquireLock(cancellationToken);
 
         foreach (var migrator in migrators)
         {
@@ -43,4 +47,17 @@ internal sealed class MigrationRunner(
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task<IAsyncDisposable> AcquireLock(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await migrationLock.Acquire(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            PersistenceLog.MigrationLockFailed(logger, exception);
+            throw;
+        }
+    }
 }

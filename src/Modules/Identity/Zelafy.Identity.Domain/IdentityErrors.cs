@@ -8,6 +8,15 @@ public static class IdentityErrors
     public static readonly Error InvalidPhone =
         Error.Validation("identity.phone.invalid", "Informe um celular válido, com DDD.");
 
+    public static readonly Error InvalidName =
+        Error.Validation("identity.name.invalid", "Informe seu nome, com pelo menos 2 letras.");
+
+    public static readonly Error InvalidRole =
+        Error.Validation("identity.role.invalid", "Escolha como você quer começar.");
+
+    public static readonly Error ProfileAlreadyCompleted =
+        Error.Conflict("identity.profile.already_completed", "O cadastro já foi concluído.");
+
     public static readonly Error OtpSendFailed =
         Error.Failure("identity.otp.send_failed", "Não foi possível enviar o código agora. Tente de novo em instantes.");
 

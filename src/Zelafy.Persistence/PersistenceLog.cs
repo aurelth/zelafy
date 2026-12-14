@@ -41,4 +41,10 @@ internal static partial class PersistenceLog
         Level = LogLevel.Critical,
         Message = "As migrations do módulo {Module} falharam; o processo não vai subir")]
     public static partial void MigrationFailed(ILogger logger, Exception exception, string module);
+
+    [LoggerMessage(
+        EventId = 3007,
+        Level = LogLevel.Critical,
+        Message = "Não foi possível obter a trava de migração do banco; o processo não vai subir")]
+    public static partial void MigrationLockFailed(ILogger logger, Exception exception);
 }

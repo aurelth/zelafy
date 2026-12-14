@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Abstractions;
+using Zelafy.Identity.Application.Features.CompleteProfile;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -53,10 +54,23 @@ internal sealed class InMemoryUsers : IUserRepository
 {
     public List<User> Items { get; } = [];
 
+    /// <summary>O que foi entregue para gravar o login (só o instante do último login).</summary>
     public List<User> Updated { get; } = [];
+
+    /// <summary>O que foi entregue para gravar o cadastro (nome, papéis e aceite dos termos).</summary>
+    public List<User> ProfilesUpdated { get; } = [];
 
     public Task<User?> Find(Guid id, CancellationToken cancellationToken)
         => Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
+
+    /// <summary>Quantas vezes o usuário foi lido com trava: o cadastro precisa disso para dois envios não correrem juntos.</summary>
+    public int LockedReads { get; private set; }
+
+    public Task<User?> FindForUpdate(Guid id, CancellationToken cancellationToken)
+    {
+        LockedReads++;
+        return Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
+    }
 
     public Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken)
         => Task.FromResult(Items.FirstOrDefault(item => item.Phone == phone));
@@ -70,6 +84,12 @@ internal sealed class InMemoryUsers : IUserRepository
     public Task Update(User user, CancellationToken cancellationToken)
     {
         Updated.Add(user);
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateProfile(User user, CancellationToken cancellationToken)
+    {
+        ProfilesUpdated.Add(user);
         return Task.CompletedTask;
     }
 }
@@ -149,7 +169,11 @@ internal sealed class FakeAccessTokens : IAccessTokens
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
-    public AccessToken Issue(User user, DateTimeOffset now) => new($"access:{user.Id}", now + Lifetime);
+    /// <summary>O token de mentira diz quem é e, quando há, os papéis: prova que o token foi emitido depois de os papéis existirem.</summary>
+    public AccessToken Issue(User user, DateTimeOffset now)
+        => new(
+            user.Roles.Count == 0 ? $"access:{user.Id}" : $"access:{user.Id}:{string.Join(',', user.Roles.Select(UserRoles.Code))}",
+            now + Lifetime);
 }
 
 /// <summary>Tudo o que os handlers do Identity precisam, ligado e pronto, com o relógio nas mãos do teste.</summary>
@@ -181,6 +205,8 @@ internal sealed class IdentityWorld
 
     public OtpOptions Otp { get; } = new();
 
+    public TermsOptions Terms { get; } = new() { Version = "teste-1" };
+
     public SessionOptions SessionPolicy { get; } = new();
 
     public string LastSentCode => Sender.Sent[^1].Code;
@@ -195,6 +221,12 @@ internal sealed class IdentityWorld
         => new(Sessions, Users, RefreshTokens, Issuer(), Clock);
 
     public LogoutHandler LogoutHandler() => new(Sessions, RefreshTokens, Clock);
+
+    public CompleteProfileHandler ProfileHandler()
+        => new(Users, AccessTokens, Options.Create(Terms), Clock);
+
+    public async Task<Result<CompletedProfile>> CompleteProfile(Guid userId, string name = "Maria Souza", string role = "client")
+        => await ProfileHandler().Handle(new CompleteProfileCommand(userId, name, role), default);
 
     public async Task<LoginCodeRequest> RequestCode(string phone = Phone)
         => (await RequestHandler().Handle(new RequestLoginCodeCommand(phone), default)).Value;

@@ -9,8 +9,9 @@ using Zelafy.SharedKernel.Security;
 namespace Zelafy.Identity.Infrastructure.Security;
 
 /// <summary>
-/// O JWT de acesso, assinado com HMAC-SHA256. Leva só o necessário: quem é (<c>sub</c>), um identificador único
-/// (<c>jti</c>) e os prazos. Nenhum dado pessoal vai dentro dele: um JWT é legível por quem o tiver.
+/// O JWT de acesso, assinado com HMAC-SHA256. Leva só o necessário: quem é (<c>sub</c>), os papéis (<c>role</c>, um por
+/// papel), um identificador único (<c>jti</c>) e os prazos. Nenhum dado pessoal vai dentro dele (nem o nome): um JWT é
+/// legível por quem o tiver.
 /// </summary>
 internal sealed class JwtAccessTokens : IAccessTokens
 {
@@ -41,6 +42,7 @@ internal sealed class JwtAccessTokens : IAccessTokens
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString("D")),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
+                .. user.Roles.Select(role => new Claim(AccessTokenClaims.Role, role.Code())),
             ]),
             SigningCredentials = _credentials,
         };
