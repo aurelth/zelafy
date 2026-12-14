@@ -13,6 +13,18 @@ internal sealed class CapturingOtpSender : IOtpSender
 {
     private readonly ConcurrentDictionary<string, ConcurrentQueue<string>> _codes = new();
     private readonly ConcurrentDictionary<string, bool> _failing = new();
+    private int _inFlight;
+    private int _mostAtOnce;
+    private int _total;
+
+    /// <summary>Quanto cada envio demora: os testes de corrida o usam para os pedidos se sobreporem de verdade.</summary>
+    public TimeSpan Delay { get; set; }
+
+    /// <summary>Quantos envios deram certo, de todos os celulares.</summary>
+    public int Total => Volatile.Read(ref _total);
+
+    /// <summary>O maior número de envios em andamento ao mesmo tempo: a trava global do envio o mantém em 1.</summary>
+    public int MostAtOnce => Volatile.Read(ref _mostAtOnce);
 
     public void FailFor(string e164) => _failing[e164] = true;
 
@@ -21,15 +33,40 @@ internal sealed class CapturingOtpSender : IOtpSender
     /// <summary>O último código enviado ao celular.</summary>
     public string LastCodeFor(string e164) => _codes[e164].Last();
 
-    public Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken)
+    public async Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken)
     {
-        if (_failing.ContainsKey(phone.E164))
+        var now = Interlocked.Increment(ref _inFlight);
+        RaiseMostAtOnce(now);
+        try
         {
-            return Task.FromResult(Result.Failure(IdentityErrors.OtpSendFailed));
-        }
+            if (Delay > TimeSpan.Zero)
+            {
+                await Task.Delay(Delay, cancellationToken);
+            }
 
-        _codes.GetOrAdd(phone.E164, _ => new ConcurrentQueue<string>()).Enqueue(code);
-        return Task.FromResult(Result.Success());
+            if (_failing.ContainsKey(phone.E164))
+            {
+                return Result.Failure(IdentityErrors.OtpSendFailed);
+            }
+
+            _codes.GetOrAdd(phone.E164, _ => new ConcurrentQueue<string>()).Enqueue(code);
+            Interlocked.Increment(ref _total);
+            return Result.Success();
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _inFlight);
+        }
+    }
+
+    private void RaiseMostAtOnce(int candidate)
+    {
+        int seen;
+        do
+        {
+            seen = Volatile.Read(ref _mostAtOnce);
+        }
+        while (candidate > seen && Interlocked.CompareExchange(ref _mostAtOnce, candidate, seen) != seen);
     }
 }
 

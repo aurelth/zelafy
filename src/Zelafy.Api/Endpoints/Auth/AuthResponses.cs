@@ -41,6 +41,9 @@ internal static class AuthResponses
         LoginCodeRequestStatus.WaitToResend => AuthProblems.ForWaitToResend(request.RetryAfterSeconds),
         LoginCodeRequestStatus.TooManyRequests => AuthProblems.ForTooManyRequests(request.RetryAfterSeconds),
         LoginCodeRequestStatus.Locked => AuthProblems.ForLocked(request.RetryAfterSeconds),
+        LoginCodeRequestStatus.HourlySmsLimitReached or LoginCodeRequestStatus.DailySmsLimitReached
+            => AuthProblems.ForSmsLimitReached(request.RetryAfterSeconds),
+        LoginCodeRequestStatus.SmsBusy => AuthProblems.ForSmsBusy(request.RetryAfterSeconds),
         _ => throw new InvalidOperationException($"Status de pedido de código sem tratamento: {request.Status}."),
     };
 

@@ -55,6 +55,11 @@ services:
       Identity__Otp__Sender: ${OTP_SENDER:-Log}
       # A chave da API do Brevo: o workflow so a grava no .env quando o remetente e Brevo; fora disso fica vazia.
       Identity__Otp__Brevo__ApiKey: ${BREVO_API_KEY:-}
+      # O teto de SMS de codigo de login do sistema inteiro, por hora e por dia (protege o gasto no provedor). O workflow
+      # grava as variaveis do Environment no .env; vazias, valem estes padroes, que sao os do codigo. Nao troque por
+      # ${VAR:-}: um numero vazio derruba a partida da API.
+      Identity__Otp__MaxSmsPerHour: ${OTP_MAX_SMS_PER_HOUR:-20}
+      Identity__Otp__MaxSmsPerDay: ${OTP_MAX_SMS_PER_DAY:-50}
       # Ha dois proxies na frente da API (o nginx da VPS e o do container web). Ela le o IP real do cliente no
       # X-Forwarded-For so de redes privadas (a API so e alcancada pela rede do compose), e o limite de pedidos por
       # IP depende disso. O ForwardLimit tem de ser igual ao numero de proxies: ver o CLAUDE.md.

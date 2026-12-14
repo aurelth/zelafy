@@ -16,6 +16,14 @@ internal sealed class RequestLoginCodeHandler(
 {
     private static readonly TimeSpan RequestWindow = TimeSpan.FromHours(1);
 
+    private static readonly TimeSpan DayWindow = TimeSpan.FromHours(24);
+
+    // Quanto o pedido espera pela vez de enviar. O envio mais lento que alguém pode estar fazendo é o prazo do provedor
+    // (10 s por padrão); esperar menos que isso evita uma fila de requisições presas atrás de um provedor fora do ar.
+    private static readonly TimeSpan SendingTurnWait = TimeSpan.FromSeconds(3);
+
+    private static readonly TimeSpan BusyRetry = TimeSpan.FromSeconds(5);
+
     public async Task<Result<LoginCodeRequest>> Handle(RequestLoginCodeCommand command, CancellationToken cancellationToken)
     {
         var parsed = PhoneNumber.Create(command.Phone);
@@ -32,6 +40,12 @@ internal sealed class RequestLoginCodeHandler(
         if (screening.Refusal is not null)
         {
             return screening.Refusal;
+        }
+
+        var capacityRefusal = await CheckSmsCapacity(phone, policy, now, cancellationToken);
+        if (capacityRefusal is not null)
+        {
+            return capacityRefusal;
         }
 
         var code = codes.Generate();
@@ -87,6 +101,66 @@ internal sealed class RequestLoginCodeHandler(
         return new Screening(null, recent.Count);
     }
 
+    /// <summary>
+    /// O teto de SMS do sistema inteiro. A trava global fica com este pedido até o fim da transação, que é depois do
+    /// envio: só um pedido por vez confere o teto e envia, e é isso que o faz valer com pedidos simultâneos.
+    /// </summary>
+    private async Task<LoginCodeRequest?> CheckSmsCapacity(
+        PhoneNumber phone,
+        OtpOptions policy,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // Primeiro sem a trava: com o teto já atingido a recusa é imediata e ninguém entra na fila de quem está enviando.
+        var refusal = await SmsCapacityRefusal(phone, policy, now, cancellationToken);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        if (!await challenges.TryLockSending(SendingTurnWait, cancellationToken))
+        {
+            return Refusal(LoginCodeRequestStatus.SmsBusy, BusyRetry, phone);
+        }
+
+        // De novo, agora com a trava: enquanto esperava a vez, outro pedido pode ter usado a última vaga.
+        return await SmsCapacityRefusal(phone, policy, now, cancellationToken);
+    }
+
+    private async Task<LoginCodeRequest?> SmsCapacityRefusal(
+        PhoneNumber phone,
+        OtpOptions policy,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // Do mais novo ao mais antigo, no máximo o teto do dia: o teto da hora cabe nessa lista (nunca é maior que o do dia).
+        var issued = await challenges.NewestCreatedSince(now - DayWindow, policy.MaxSmsPerDay, cancellationToken);
+
+        // Abre vaga quando o SMS que está no limite sai da janela: o último dos que ainda contam.
+        TimeSpan? dayWait = issued.Count >= policy.MaxSmsPerDay
+            ? issued[policy.MaxSmsPerDay - 1] + DayWindow - now
+            : null;
+
+        var hourStart = now - RequestWindow;
+        var inTheLastHour = issued.TakeWhile(at => at > hourStart).Count();
+        TimeSpan? hourWait = inTheLastHour >= policy.MaxSmsPerHour
+            ? issued[policy.MaxSmsPerHour - 1] + RequestWindow - now
+            : null;
+
+        if (dayWait is null && hourWait is null)
+        {
+            return null;
+        }
+
+        // Quando os dois estão no teto, vale o que demora mais para abrir vaga: o outro abriria e o pedido ainda seria recusado.
+        return dayWait is not null && (hourWait is null || dayWait >= hourWait)
+            ? Refusal(LoginCodeRequestStatus.DailySmsLimitReached, dayWait.Value, phone)
+            : Refusal(LoginCodeRequestStatus.HourlySmsLimitReached, hourWait!.Value, phone);
+    }
+
     private static Screening Refused(LoginCodeRequestStatus status, TimeSpan wait, PhoneNumber phone)
-        => new(new LoginCodeRequest(status, RetryAfter.Seconds(wait), phone.Masked), 0);
+        => new(Refusal(status, wait, phone), 0);
+
+    private static LoginCodeRequest Refusal(LoginCodeRequestStatus status, TimeSpan wait, PhoneNumber phone)
+        => new(status, RetryAfter.Seconds(wait), phone.Masked);
 }

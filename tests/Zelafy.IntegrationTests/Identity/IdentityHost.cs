@@ -32,19 +32,38 @@ internal sealed class IdentityHost : IAsyncDisposable
 
     public ListLoggerProvider Logs { get; }
 
-    public static IdentityHost For(string connectionString, bool migrateOnStart = false)
+    /// <summary>
+    /// Os tetos de SMS do sistema inteiro nos testes: a maioria das classes de teste divide um banco e cria muitos
+    /// desafios, e o teto de produção os barraria. Os testes do teto passam os seus em <paramref name="settings"/>.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string?> UnlimitedSms = new Dictionary<string, string?>
+    {
+        ["Identity:Otp:MaxSmsPerHour"] = "100000",
+        ["Identity:Otp:MaxSmsPerDay"] = "100000",
+    };
+
+    public static IdentityHost For(
+        string connectionString,
+        bool migrateOnStart = false,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        CapturingOtpSender? sender = null)
     {
         var logs = new ListLoggerProvider();
-        var sender = new CapturingOtpSender();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>
-            {
-                ["Postgres:ConnectionString"] = connectionString,
-                ["Postgres:MigrateOnStart"] = migrateOnStart ? "true" : "false",
-                ["Jwt:SigningKey"] = TestKeys.JwtSigningKey,
-                ["Identity:Otp:HashKey"] = TestKeys.OtpHashKey,
-                ["Identity:Terms:Version"] = "teste-1",
-            }).Build();
+        sender ??= new CapturingOtpSender();
+        var values = new Dictionary<string, string?>(UnlimitedSms)
+        {
+            ["Postgres:ConnectionString"] = connectionString,
+            ["Postgres:MigrateOnStart"] = migrateOnStart ? "true" : "false",
+            ["Jwt:SigningKey"] = TestKeys.JwtSigningKey,
+            ["Identity:Otp:HashKey"] = TestKeys.OtpHashKey,
+            ["Identity:Terms:Version"] = "teste-1",
+        };
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            values[key] = value;
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
 
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs));
@@ -58,9 +77,12 @@ internal sealed class IdentityHost : IAsyncDisposable
     }
 
     /// <summary>Um host sobre um banco novo já migrado, pelo caminho da partida (o MigrationRunner).</summary>
-    public static async Task<IdentityHost> Migrated(string connectionString)
+    public static async Task<IdentityHost> Migrated(
+        string connectionString,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        CapturingOtpSender? sender = null)
     {
-        var host = For(connectionString, migrateOnStart: true);
+        var host = For(connectionString, migrateOnStart: true, settings, sender);
         await host.RunHostedServices();
         return host;
     }

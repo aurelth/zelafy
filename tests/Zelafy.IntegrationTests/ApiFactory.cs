@@ -43,6 +43,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     // Nível de log forçado; nulo deixa valer o do appsettings.json do ambiente.
     protected virtual string? MinimumLevel => "Debug";
 
+    // Valores de configuração que um teste específico troca (por exemplo, os tetos de SMS); valem por último.
+    protected virtual IReadOnlyDictionary<string, string?> ExtraSettings { get; } = new Dictionary<string, string?>();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvironmentName);
@@ -60,6 +63,11 @@ public class ApiFactory : WebApplicationFactory<Program>
             builder.UseSetting($"RateLimiting:{rule}:PermitLimit", "100000");
         }
 
+        // O teto de SMS do sistema inteiro: os testes de login dividem um banco e criam muitos desafios. Os testes do
+        // teto trocam estes valores em ExtraSettings, mais abaixo.
+        builder.UseSetting("Identity:Otp:MaxSmsPerHour", "100000");
+        builder.UseSetting("Identity:Otp:MaxSmsPerDay", "100000");
+
         if (ReadinessTimeout is not null)
         {
             builder.UseSetting("Postgres:ReadinessTimeout", ReadinessTimeout);
@@ -68,6 +76,11 @@ public class ApiFactory : WebApplicationFactory<Program>
         if (MinimumLevel is not null)
         {
             builder.UseSetting("Serilog:MinimumLevel:Default", MinimumLevel);
+        }
+
+        foreach (var (key, value) in ExtraSettings)
+        {
+            builder.UseSetting(key, value);
         }
 
         builder.ConfigureTestServices(services =>

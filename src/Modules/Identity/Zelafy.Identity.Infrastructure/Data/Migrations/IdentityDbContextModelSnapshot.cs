@@ -64,6 +64,9 @@ namespace Zelafy.Identity.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_login_challenges");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_login_challenges_created_at");
+
                     b.HasIndex("Phone", "CreatedAt")
                         .HasDatabaseName("ix_login_challenges_phone_created_at");
 

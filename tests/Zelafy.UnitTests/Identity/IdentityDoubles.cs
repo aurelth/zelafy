@@ -37,6 +37,33 @@ internal sealed class InMemoryChallenges : ILoginChallengeRepository
         => Task.FromResult<IReadOnlyList<DateTimeOffset>>(
             [.. Items.Where(item => item.Phone == phone && item.CreatedAt > since).Select(item => item.CreatedAt).Order()]);
 
+    /// <summary>As chamadas ao teto global, na ordem: prova que a recusa rápida vem antes da trava e que a conta se repete depois dela.</summary>
+    public List<string> CapacityCalls { get; } = [];
+
+    /// <summary>Quanto o handler aceitou esperar pela trava global na última vez que a pediu.</summary>
+    public TimeSpan? LastSendingWait { get; private set; }
+
+    /// <summary>Se a trava global está livre; o teste a prende para provar a resposta "ocupado".</summary>
+    public bool SendingLockFree { get; set; } = true;
+
+    /// <summary>O que acontece enquanto o handler espera a trava: outro pedido pode ter usado a última vaga.</summary>
+    public Action? WhileWaitingForTheLock { get; set; }
+
+    public Task<IReadOnlyList<DateTimeOffset>> NewestCreatedSince(DateTimeOffset since, int limit, CancellationToken cancellationToken)
+    {
+        CapacityCalls.Add(nameof(NewestCreatedSince));
+        return Task.FromResult<IReadOnlyList<DateTimeOffset>>(
+            [.. Items.Where(item => item.CreatedAt > since).Select(item => item.CreatedAt).OrderDescending().Take(limit)]);
+    }
+
+    public Task<bool> TryLockSending(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        CapacityCalls.Add(nameof(TryLockSending));
+        LastSendingWait = wait;
+        WhileWaitingForTheLock?.Invoke();
+        return Task.FromResult(SendingLockFree);
+    }
+
     public Task Add(LoginChallenge challenge, CancellationToken cancellationToken)
     {
         Items.Add(challenge);
