@@ -223,7 +223,9 @@ describe('HomePage', () => {
         'E se o serviço tiver defeito?',
         'Em quais cidades o Zelafy funciona?',
       ]);
-      expect(textOf(section)).toContain('Estamos começando por Blumenau, em Santa Catarina.');
+      expect(textOf(section)).toContain(
+        'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
+      );
       expect(textOf(section)).toContain('o profissional refaz sem custo');
       // A cobrança ainda não foi decidida, e o prazo da garantia também não: a página não os revela.
       expect(textOf(section)).not.toMatch(/quanto custa|comiss|taxa|\d+\s*(dias|horas|meses)/i);
@@ -339,7 +341,9 @@ describe('HomePage', () => {
       expect([...page.querySelectorAll('h3')].map(textOf)).toEqual(
         FAQ.map((item) => item.question),
       );
-      expect(textOf(page)).toContain('Estamos começando por Blumenau, em Santa Catarina.');
+      expect(textOf(page)).toContain(
+        'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
+      );
       expect(textOf(page)).not.toMatch(/quanto custa|comiss|taxa/i);
       expect(headings).toEqual([
         'Assim chega o seu orçamento',
