@@ -73,6 +73,17 @@
     border-radius: 14px;
   }
 
+  // Cheio como o primário, só que do tamanho do contorno. Onde o desenho pede outra altura ou outro canto,
+  // o lugar de uso muda com classes do Tailwind (h-[52px], rounded-[14px]...).
+  :host([data-variant='compact']) {
+    height: 46px;
+    padding: 0 20px;
+    border-radius: 12px;
+    background: var(--zf-brand);
+    color: var(--zf-on-brand);
+    font-size: 15px;
+  }
+
   :host([data-variant='link']) {
     height: 44px;
     color: var(--zf-link);

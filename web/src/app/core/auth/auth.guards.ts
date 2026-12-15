@@ -39,3 +39,15 @@ export const homeAccess: CanActivateFn = async () => {
   }
   return true;
 };
+
+/**
+ * As páginas de quem tem conta (o perfil, por exemplo): quem não entrou vai para a tela de entrar e quem
+ * entrou e não completou o cadastro vai terminá-lo antes.
+ */
+export const memberOnly: CanActivateFn = async () => {
+  const { auth, router } = await settled();
+  if (auth.status() !== 'authenticated') {
+    return router.createUrlTree(['/entrar']);
+  }
+  return auth.profileComplete() ? true : router.createUrlTree(['/cadastro']);
+};

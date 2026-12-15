@@ -1,0 +1,43 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { AuthStore } from '../../core/auth/auth.store';
+import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
+import { SiteHeader } from '../../shared/ui/site-header/site-header';
+import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
+import { HomeMobile } from './home-mobile';
+import { HomeWeb } from './home-web';
+
+/**
+ * A Home (desenho aprovado em 2026-12-14), a mesma rota para quem entrou e para quem não entrou: a diferença
+ * está na conta do cabeçalho (menu da conta ou "Entrar") e nas abas do celular, que só quem entrou tem.
+ *
+ * Uma rota só, responsiva: a partir de 768 px vale a versão da web; abaixo, a do celular.
+ */
+@Component({
+  selector: 'zf-home-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SiteHeader, SiteFooter, HomeWeb, HomeMobile, TabBar],
+  host: { '[class]': 'hostClass()' },
+  template: `
+    <zf-site-header />
+    <main>
+      <zf-home-mobile />
+      <zf-home-web />
+    </main>
+    <zf-site-footer />
+    @if (member()) {
+      <zf-tab-bar active="inicio" />
+    }
+  `,
+})
+export class HomePage {
+  private readonly auth = inject(AuthStore);
+
+  protected readonly member = computed(() => this.auth.status() === 'authenticated');
+
+  /** No celular, quem tem as abas precisa de espaço embaixo para o fim da página não ficar atrás delas. */
+  protected readonly hostClass = computed(() =>
+    this.member()
+      ? 'block pb-[calc(76px+env(safe-area-inset-bottom)+24px)] md:pb-0'
+      : 'block pb-6 md:pb-0',
+  );
+}

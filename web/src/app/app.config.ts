@@ -6,7 +6,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -22,7 +22,11 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeStore);
       inject(AuthStore);
     }),
-    provideRouter(routes),
+    // Âncoras (#profissionais, #garantia) e volta ao topo ao trocar de página, que o roteador não faz sozinho.
+    provideRouter(
+      routes,
+      withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
+    ),
     provideHttpClient(withInterceptors([authInterceptor])),
     // O service worker só vale no build de produção (ver "serviceWorker" no angular.json).
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- assinatura do Angular: pede a classe SwRegistrationOptions, mas aceita o objeto

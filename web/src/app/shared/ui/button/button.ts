@@ -5,9 +5,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  * - outline: botão de contorno do cabeçalho (44 px);
  * - back: contorno pequeno com seta, "Alterar número" na web;
  * - square: o quadrado de 44 px só com ícone (voltar, no celular);
+ * - compact: o botão cheio, menor que o primário (46 px, índigo): "Criar conta" do cabeçalho, "Entrar" no
+ *   celular e "Pedir orçamentos" da Home;
  * - link: texto de link com área de toque de 44 px.
  */
-export type ButtonVariant = 'primary' | 'outline' | 'back' | 'square' | 'link';
+export type ButtonVariant = 'primary' | 'outline' | 'back' | 'square' | 'compact' | 'link';
 
 /**
  * O visual dos botões e links de ação, em cima do elemento nativo (`<button zfButton>` ou `<a zfButton>`),
