@@ -1,0 +1,266 @@
+// A lista suspensa aprovada em 2026-12-15 (canvas "Web · Lista do Serviço", claro e escuro): o campo de
+// 52 px do topo da Home, o painel com linhas de 60 px (48 px sem ícone nem apoio) e a busca da folha de
+// controles. Todas as cores vêm dos tokens, então o tema escuro não precisa de regra própria.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  // 16 px, como o "CEP" ao lado (text-xs do Tailwind): sem isto os dois rótulos ficam 1 px fora de alinhamento.
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--zf-text-muted);
+}
+
+.anchor {
+  position: relative;
+}
+
+.trigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--zf-border);
+  border-radius: 12px;
+  background: var(--zf-surface);
+  color: var(--zf-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+// Aberto, a borda fica firme como no hover, sem azul: o painel embaixo já mostra que está aberto.
+.trigger:hover,
+.trigger.open {
+  border-color: var(--zf-field-border);
+}
+
+// Só com o foco do teclado (quem usa mouse ou toque não vê): borda e anel na cor de destaque, porque num
+// botão não há cursor piscando para mostrar onde o foco está.
+.trigger:focus-visible {
+  outline: none;
+  border-color: var(--zf-link);
+  box-shadow:
+    0 0 0 1px var(--zf-link),
+    0 0 0 5px var(--zf-focus-ring);
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.placeholder {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--zf-placeholder);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--zf-text);
+}
+
+.chevron {
+  display: flex;
+  flex: none;
+  color: var(--zf-text-muted);
+  transition: transform 0.15s;
+}
+
+.chevron.turned {
+  transform: rotate(180deg);
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--zf-option-tile);
+  color: var(--zf-link);
+}
+
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  // Mais largo que o campo, para a linha de apoio caber sem quebrar; nunca mais largo que a tela.
+  width: max(100%, 360px);
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--zf-border);
+  border-radius: 16px;
+  background: var(--zf-surface);
+  box-shadow: var(--zf-popup-shadow);
+}
+
+.search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--zf-field-border);
+  border-radius: 12px;
+  background: var(--zf-surface);
+  color: var(--zf-text-muted);
+}
+
+@media (forced-colors: active) {
+  .search:focus-within {
+    border-color: Highlight;
+  }
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0; // o cursor piscando já mostra o foco
+  background: transparent;
+  color: var(--zf-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  appearance: none;
+}
+
+.search-input::placeholder {
+  color: var(--zf-placeholder);
+  opacity: 1;
+}
+
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 392px;
+  overflow-y: auto;
+}
+
+.search + .list {
+  margin-top: 2px;
+}
+
+.option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--zf-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option.rich {
+  min-height: 60px;
+}
+
+.option:hover,
+.option.active {
+  background: var(--zf-option-hover);
+}
+
+// A linha escolhida vence o fundo do mouse e o do teclado.
+.option.selected {
+  background: var(--zf-option-selected);
+}
+
+// Só o teclado desenha o anel: o mouse já tem o fundo da linha.
+.option.active {
+  box-shadow: inset 0 0 0 2px var(--zf-link);
+}
+
+.option .tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.option.selected .tile {
+  background: var(--zf-option-tile-selected);
+}
+
+.texts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.option-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--zf-text);
+}
+
+.option.selected .option-name {
+  font-weight: 800;
+  color: var(--zf-option-selected-text);
+}
+
+.option-hint {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--zf-text-muted);
+}
+
+.option.selected .option-hint {
+  color: var(--zf-option-selected-hint);
+}
+
+.check {
+  display: flex;
+  flex: none;
+  color: var(--zf-link);
+}
+
+.empty {
+  padding: 18px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--zf-text-muted);
+  text-align: center;
+}

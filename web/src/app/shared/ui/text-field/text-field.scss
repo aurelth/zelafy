@@ -14,8 +14,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  // 56 px de campo mais a borda de 2 px do foco e do erro, como no protótipo: 60 px, sempre, para a tela
-  // não pular quando a borda engrossa de 1,5 para 2 px.
+  // 56 px de campo mais a borda de 2 px do erro, como no protótipo: 60 px, sempre, para a tela não pular
+  // quando a borda engrossa de 1,5 para 2 px.
   height: 60px;
   overflow: hidden;
   border: 1.5px solid var(--zf-field-border);
@@ -23,13 +23,16 @@
   background: var(--zf-surface);
 }
 
-.box.focus {
-  border: 2px solid var(--zf-link);
-}
-
-// O erro vale mais que o foco: a borda fica vermelha mesmo com o cursor no campo.
+// Com o cursor no campo a caixa não muda: sem borda azul no foco. Só o erro troca a borda.
 .box.invalid {
   border: 2px solid var(--zf-error);
+}
+
+// Modo de alto contraste do Windows: as cores do tema somem e só o cursor é pouco; a borda segue o sistema.
+@media (forced-colors: active) {
+  .box:focus-within {
+    border-color: Highlight;
+  }
 }
 
 .prefix {
@@ -50,7 +53,7 @@
   height: 100%;
   padding: 0 16px;
   border: 0;
-  outline: 0; // a caixa já mostra o foco
+  outline: 0; // o cursor piscando já mostra o foco
   background: transparent;
   color: var(--zf-text);
   font: inherit;

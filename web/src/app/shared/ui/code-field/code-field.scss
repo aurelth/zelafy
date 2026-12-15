@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  // 60 px de caixa mais a borda de 2 px da caixa da vez, como no protótipo: 64 px, sempre.
+  // 60 px de caixa mais a borda de 2 px do erro, como no protótipo: 64 px, sempre.
   height: 64px;
   border: 1.5px solid var(--zf-field-border);
   border-radius: 14px;
@@ -24,10 +24,6 @@
   font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.02em;
-}
-
-.box.active {
-  border: 2px solid var(--zf-link);
 }
 
 .box.error {
