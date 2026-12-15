@@ -5,12 +5,14 @@ import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Logo } from '../../shared/ui/logo/logo';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
-import { AVATAR_TONES, PROFESSIONALS, SERVICES } from './home-content';
+import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
 
 /**
  * O miolo da Home no celular (abaixo de 768 px): topo com logo, tema e o sino (quem entrou) ou "Entrar" (quem
- * não entrou), a busca, os seis serviços, o cartão de pagamento protegido e dois profissionais de exemplo.
- * Os destinos ainda não construídos (serviços, busca, sino, "Ver todos") levam a "Em breve".
+ * não entrou), a busca, os seis serviços, "Assim chega o seu orçamento" (uma ilustração, não clicável), o
+ * cartão de pagamento protegido, as perguntas frequentes, o convite aos profissionais e, só para quem não
+ * entrou, o rodapé com o nome. Os destinos ainda não construídos (serviços, busca, sino, pedir orçamentos,
+ * cadastro de profissional) levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-mobile',
@@ -71,6 +73,72 @@ import { AVATAR_TONES, PROFESSIONALS, SERVICES } from './home-content';
       }
     </div>
 
+    <!-- Ilustração, não botão: painel chapado, sem borda de cartão, sem seta e sem hover, com a base
+         esmaecendo como numa captura de tela. Para o leitor de tela é uma imagem com descrição. -->
+    <section class="mt-3.5 flex flex-col gap-3">
+      <div class="flex flex-col gap-1.5">
+        <h2 class="m-0 text-[22px] leading-[1.15]">{{ quotes.title }}</h2>
+        <p class="text-ink-muted m-0 text-sm leading-[1.45]">{{ quotes.textMobile }}</p>
+      </div>
+
+      <div
+        role="img"
+        [attr.aria-label]="quotes.label"
+        class="bg-surface-soft pointer-events-none relative cursor-default overflow-hidden rounded-[22px] px-[18px] pt-[18px] select-none"
+      >
+        <div class="bg-surface flex min-h-[292px] flex-col gap-1 rounded-t-2xl px-4 pt-4">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <span class="text-ink-muted text-[11px] font-semibold">Seu pedido</span>
+              <span class="text-sm font-extrabold tracking-[-0.01em]">{{ quotes.request }}</span>
+            </div>
+            <span
+              class="bg-verified text-on-verified flex h-[26px] flex-none items-center rounded-[13px] px-2.5 text-[11px] font-bold"
+            >
+              {{ quotes.items.length }} orçamentos
+            </span>
+          </div>
+          <div class="mt-2 flex flex-col">
+            @for (quote of quotes.items; track quote.name) {
+              <div class="border-line flex items-center gap-3 border-t py-[13px]">
+                <div
+                  class="flex size-[42px] flex-none items-center justify-center rounded-full text-sm font-bold"
+                  [class]="tones[quote.tone]"
+                >
+                  {{ quote.initials }}
+                </div>
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                  <span class="text-sm font-bold">{{ quote.name }}</span>
+                  <span
+                    class="text-ink-muted flex items-center gap-[5px] text-[11px] font-semibold whitespace-nowrap"
+                  >
+                    <zf-icon
+                      name="shield-check"
+                      class="text-link"
+                      [size]="13"
+                      [strokeWidth]="2.2"
+                    />
+                    Verificado · prazo: {{ quote.deadline }}
+                  </span>
+                </div>
+                <span class="flex-none text-[17px] font-extrabold tracking-[-0.02em]">
+                  {{ quote.price }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-24 [background:linear-gradient(to_bottom,transparent,var(--zf-surface-soft)_85%)]"
+        ></div>
+      </div>
+
+      <a zfButton="compact" routerLink="/em-breve" class="h-[52px] w-full rounded-[14px]">
+        {{ quotes.cta }}
+      </a>
+    </section>
+
     <div class="bg-brand text-on-brand flex items-start gap-3 rounded-[18px] p-4">
       <zf-icon name="shield-check" class="text-accent mt-0.5" [size]="26" />
       <div class="flex flex-col gap-1">
@@ -81,33 +149,36 @@ import { AVATAR_TONES, PROFESSIONALS, SERVICES } from './home-content';
       </div>
     </div>
 
-    <section class="flex flex-col gap-2.5">
-      <div class="flex items-baseline justify-between">
-        <h2 class="m-0 text-base font-bold tracking-normal">Verificados perto de você</h2>
-        <a routerLink="/em-breve" class="text-link text-[13px] font-bold">Ver todos</a>
-      </div>
-      @for (pro of professionals; track pro.name) {
-        <div class="border-line bg-surface flex items-center gap-3 rounded-2xl border p-3">
-          <div
-            class="flex size-12 flex-none items-center justify-center rounded-full text-base font-bold"
-            [class]="tones[pro.tone]"
-          >
-            {{ pro.initials }}
-          </div>
-          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-[15px] font-bold">{{ pro.name }}</span>
-            <span class="text-ink-muted text-[13px]">{{ pro.area }} · {{ pro.distance }}</span>
-            <span class="text-ink-muted text-xs">
-              <b class="text-ink">{{ pro.rating }}</b> · Documento verificado
-            </span>
-          </div>
-          <div class="flex flex-none flex-col text-right">
-            <span class="text-ink-muted text-[11px]">a partir de</span>
-            <span class="text-base font-extrabold">{{ pro.from }}</span>
-          </div>
+    <section class="mt-3.5 flex flex-col gap-1">
+      <h2 class="m-0 mb-2 text-[22px] leading-[1.15]">Perguntas frequentes</h2>
+      @for (item of faq; track item.question) {
+        <div class="border-line flex flex-col gap-1.5 border-t py-4">
+          <h3 class="m-0 text-[15px] leading-[1.3]">{{ item.question }}</h3>
+          <p class="text-ink-muted m-0 text-sm leading-normal">{{ item.answer }}</p>
         </div>
       }
     </section>
+
+    <section class="bg-brand text-on-brand mt-1.5 flex flex-col gap-3 rounded-[22px] p-[22px]">
+      <span class="text-accent text-[11px] font-extrabold tracking-[0.08em] uppercase">
+        {{ forProfessionals.eyebrow }}
+      </span>
+      <h2 class="m-0 text-[22px] leading-[1.15] text-balance">{{ forProfessionals.title }}</h2>
+      <p class="text-on-brand/90 m-0 text-sm leading-normal">{{ forProfessionals.text }}</p>
+      <a
+        zfButton="compact"
+        routerLink="/em-breve"
+        class="bg-accent text-on-accent mt-1 h-[52px] w-full rounded-[14px] text-[15px] font-extrabold"
+      >
+        {{ forProfessionals.button }}
+      </a>
+    </section>
+
+    @if (auth.status() === 'anonymous') {
+      <footer class="border-line bg-surface -mx-5 mt-2.5 border-t px-5 py-[22px]">
+        <span class="text-ink text-lg font-extrabold tracking-[-0.03em]">zelafy</span>
+      </footer>
+    }
   `,
 })
 export class HomeMobile {
@@ -115,7 +186,9 @@ export class HomeMobile {
   private readonly router = inject(Router);
 
   protected readonly services = SERVICES;
-  protected readonly professionals = PROFESSIONALS.slice(0, 2);
+  protected readonly quotes = QUOTES;
+  protected readonly faq = FAQ;
+  protected readonly forProfessionals = FOR_PROFESSIONALS;
   protected readonly tones = AVATAR_TONES;
 
   /** A busca ainda não existe: enviar leva a "Em breve" e não guarda o que foi digitado. */

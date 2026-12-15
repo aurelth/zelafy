@@ -34,10 +34,15 @@ export class HomePage {
 
   protected readonly member = computed(() => this.auth.status() === 'authenticated');
 
-  /** No celular, quem tem as abas precisa de espaço embaixo para o fim da página não ficar atrás delas. */
-  protected readonly hostClass = computed(() =>
-    this.member()
-      ? 'block pb-[calc(76px+env(safe-area-inset-bottom)+24px)] md:pb-0'
-      : 'block pb-6 md:pb-0',
-  );
+  /**
+   * No celular, quem tem as abas precisa de espaço embaixo para o fim da página não ficar atrás delas. Quem não
+   * entrou termina a página no rodapé com o nome, então não sobra espaço embaixo dele.
+   */
+  protected readonly hostClass = computed(() => {
+    const status = this.auth.status();
+    if (status === 'authenticated') {
+      return 'block pb-[calc(76px+env(safe-area-inset-bottom)+24px)] md:pb-0';
+    }
+    return status === 'anonymous' ? 'block' : 'block pb-6 md:pb-0';
+  });
 }

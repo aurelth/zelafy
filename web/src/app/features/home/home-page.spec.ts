@@ -8,7 +8,7 @@ import { installMatchMedia } from '../../../testing/match-media';
 import { AuthStatus } from '../../core/auth/auth.store';
 import { SEARCH_FROM } from '../../shared/ui/select/select';
 import { HomePage } from './home-page';
-import { PROFESSIONALS, SERVICES } from './home-content';
+import { FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
 
 @Component({ template: '' })
 class Page {}
@@ -31,6 +31,27 @@ describe('HomePage', () => {
   const mobile = (page: HTMLElement): HTMLElement => page.querySelector('zf-home-mobile')!;
   const hrefs = (element: Element, selector: string): (string | null)[] =>
     [...element.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+
+  /** Os três orçamentos de exemplo aparecem na ilustração, cada um com nome, prazo e preço. */
+  const expectQuotes = (illustration: Element): void => {
+    for (const quote of QUOTES.items) {
+      for (const part of [quote.name, `prazo: ${quote.deadline}`, quote.price]) {
+        expect(textOf(illustration)).toContain(part);
+      }
+    }
+  };
+
+  /** A ilustração não é para clicar: nada nela recebe clique ou foco, e o desenho diz isso nas classes. */
+  const expectNotClickable = (illustration: Element): void => {
+    expect(illustration.getAttribute('aria-label')).toBe(QUOTES.label);
+    for (const name of ['pointer-events-none', 'cursor-default', 'select-none']) {
+      expect(illustration.classList.contains(name)).toBe(true);
+    }
+    expect(
+      illustration.querySelectorAll('a, button, input, select, textarea, [tabindex]'),
+    ).toHaveLength(0);
+    expect(illustration.querySelector('zf-icon[name="chevron-right"]')).toBeNull();
+  };
 
   it('keeps the web version from 768 px on and the phone version below it', async () => {
     const page = await render('anonymous');
@@ -144,18 +165,90 @@ describe('HomePage', () => {
       expect(textOf(band)).not.toMatch(/\d+\s*(dias|horas|meses)/);
     });
 
-    it('shows the three example professionals, with the starting price', async () => {
-      const cards = [
-        ...web(await render('anonymous')).querySelectorAll('#profissionais .rounded-\\[20px\\]'),
-      ];
+    it('shows how the quotes arrive: three answers to the same request, each with price and deadline', async () => {
+      const section = web(await render('anonymous')).querySelector('#orcamentos')!;
+      const illustration = section.querySelector('[role="img"]')!;
 
-      expect(cards).toHaveLength(PROFESSIONALS.length);
-      for (const [n, pro] of PROFESSIONALS.entries()) {
-        for (const part of [pro.name, pro.area, pro.distance, pro.rating, pro.services, pro.from]) {
-          expect(textOf(cards[n])).toContain(part);
-        }
-      }
-      expect(textOf(cards[0])).toContain('a partir de');
+      expect(textOf(section.querySelector('h2')!)).toBe('Assim chega o seu orçamento');
+      expect(textOf(section)).toContain(
+        'Profissionais verificados respondem ao seu pedido com preço e prazo. Você compara e escolhe quem contratar.',
+      );
+      expect(textOf(illustration)).toContain('Troca de tomadas e luminárias');
+      expect(textOf(illustration)).toContain('3 orçamentos');
+      expectQuotes(illustration);
+      expect(textOf(illustration)).toContain('Verificado');
+      expect(QUOTES.items).toHaveLength(3);
+    });
+
+    it('draws the example quotes as an illustration, not as something to click', async () => {
+      const illustration = web(await render('anonymous')).querySelector<HTMLElement>(
+        '#orcamentos [role="img"]',
+      )!;
+
+      expectNotClickable(illustration);
+    });
+
+    it('does not invent ratings, counts of services or distances for the example quotes', async () => {
+      const page = web(await render('anonymous'));
+      const illustration = textOf(page.querySelector('#orcamentos [role="img"]')!);
+
+      expect(illustration).not.toMatch(/\d[,.]\d|\bkm\b|serviços|avalia/i);
+      expect(textOf(page)).not.toMatch(/4,8|86 serviços|estão na (nossa )?plataforma/i);
+      expect(page.querySelector('#profissionais')).toBeNull();
+    });
+
+    it('lists what the client gets and has one way to ask for quotes, going to "Em breve"', async () => {
+      const section = web(await render('anonymous')).querySelector('#orcamentos')!;
+      const points = [...section.querySelectorAll('ul li')].map(textOf);
+
+      expect(points).toEqual([
+        'Preço e prazo antes de contratar',
+        'Você compara e escolhe',
+        'Pagamento protegido até você confirmar',
+      ]);
+      const links = [...section.querySelectorAll('a')];
+      expect(links.map(textOf)).toEqual(['Pedir meus orçamentos']);
+      expect(links[0].getAttribute('href')).toBe('/em-breve');
+    });
+
+    it('answers the frequent questions only with what is already approved, and says nothing about cost', async () => {
+      const section = web(await render('anonymous')).querySelector('#duvidas')!;
+      const questions = [...section.querySelectorAll('h3')].map(textOf);
+
+      expect(textOf(section.querySelector('h2')!)).toBe('Perguntas frequentes');
+      expect(questions).toEqual(FAQ.map((item) => item.question));
+      expect(questions).toEqual([
+        'Como o meu pagamento fica protegido?',
+        'Como os profissionais são verificados?',
+        'E se o serviço tiver defeito?',
+        'Em quais cidades o Zelafy funciona?',
+      ]);
+      expect(textOf(section)).toContain('Estamos começando por Blumenau, em Santa Catarina.');
+      expect(textOf(section)).toContain('o profissional refaz sem custo');
+      // A cobrança ainda não foi decidida, e o prazo da garantia também não: a página não os revela.
+      expect(textOf(section)).not.toMatch(/quanto custa|comiss|taxa|\d+\s*(dias|horas|meses)/i);
+    });
+
+    it('invites professionals, with a button going to "Em breve"', async () => {
+      const section = web(await render('anonymous')).querySelector('#para-profissionais')!;
+      const button = section.querySelector('a')!;
+
+      expect(textOf(section.querySelector('h2')!)).toBe(FOR_PROFESSIONALS.title);
+      expect(textOf(section)).toContain(FOR_PROFESSIONALS.text);
+      expect(textOf(button)).toBe('Quero atender pelo Zelafy');
+      expect(button.getAttribute('href')).toBe('/em-breve');
+    });
+
+    it('keeps the sections in order: how it works, quotes, trust, questions, professionals', async () => {
+      const page = web(await render('anonymous'));
+
+      expect([...page.querySelectorAll('section[id]')].map((section) => section.id)).toEqual([
+        'como',
+        'orcamentos',
+        'garantia',
+        'duvidas',
+        'para-profissionais',
+      ]);
     });
 
     it('shows the example order of the top card, with the first step done', async () => {
@@ -163,7 +256,9 @@ describe('HomePage', () => {
       const steps = [...section.querySelectorAll('ol li')].map(textOf);
 
       expect(textOf(section)).toContain('Troca de tomadas e luminárias');
-      expect(textOf(section)).toContain('4,8 · 86 serviços · Documento verificado');
+      expect(textOf(section)).toContain('Rafael P.');
+      expect(textOf(section)).toContain('Documento verificado');
+      expect(textOf(section)).not.toMatch(/4,8|86 serviços/);
       expect(textOf(section)).toContain('R$ 380');
       expect(steps).toEqual([
         '✓ Você paga pelo app',
@@ -210,17 +305,63 @@ describe('HomePage', () => {
       );
     });
 
-    it('shows two example professionals and "Ver todos" going to "Em breve"', async () => {
+    it('shows how the quotes arrive, as an illustration that cannot be clicked', async () => {
       const page = mobile(await render('anonymous'));
-      const section = page.querySelector('section')!;
+      const illustration = page.querySelector<HTMLElement>('section [role="img"]')!;
 
-      expect(textOf(section.querySelector('h2')!)).toBe('Verificados perto de você');
-      expect(textOf(section)).toContain('Rafael P.');
-      expect(textOf(section)).toContain('Thiago A.');
-      expect(textOf(section)).not.toContain('Luciano C.');
-      expect(textOf(section)).toContain('4,8 · Documento verificado');
-      const all = [...section.querySelectorAll('a')].find((a) => textOf(a) === 'Ver todos');
-      expect(all?.getAttribute('href')).toBe('/em-breve');
+      expect(
+        textOf([...page.querySelectorAll('h2')].find((h2) => textOf(h2).startsWith('Assim'))!),
+      ).toBe('Assim chega o seu orçamento');
+      expect(textOf(page)).toContain(
+        'Profissionais verificados respondem com preço e prazo. Você compara e escolhe quem contratar.',
+      );
+      expectQuotes(illustration);
+      expectNotClickable(illustration);
+      expect(illustration.textContent).not.toMatch(/\d[,.]\d|\bkm\b|serviços|avalia/i);
+    });
+
+    it('asks for quotes with one button going to "Em breve", and no "Ver todos"', async () => {
+      const page = mobile(await render('anonymous'));
+      const ask = [...page.querySelectorAll('a')].find(
+        (a) => textOf(a) === 'Pedir meus orçamentos',
+      );
+
+      expect(ask?.getAttribute('href')).toBe('/em-breve');
+      expect([...page.querySelectorAll('a')].some((a) => textOf(a) === 'Ver todos')).toBe(false);
+      expect(textOf(page)).not.toContain('Verificados perto de você');
+      expect(textOf(page)).not.toMatch(/4,8|estão na (nossa )?plataforma/i);
+    });
+
+    it('has the frequent questions and the invitation to professionals, after the protected payment card', async () => {
+      const page = mobile(await render('anonymous'));
+      const headings = [...page.querySelectorAll('h2')].map(textOf);
+
+      expect([...page.querySelectorAll('h3')].map(textOf)).toEqual(
+        FAQ.map((item) => item.question),
+      );
+      expect(textOf(page)).toContain('Estamos começando por Blumenau, em Santa Catarina.');
+      expect(textOf(page)).not.toMatch(/quanto custa|comiss|taxa/i);
+      expect(headings).toEqual([
+        'Assim chega o seu orçamento',
+        'Perguntas frequentes',
+        FOR_PROFESSIONALS.title,
+      ]);
+      const join = [...page.querySelectorAll('a')].find(
+        (a) => textOf(a) === FOR_PROFESSIONALS.button,
+      );
+      expect(join?.getAttribute('href')).toBe('/em-breve');
+      expect(textOf(page).indexOf('Pagamento protegido')).toBeLessThan(
+        textOf(page).indexOf('Perguntas frequentes'),
+      );
+    });
+
+    it('ends with the name in a footer for someone who has not signed in, and without it for a member', async () => {
+      const guest = mobile(await render('anonymous'));
+      expect(textOf(guest.querySelector('footer')!)).toBe('zelafy');
+      expect(guest.lastElementChild?.tagName).toBe('FOOTER');
+
+      TestBed.resetTestingModule();
+      expect(mobile(await render('authenticated')).querySelector('footer')).toBeNull();
     });
 
     it('offers "Entrar" in the top, and no tab bar, to someone who has not signed in', async () => {
@@ -279,16 +420,21 @@ describe('HomePage', () => {
 
     expect(textOf(page.querySelector('zf-site-footer')!)).toBe('zelafy');
     expect(textOf(page)).not.toMatch(/fictíci|dados de exemplo/i);
+    expect(textOf(page)).not.toMatch(/estão na (nossa )?plataforma/i);
   });
 
   it('keeps room under the content for the tab bar, only for someone who signed in', async () => {
     const member = await render('authenticated');
     TestBed.resetTestingModule();
     const guest = await render('anonymous');
+    TestBed.resetTestingModule();
+    const reading = await render('unknown');
 
     expect(member.classList.contains('pb-[calc(76px+env(safe-area-inset-bottom)+24px)]')).toBe(
       true,
     );
-    expect(guest.classList.contains('pb-6')).toBe(true);
+    // Quem não entrou termina a página no rodapé: não sobra espaço embaixo dele.
+    expect(guest.classList.contains('pb-6')).toBe(false);
+    expect(reading.classList.contains('pb-6')).toBe(true);
   });
 });

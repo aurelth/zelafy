@@ -1,10 +1,12 @@
 import { IconName } from '../../shared/ui/icon/icon';
 
 /**
- * Os textos e os dados de exemplo da Home aprovada em 2026-12-14. Tudo aqui é provisório até existirem
- * serviços, profissionais e preços de verdade: os profissionais, as notas e os valores são FICTÍCIOS
- * e precisam ser trocados por dados reais ou por conteúdo sem números inventados antes de divulgar o
- * endereço (decisão do Aurel em 2026-12-15: a página não leva aviso de dados de exemplo).
+ * Os textos e os dados de exemplo da Home (desenho aprovado em 2026-12-14, com os ajustes aprovados em
+ * 2026-12-15). Os nomes, os preços e os prazos do "orçamento de exemplo" são FICTÍCIOS e aparecem como
+ * ilustração de como o pedido é respondido, nunca como profissionais que já estão na plataforma: por isso não
+ * há nota, número de serviços nem distância (decisão do Claude, aprovada pelo Aurel em 2026-12-15). Antes de
+ * divulgar o endereço, o cartão de exemplo do topo e a ilustração devem ser revistos (a página não leva aviso
+ * de dados de exemplo, decisão do Aurel em 2026-12-15).
  */
 export interface ServiceOption {
   readonly name: string;
@@ -67,7 +69,7 @@ export const EXAMPLE_REQUEST = {
   badge: 'Pagamento protegido',
   initials: 'RP',
   name: 'Rafael P.',
-  summary: '4,8 · 86 serviços · Documento verificado',
+  summary: 'Documento verificado',
   price: 'R$ 380',
   steps: [
     { text: 'Você paga pelo app', done: true },
@@ -111,53 +113,77 @@ export const TRUST: readonly { readonly title: string; readonly text: string }[]
   },
 ];
 
-/** A cor do avatar de cada profissional de exemplo (classes do Tailwind). */
+/** A cor do avatar de cada orçamento de exemplo (classes do Tailwind). */
 export const AVATAR_TONES = {
   soft: 'bg-surface-soft text-ink',
   accent: 'bg-accent-soft text-on-accent',
   verified: 'bg-verified text-on-verified',
 } as const;
 
-export interface ExampleProfessional {
+export interface ExampleQuote {
   readonly initials: string;
   readonly name: string;
-  readonly area: string;
-  readonly distance: string;
-  readonly rating: string;
-  readonly services: string;
-  readonly from: string;
+  readonly deadline: string;
+  readonly price: string;
   readonly tone: keyof typeof AVATAR_TONES;
 }
 
-export const PROFESSIONALS: readonly ExampleProfessional[] = [
+/**
+ * "Assim chega o seu orçamento": três respostas ao MESMO pedido, cada uma só com preço e prazo. É uma
+ * ilustração do produto, desenhada para NÃO parecer clicável (sem borda de cartão, seta nem hover, base
+ * esmaecida) e sem nota, número de serviços ou distância, que afirmariam fatos que ainda não existem.
+ */
+export const QUOTES = {
+  title: 'Assim chega o seu orçamento',
+  textWeb:
+    'Profissionais verificados respondem ao seu pedido com preço e prazo. Você compara e escolhe quem contratar.',
+  textMobile:
+    'Profissionais verificados respondem com preço e prazo. Você compara e escolhe quem contratar.',
+  points: [
+    'Preço e prazo antes de contratar',
+    'Você compara e escolhe',
+    'Pagamento protegido até você confirmar',
+  ] as readonly string[],
+  cta: 'Pedir meus orçamentos',
+  label:
+    'Exemplo de como os orçamentos chegam: três respostas ao mesmo pedido, cada uma com preço e prazo',
+  request: 'Troca de tomadas e luminárias',
+  items: [
+    { initials: 'RP', name: 'Rafael P.', deadline: 'amanhã', price: 'R$ 380', tone: 'soft' },
+    { initials: 'MS', name: 'Marcos S.', deadline: '2 dias', price: 'R$ 350', tone: 'accent' },
+    { initials: 'DL', name: 'Diego L.', deadline: 'sexta', price: 'R$ 420', tone: 'verified' },
+  ] as readonly ExampleQuote[],
+};
+
+/**
+ * As perguntas frequentes. Só repetem o que já foi aprovado (pagamento protegido, verificação, garantia e a
+ * cidade do piloto): falta, de propósito, "quanto custa pedir orçamentos?", porque a cobrança ainda não foi
+ * decidida (ver "Pendências" do CLAUDE.md).
+ */
+export const FAQ: readonly { readonly question: string; readonly answer: string }[] = [
   {
-    initials: 'RP',
-    name: 'Rafael P.',
-    area: 'Elétrica',
-    distance: '3,4 km',
-    rating: '4,8',
-    services: '86 serviços',
-    from: 'R$ 150',
-    tone: 'soft',
+    question: 'Como o meu pagamento fica protegido?',
+    answer:
+      'Você paga pelo app e o valor fica guardado. O profissional só recebe depois que você confirma o serviço.',
   },
   {
-    initials: 'TA',
-    name: 'Thiago A.',
-    area: 'Limpeza',
-    distance: '4,1 km',
-    rating: '4,9',
-    services: '142 serviços',
-    from: 'R$ 120',
-    tone: 'accent',
+    question: 'Como os profissionais são verificados?',
+    answer: 'A equipe confere os documentos de cada profissional antes de ele aparecer na busca.',
   },
   {
-    initials: 'LC',
-    name: 'Luciano C.',
-    area: 'Ar-condicionado',
-    distance: '5,0 km',
-    rating: '4,6',
-    services: '19 serviços',
-    from: 'R$ 380',
-    tone: 'verified',
+    question: 'E se o serviço tiver defeito?',
+    answer: 'Se houver defeito de execução, o profissional refaz sem custo. É a Garantia Zelafy.',
+  },
+  {
+    question: 'Em quais cidades o Zelafy funciona?',
+    answer: 'Estamos começando por Blumenau, em Santa Catarina.',
   },
 ];
+
+/** O bloco que chama quem presta o serviço. O cadastro de profissional ainda não existe: o botão leva a "Em breve". */
+export const FOR_PROFESSIONALS = {
+  eyebrow: 'Para profissionais',
+  title: 'Tem um ofício? Receba pedidos de clientes perto de você.',
+  text: 'Faça o cadastro, passe pela verificação da equipe e responda aos pedidos com o seu preço e o seu prazo.',
+  button: 'Quero atender pelo Zelafy',
+} as const;

@@ -50,7 +50,7 @@ describe('SiteHeader', () => {
     expect(element.querySelector('nav')?.getAttribute('aria-label')).toBe('Principal');
     expect(links(element, 'nav a')).toEqual([
       ['Como funciona', '/em-breve'],
-      ['Profissionais', '/#profissionais'],
+      ['Orçamentos', '/#orcamentos'],
       ['Garantia', '/#garantia'],
       ['Para profissionais', '/em-breve'],
     ]);
