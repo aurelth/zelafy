@@ -134,6 +134,11 @@ export const AuthStore = signalStore(
           });
         },
 
+        /** Guarda a pessoa como a API acabou de devolvê-la (o nome mudou, por exemplo). A sessão não muda. */
+        setUser(user: CurrentUser): void {
+          patchState(store, { user, profileComplete: user.profileComplete });
+        },
+
         /** Descobre de novo quem é a pessoa (o cadastro já estava concluído, por exemplo). */
         loadUser,
 

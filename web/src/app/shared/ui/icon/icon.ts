@@ -8,6 +8,8 @@ const CIRCLE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z';
 
 const ICONS = {
   'arrow-left': ['M15 5l-7 7 7 7'],
+  'chevron-left': ['M15 6l-6 6 6 6'],
+  pencil: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
   alert: [CIRCLE, 'M12 8v5', 'M12 16.5v.01'],
   'check-circle': [CIRCLE, 'M8.5 12.5l2.5 2.5 4.5-5'],
   check: ['M5.5 12.5l4.5 4.5 8.5-9.5'],

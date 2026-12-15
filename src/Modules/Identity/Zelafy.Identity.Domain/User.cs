@@ -65,8 +65,8 @@ public sealed class User
 
     /// <summary>
     /// Conclui o cadastro: guarda o nome, o papel com que a pessoa quer começar e o aceite dos termos (versão e
-    /// instante). Só vale uma vez: depois disso o cadastro está concluído, e mudar nome ou papéis é outra
-    /// funcionalidade.
+    /// instante). Só vale uma vez: depois disso o cadastro está concluído. Trocar o nome é <see cref="Rename"/>;
+    /// dar outro papel é outra funcionalidade.
     /// </summary>
     public Result CompleteProfile(PersonName name, UserRole startingRole, string termsVersion, DateTimeOffset now)
     {
@@ -87,6 +87,23 @@ public sealed class User
         _roles.Add(startingRole);
         TermsVersion = termsVersion;
         TermsAcceptedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Troca o nome de quem já concluiu o cadastro. Antes disso não há o que trocar: o nome nasce no cadastro, junto
+    /// do aceite dos termos, e é lá que ele deve ser dado.
+    /// </summary>
+    public Result Rename(PersonName name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        if (!IsProfileComplete)
+        {
+            return Result.Failure(IdentityErrors.ProfileIncomplete);
+        }
+
+        Name = name;
         return Result.Success();
     }
 }

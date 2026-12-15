@@ -112,9 +112,14 @@ internal sealed class LoginClient(HttpClient http)
     /// <summary>Conclui o cadastro de quem está logado: o corpo é o que o front-end mandaria.</summary>
     public Task<HttpResponseMessage> Profile(string? bearer, object? body) => Post("/api/auth/profile", body, bearer);
 
-    public async Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null)
+    /// <summary>Troca o nome de quem está logado: o corpo é o que o front-end mandaria.</summary>
+    public Task<HttpResponseMessage> UpdateProfile(string? bearer, object? body) => Send(HttpMethod.Patch, "/api/auth/me", body, bearer);
+
+    public Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null) => Send(HttpMethod.Post, path, body, bearer);
+
+    private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        using var request = new HttpRequestMessage(method, path);
         if (bearer is not null)
         {
             request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");

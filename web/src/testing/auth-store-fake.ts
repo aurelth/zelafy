@@ -11,11 +11,13 @@ export interface AuthStoreFake {
   readonly provider: Provider;
   readonly signOut: jest.Mock<() => Promise<void>>;
   readonly loadUser: jest.Mock<() => Promise<boolean>>;
+  readonly setUser: jest.Mock<(user: CurrentUser) => void>;
 }
 
 export function fakeAuthStore(status: AuthStatus, user: CurrentUser | null = null): AuthStoreFake {
   const signOut = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
   const loadUser = jest.fn<() => Promise<boolean>>().mockResolvedValue(true);
+  const setUser = jest.fn<(user: CurrentUser) => void>();
   return {
     provider: {
       provide: AuthStore,
@@ -25,10 +27,12 @@ export function fakeAuthStore(status: AuthStatus, user: CurrentUser | null = nul
         profileComplete: signal(user?.profileComplete ?? false),
         signOut,
         loadUser,
+        setUser,
       },
     },
     signOut,
     loadUser,
+    setUser,
   };
 }
 

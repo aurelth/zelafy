@@ -56,6 +56,17 @@ describe('AuthApi', () => {
     await expect(renewed).resolves.toMatchObject({ accessToken: 'novo' });
   });
 
+  it('changes the name with a PATCH on the person, and returns the person as the API shows them', async () => {
+    const changed = api.updateProfile({ name: 'Marina Lima' });
+
+    const request = http.expectOne('/api/auth/me');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ name: 'Marina Lima' });
+    request.flush({ id: 'u1', name: 'Marina Lima', roles: ['client'], profileComplete: true });
+
+    await expect(changed).resolves.toMatchObject({ id: 'u1', name: 'Marina Lima' });
+  });
+
   it('logs out with an empty request', async () => {
     const done = api.logout();
 

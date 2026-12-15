@@ -5,6 +5,7 @@ using Zelafy.Identity.Application.Features.CompleteProfile;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.UpdateProfile;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
 
 namespace Zelafy.UnitTests.Identity;
@@ -129,6 +130,30 @@ public class IdentityValidatorsTests
         failure.PropertyName.Should().Be("Role");
         failure.ErrorCode.Should().Be("identity.role.invalid");
         failure.ErrorMessage.Should().Be("Escolha como você quer começar.");
+    }
+
+    [Theory]
+    [InlineData("Maria Souza")]
+    [InlineData("José d'Ávila-Neto Jr.")]
+    [InlineData("  Ana   Clara ")]
+    public void UpdatingTheProfile_AcceptsAName(string name)
+    {
+        new UpdateProfileValidator().Validate(new UpdateProfileCommand(Guid.NewGuid(), name)).IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("A")]
+    [InlineData("Ana1")]
+    [InlineData("<b>")]
+    public void UpdatingTheProfile_RefusesAnInvalidNameWithTheSameCodeAsTheSignUp(string name)
+    {
+        var failure = Single(new UpdateProfileValidator().Validate(new UpdateProfileCommand(Guid.NewGuid(), name)));
+
+        failure.PropertyName.Should().Be("Name");
+        failure.ErrorCode.Should().Be("identity.name.invalid");
+        failure.ErrorMessage.Should().Be("Informe seu nome, com pelo menos 2 letras.");
     }
 
     [Fact]

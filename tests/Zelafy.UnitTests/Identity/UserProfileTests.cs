@@ -71,6 +71,62 @@ public class UserProfileTests
     }
 
     [Fact]
+    public void Renaming_ChangesOnlyTheName()
+    {
+        var user = NewUser();
+        user.CompleteProfile(Name("Maria Souza"), UserRole.Professional, "v1", Later);
+
+        var result = user.Rename(Name("Maria de Souza Lima"));
+
+        result.IsSuccess.Should().BeTrue();
+        user.Name!.Value.Should().Be("Maria de Souza Lima");
+        user.Roles.Should().Equal(UserRole.Professional);
+        user.TermsVersion.Should().Be("v1");
+        user.TermsAcceptedAt.Should().Be(Later);
+        user.LastLoginAt.Should().Be(Joined);
+        user.Phone.E164.Should().Be(IdentityWorld.PhoneE164);
+    }
+
+    [Fact]
+    public void Renaming_ToTheSameName_IsASuccessThatChangesNothing()
+    {
+        var user = NewUser();
+        user.CompleteProfile(Name("Maria Souza"), UserRole.Client, "v1", Later);
+
+        var result = user.Rename(Name("Maria Souza"));
+
+        result.IsSuccess.Should().BeTrue();
+        user.Name!.Value.Should().Be("Maria Souza");
+    }
+
+    [Fact]
+    public void Renaming_BeforeTheSignUpIsDone_IsAConflict_AndTheUserStaysWithoutName()
+    {
+        var user = NewUser();
+
+        var result = user.Rename(Name());
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(IdentityErrors.ProfileIncomplete);
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        user.Name.Should().BeNull();
+        user.IsProfileComplete.Should().BeFalse();
+        user.TermsVersion.Should().BeNull();
+    }
+
+    [Fact]
+    public void RenamingToANullName_IsAProgrammingError_AndKeepsTheName()
+    {
+        var user = NewUser();
+        user.CompleteProfile(Name("Maria Souza"), UserRole.Client, "v1", Later);
+
+        var act = () => user.Rename(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+        user.Name!.Value.Should().Be("Maria Souza");
+    }
+
+    [Fact]
     public void ANullName_IsAProgrammingError()
     {
         var act = () => NewUser().CompleteProfile(null!, UserRole.Client, "v1", Later);

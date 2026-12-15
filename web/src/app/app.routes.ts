@@ -27,6 +27,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
   },
   {
+    path: 'perfil/editar',
+    title: 'Editar perfil | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () =>
+      import('./features/profile/edit-profile-page').then((m) => m.EditProfilePage),
+  },
+  {
     path: 'em-breve',
     title: 'Em breve | Zelafy',
     loadComponent: () =>

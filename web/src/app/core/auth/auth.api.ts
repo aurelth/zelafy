@@ -5,6 +5,7 @@ import {
   CodeSent,
   CurrentUser,
   LoginResult,
+  ProfileChanges,
   ProfileCompleted,
   ProfileInput,
   RenewedToken,
@@ -38,5 +39,10 @@ export class AuthApi {
 
   completeProfile(input: ProfileInput): Promise<ProfileCompleted> {
     return firstValueFrom(this.http.post<ProfileCompleted>('/api/auth/profile', input));
+  }
+
+  /** Troca o nome de quem já concluiu o cadastro. A resposta é a pessoa como ela passa a ser vista. */
+  updateProfile(changes: ProfileChanges): Promise<CurrentUser> {
+    return firstValueFrom(this.http.patch<CurrentUser>('/api/auth/me', changes));
   }
 }

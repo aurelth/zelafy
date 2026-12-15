@@ -3,9 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.UpdateProfile;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
 using Zelafy.SharedKernel.Cqrs;
 
@@ -217,6 +219,8 @@ public class IdentityOptionsTests
             typeof(ICommandHandler<LogoutCommand>),
             typeof(ICommandHandler<CompleteProfileCommand, CompletedProfile>),
             typeof(FluentValidation.IValidator<CompleteProfileCommand>),
+            typeof(ICommandHandler<UpdateProfileCommand, CurrentUser>),
+            typeof(FluentValidation.IValidator<UpdateProfileCommand>),
             typeof(FluentValidation.IValidator<RequestLoginCodeCommand>),
             typeof(FluentValidation.IValidator<VerifyLoginCodeCommand>),
             typeof(FluentValidation.IValidator<RefreshSessionCommand>),
