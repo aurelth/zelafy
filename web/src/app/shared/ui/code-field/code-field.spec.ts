@@ -91,37 +91,44 @@ describe('CodeField', () => {
     expect(host.done).toEqual(['482719']);
   });
 
-  it('highlights the next box and shows the caret while focused', async () => {
+  it('shows the caret in the next box while focused', async () => {
     const { fixture, input, type, boxes } = await render();
     await type('48');
 
     input.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
 
-    const active = boxes().findIndex((box) => box.classList.contains('active'));
-    expect(active).toBe(2);
-    expect(boxes()[2].querySelector('.caret')).not.toBeNull();
-    expect(boxes()[1].querySelector('.caret')).toBeNull();
+    const withCaret = boxes().flatMap((box, index) => (box.querySelector('.caret') ? [index] : []));
+    expect(withCaret).toEqual([2]);
   });
 
-  it('shows no highlighted box without focus', async () => {
+  it('shows no caret without focus', async () => {
     const { boxes } = await render();
 
-    expect(boxes().some((box) => box.classList.contains('active'))).toBe(false);
+    expect(boxes().some((box) => box.querySelector('.caret'))).toBe(false);
   });
 
-  it('keeps the last box highlighted, without the caret, when all six digits are in', async () => {
+  it('shows no caret when all six digits are in', async () => {
     const { fixture, input, type, boxes } = await render();
     await type('482719');
 
     input.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
 
-    expect(boxes()[5].classList).toContain('active');
-    expect(boxes()[5].querySelector('.caret')).toBeNull();
+    expect(boxes().some((box) => box.querySelector('.caret'))).toBe(false);
   });
 
-  it('marks every box as wrong and no box as active in the error state', async () => {
+  it('never gives the box of the turn a highlight class (no blue border on focus)', async () => {
+    const { fixture, input, type, boxes } = await render();
+    await type('48');
+
+    input.dispatchEvent(new Event('focus'));
+    await fixture.whenStable();
+
+    expect(boxes().every((box) => box.className === 'box')).toBe(true);
+  });
+
+  it('marks every box as wrong and shows no caret in the error state', async () => {
     const { fixture, host, input, type, boxes } = await render();
     await type('482719');
     host.status.set('error');
@@ -129,7 +136,7 @@ describe('CodeField', () => {
     await fixture.whenStable();
 
     expect(boxes().every((box) => box.classList.contains('error'))).toBe(true);
-    expect(boxes().some((box) => box.classList.contains('active'))).toBe(false);
+    expect(boxes().some((box) => box.querySelector('.caret'))).toBe(false);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe('problem');
   });

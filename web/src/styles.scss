@@ -35,6 +35,14 @@
     outline-offset: 2px;
   }
 
+  // Campo de digitar não ganha anel azul ao receber o foco (pedido do Aurel, 85ª mensagem): o cursor
+  // piscando já mostra onde a pessoa está. O contorno fica transparente, e não "none", porque no modo
+  // de alto contraste do Windows um contorno transparente volta a aparecer.
+  input:not([type='checkbox'], [type='radio']):focus-visible,
+  textarea:focus-visible {
+    outline-color: transparent;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

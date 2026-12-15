@@ -109,16 +109,15 @@ describe('TextField', () => {
     );
   });
 
-  it('shows the focus border while the input has focus', async () => {
+  it('leaves the box as it is while the input has focus (no blue border)', async () => {
     const { fixture, root, input } = await render();
     const box = root.querySelector('.box')!;
+    const before = box.className;
 
     input.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
-    expect(box.classList).toContain('focus');
 
-    input.dispatchEvent(new Event('blur'));
-    await fixture.whenStable();
+    expect(box.className).toBe(before);
     expect(box.classList).not.toContain('focus');
   });
 

@@ -1,12 +1,12 @@
 import { jest } from '@jest/globals';
-import { Component } from '@angular/core';
+import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { USER } from '../../../testing/auth-fakes';
 import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { installMatchMedia } from '../../../testing/match-media';
 import { AuthStatus } from '../../core/auth/auth.store';
-import { EXAMPLE_NOTICE } from '../../shared/ui/site-footer/site-footer';
+import { SEARCH_FROM } from '../../shared/ui/select/select';
 import { HomePage } from './home-page';
 import { PROFESSIONALS, SERVICES } from './home-content';
 
@@ -52,16 +52,51 @@ describe('HomePage', () => {
       expect(textOf(page)).toContain(
         'Encontre profissionais verificados, pague com proteção e conte com a garantia do serviço.',
       );
-      expect(page.querySelector('label[for="home-servico"]')?.textContent).toBe('Serviço');
+      const trigger = page.querySelector('zf-select .trigger')!;
+      expect(page.querySelector('zf-select label')?.textContent).toBe('Serviço');
+      expect(page.querySelector('zf-select label')?.getAttribute('for')).toBe(trigger.id);
+      expect(textOf(trigger)).toBe('Escolha o serviço');
       expect(page.querySelector('label[for="home-cep"]')?.textContent).toBe('CEP');
       expect(page.querySelector('#home-cep')?.getAttribute('placeholder')).toBe('89010-000');
     });
 
-    it('lists the six services to choose from, the first option being the hint', async () => {
-      const options = [...web(await render('anonymous')).querySelectorAll('#home-servico option')];
+    it('lists the six services to choose from, each with its icon and a line of support', async () => {
+      const page = web(await render('anonymous'));
 
-      expect(options.map(textOf)).toEqual(['Escolha o serviço', ...SERVICES.map((s) => s.name)]);
-      expect(options[0].hasAttribute('disabled')).toBe(true);
+      page.querySelector<HTMLButtonElement>('zf-select .trigger')!.click();
+      await TestBed.inject(ApplicationRef).whenStable();
+      const rows = [...page.querySelectorAll('zf-select [role="option"]')];
+      const part = (row: Element, selector: string): string => textOf(row.querySelector(selector)!);
+
+      expect(rows.map((row) => part(row, '.option-name'))).toEqual(SERVICES.map((s) => s.name));
+      expect(rows.map((row) => part(row, '.option-hint'))).toEqual(
+        SERVICES.map((s) => s.pickerHint),
+      );
+      expect(rows.every((row) => row.querySelector('.tile zf-icon') !== null)).toBe(true);
+    });
+
+    it('has the search in the list, because there are more than five services', async () => {
+      const page = web(await render('anonymous'));
+
+      page.querySelector<HTMLButtonElement>('zf-select .trigger')!.click();
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      const search = page.querySelector<HTMLInputElement>('zf-select .search-input')!;
+      expect(search.getAttribute('aria-label')).toBe('Buscar serviço');
+      expect(SERVICES.length).toBeGreaterThan(SEARCH_FROM);
+    });
+
+    it('shows the service chosen in the list in the field, and keeps it out of the request', async () => {
+      const page = await render('anonymous');
+      const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+      web(page).querySelector<HTMLButtonElement>('zf-select .trigger')!.click();
+      await TestBed.inject(ApplicationRef).whenStable();
+      web(page).querySelectorAll<HTMLButtonElement>('zf-select [role="option"]')[5].click();
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      expect(textOf(web(page).querySelector('zf-select .trigger')!)).toBe('Pintura');
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it('sends the request form to "Em breve" without keeping what was typed', async () => {
@@ -239,10 +274,11 @@ describe('HomePage', () => {
     });
   });
 
-  it('tells in the footer that the names, prices and ratings are examples', async () => {
-    expect(textOf((await render('anonymous')).querySelector('zf-site-footer')!)).toContain(
-      EXAMPLE_NOTICE,
-    );
+  it('does not tell anywhere that the names, prices and ratings are examples: it is a page that persuades', async () => {
+    const page = await render('anonymous');
+
+    expect(textOf(page.querySelector('zf-site-footer')!)).toBe('zelafy');
+    expect(textOf(page)).not.toMatch(/fictíci|dados de exemplo/i);
   });
 
   it('keeps room under the content for the tab bar, only for someone who signed in', async () => {

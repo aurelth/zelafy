@@ -29,7 +29,6 @@ export type CodeFieldStatus = 'idle' | 'error' | 'expired';
       @for (box of boxes(); track box.index) {
         <div
           class="box"
-          [class.active]="box.active"
           [class.error]="status() === 'error'"
           [class.expired]="status() === 'expired'"
         >
@@ -74,14 +73,14 @@ export class CodeField {
 
   protected readonly boxes = computed(() => {
     const digits = this.value().split('');
-    // A caixa da vez só aparece destacada com o campo em foco e sem erro nem expiração.
-    const active =
+    // O cursor só aparece na caixa da vez, com o campo em foco e sem erro nem expiração. A caixa não
+    // ganha borda azul: o cursor piscando basta para mostrar onde o próximo dígito entra.
+    const next =
       this.focused() && this.status() === 'idle' ? Math.min(digits.length, CODE_LENGTH - 1) : -1;
     return Array.from({ length: CODE_LENGTH }, (_, index) => ({
       index,
       digit: digits[index] ?? '',
-      active: index === active,
-      caret: index === active && index >= digits.length,
+      caret: index === next && index >= digits.length,
     }));
   });
 

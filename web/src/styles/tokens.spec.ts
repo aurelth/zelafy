@@ -46,6 +46,14 @@ const prototypeLight: Tokens = {
   'disabled-bg': '#dce3f7',
   'panel-raised': '#151c5f',
   'on-link': '#ffffff',
+  // A lista suspensa aprovada em 2026-12-15 (canvas "Web · Lista do Serviço").
+  placeholder: '#5f6588',
+  'option-hover': '#f1f4ff',
+  'option-selected': '#ecf1ff',
+  'option-selected-text': '#2b2e9e',
+  'option-selected-hint': '#565b7e',
+  'option-tile': '#ecf1ff',
+  'option-tile-selected': '#ffffff',
 };
 
 const prototypeDark: Tokens = {
@@ -68,6 +76,13 @@ const prototypeDark: Tokens = {
   'disabled-bg': '#1e2772',
   'panel-raised': '#151c5f',
   'on-link': '#0c1343',
+  placeholder: '#a2aadb',
+  'option-hover': '#252e80',
+  'option-selected': '#303b9a',
+  'option-selected-text': '#e4e7ff',
+  'option-selected-hint': '#c9d2f5',
+  'option-tile': '#2a3270',
+  'option-tile-selected': '#151c5f',
 };
 
 describe('design tokens', () => {
@@ -115,6 +130,15 @@ describe('design tokens', () => {
       ['field-border', 'surface', 3],
       ['text-muted', 'disabled-bg', 4.5],
       ['on-link', 'link', 4.5],
+      // A lista suspensa: o texto de cada linha sobre o seu fundo, e o ícone e o visto (3:1, não é texto).
+      ['placeholder', 'surface', 4.5],
+      ['text', 'option-hover', 7],
+      ['text-muted', 'option-hover', 4.5],
+      ['option-selected-text', 'option-selected', 7],
+      ['option-selected-hint', 'option-selected', 4.5],
+      ['link', 'option-selected', 3],
+      ['link', 'option-tile', 3],
+      ['link', 'option-tile-selected', 3],
     ])('%s on %s is at least %f:1', (foreground, background, minimum) => {
       expect(ratio(foreground, background)).toBeGreaterThanOrEqual(minimum);
     });

@@ -35,6 +35,17 @@
 
   --zf-disabled-bg: #dce3f7; // botão principal desabilitado (login aprovado em 2026-12-12)
   --zf-panel-raised: #151c5f; // quadrado do ícone sobre o painel marinho, igual nos dois temas
+
+  // Lista suspensa (aprovada em 2026-12-15): linhas, quadrado do ícone e texto do campo vazio.
+  --zf-placeholder: #5f6588; // "Escolha o serviço" no campo ainda sem escolha
+  --zf-option-hover: #f1f4ff;
+  --zf-option-selected: #ecf1ff;
+  --zf-option-selected-text: #2b2e9e;
+  --zf-option-selected-hint: #565b7e;
+  --zf-option-tile: #ecf1ff;
+  --zf-option-tile-selected: #ffffff;
+  --zf-focus-ring: rgba(56, 58, 254, 0.16); // o anel de 4 a 5 px em volta de um campo com foco
+  --zf-popup-shadow: 0 12px 32px rgba(12, 19, 67, 0.14); // a sombra da lista suspensa
 }
 
 :root[data-theme='dark'] {
@@ -62,4 +73,14 @@
   --zf-error: #ffb4ab;
 
   --zf-disabled-bg: #1e2772;
+
+  --zf-placeholder: #a2aadb;
+  --zf-option-hover: #252e80;
+  --zf-option-selected: #303b9a;
+  --zf-option-selected-text: #e4e7ff;
+  --zf-option-selected-hint: #c9d2f5;
+  --zf-option-tile: #2a3270;
+  --zf-option-tile-selected: #151c5f;
+  --zf-focus-ring: rgba(158, 164, 255, 0.24);
+  --zf-popup-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }

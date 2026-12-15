@@ -5,15 +5,15 @@ import {
   afterNextRender,
   input,
   model,
-  signal,
   viewChild,
 } from '@angular/core';
 
 let nextId = 0;
 
 /**
- * Campo de texto do protótipo: rótulo em cima, caixa de 56 px, borda de 1,5 px (2 px no foco e no erro) e,
- * se quiser, um prefixo fixo (o "+55" do celular). Quem usa pode passar um `formatter` (a máscara).
+ * Campo de texto do protótipo: rótulo em cima, caixa de 56 px, borda de 1,5 px (2 px no erro; no foco a
+ * borda não muda, só o cursor aparece) e, se quiser, um prefixo fixo (o "+55" do celular). Quem usa
+ * pode passar um `formatter` (a máscara).
  */
 @Component({
   selector: 'zf-text-field',
@@ -21,7 +21,7 @@ let nextId = 0;
   styleUrl: './text-field.scss',
   template: `
     <label class="label" [for]="id">{{ label() }}</label>
-    <div class="box" [class.focus]="focused()" [class.invalid]="invalid()">
+    <div class="box" [class.invalid]="invalid()">
       @if (prefix(); as fixed) {
         <span class="prefix">{{ fixed }}</span>
       }
@@ -39,8 +39,6 @@ let nextId = 0;
         [attr.aria-describedby]="describedBy()"
         [value]="value()"
         (input)="onInput()"
-        (focus)="focused.set(true)"
-        (blur)="focused.set(false)"
       />
     </div>
   `,
@@ -63,8 +61,6 @@ export class TextField {
   /** A máscara: recebe o que a pessoa digitou e devolve o que fica no campo. */
   readonly formatter = input<(value: string) => string>((value) => value);
   readonly autofocus = input(false);
-
-  protected readonly focused = signal(false);
 
   constructor() {
     afterNextRender(() => {

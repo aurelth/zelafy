@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { Select, SelectOption } from '../../shared/ui/select/select';
 import {
   AVATAR_TONES,
   EXAMPLE_REQUEST,
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'zf-home-web',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon, RouterLink, Select],
   host: { class: 'hidden md:block' },
   template: `
     <section class="bg-surface-soft">
@@ -35,18 +36,15 @@ import {
             class="border-line bg-surface flex flex-wrap items-end gap-3 rounded-[18px] border p-3.5"
             (submit)="comingSoon($event)"
           >
-            <div class="flex flex-[1_1_200px] flex-col gap-1.5">
-              <label for="home-servico" class="text-ink-muted text-xs font-bold">Serviço</label>
-              <select
-                id="home-servico"
-                class="border-line bg-surface text-ink h-[52px] rounded-xl border px-3 text-[15px]"
-              >
-                <option value="" selected disabled>Escolha o serviço</option>
-                @for (service of services; track service.name) {
-                  <option>{{ service.name }}</option>
-                }
-              </select>
-            </div>
+            <zf-select
+              class="flex-[1_1_200px]"
+              label="Serviço"
+              placeholder="Escolha o serviço"
+              searchLabel="Buscar serviço"
+              emptyText="Nenhum serviço encontrado."
+              [options]="serviceOptions"
+              [(value)]="chosenService"
+            />
             <div class="flex flex-[1_1_140px] flex-col gap-1.5">
               <label for="home-cep" class="text-ink-muted text-xs font-bold">CEP</label>
               <input
@@ -210,6 +208,14 @@ export class HomeWeb {
   private readonly router = inject(Router);
 
   protected readonly services = SERVICES;
+  protected readonly serviceOptions: readonly SelectOption[] = SERVICES.map((service) => ({
+    value: service.name,
+    label: service.name,
+    hint: service.pickerHint,
+    icon: service.icon,
+  }));
+  /** O serviço escolhido no topo; o pedido ainda não existe, então ele não sai da tela. */
+  protected readonly chosenService = signal<string | null>(null);
   protected readonly example = EXAMPLE_REQUEST;
   protected readonly steps = HOW_IT_WORKS;
   protected readonly trust = TRUST;

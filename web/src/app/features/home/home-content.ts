@@ -3,11 +3,14 @@ import { IconName } from '../../shared/ui/icon/icon';
 /**
  * Os textos e os dados de exemplo da Home aprovada em 2026-12-14. Tudo aqui é provisório até existirem
  * serviços, profissionais e preços de verdade: os profissionais, as notas e os valores são FICTÍCIOS
- * (o rodapé da web avisa) e precisam sair ou ser trocados antes do Production.
+ * e precisam ser trocados por dados reais ou por conteúdo sem números inventados antes de divulgar o
+ * endereço (decisão do Aurel em 2026-12-15: a página não leva aviso de dados de exemplo).
  */
 export interface ServiceOption {
   readonly name: string;
   readonly description: string;
+  /** A linha de apoio curta da lista suspensa do topo (a `description` é a do cartão, mais longa). */
+  readonly pickerHint: string;
   readonly hint: string;
   readonly icon: IconName;
 }
@@ -15,18 +18,21 @@ export interface ServiceOption {
 export const SERVICES: readonly ServiceOption[] = [
   {
     name: 'Ar-condicionado',
+    pickerHint: 'Instalação, limpeza e manutenção',
     description: 'Instalação, limpeza e manutenção do aparelho, com o orçamento combinado antes.',
     hint: 'Orçamentos em minutos',
     icon: 'air-conditioner',
   },
   {
     name: 'Reparos gerais',
+    pickerHint: 'Montagem e pequenos reparos',
     description: 'Montagem de móveis, prateleiras, suportes de TV e pequenos reparos pela casa.',
     hint: 'Preço tabelado ou proposta',
     icon: 'toolbox',
   },
   {
     name: 'Limpeza',
+    pickerHint: 'Residencial, pós-obra e estofados',
     description:
       'Limpeza residencial, pós-obra e de estofados, com o que está incluso combinado antes.',
     hint: 'Preço tabelado ou proposta',
@@ -34,18 +40,21 @@ export const SERVICES: readonly ServiceOption[] = [
   },
   {
     name: 'Elétrica',
+    pickerHint: 'Tomadas, chuveiros e quadro de energia',
     description: 'Tomadas, chuveiros, luminárias e quadro de energia, com segurança.',
     hint: 'Visita com orçamento',
     icon: 'bolt',
   },
   {
     name: 'Hidráulica',
+    pickerHint: 'Vazamentos, torneiras e desentupimentos',
     description: 'Vazamentos, torneiras, registros e desentupimentos, com encanador verificado.',
     hint: 'Orçamentos em minutos',
     icon: 'faucet',
   },
   {
     name: 'Pintura',
+    pickerHint: 'Paredes, tetos e portas',
     description: 'Paredes, tetos e portas, com preparo e acabamento combinados no orçamento.',
     hint: 'Preço tabelado ou proposta',
     icon: 'paint-roller',
