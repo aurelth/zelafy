@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Router, Routes, UrlTree, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ApiMock, createApiMock, deferred, USER } from '../../../testing/auth-fakes';
 import { AuthApi } from './auth.api';
-import { guestOnly, homeAccess, signupOnly } from './auth.guards';
+import { guestOnly, homeAccess, memberOnly, signupOnly } from './auth.guards';
 import { SESSION_HINT_KEY } from './auth.store';
 
 @Component({ template: 'página' })
@@ -14,6 +14,7 @@ const routes: Routes = [
   { path: '', canActivate: [homeAccess], component: Page },
   { path: 'entrar', canActivate: [guestOnly], component: Page },
   { path: 'cadastro', canActivate: [signupOnly], component: Page },
+  { path: 'perfil', canActivate: [memberOnly], component: Page },
 ];
 
 type Who = 'anonymous' | 'complete' | 'incomplete';
@@ -74,6 +75,36 @@ describe('route guards', () => {
 
     it('sends someone who still has to complete the profile to the signup page', async () => {
       await expect(open('incomplete', '/')).resolves.toBe('/cadastro');
+    });
+  });
+
+  describe('the pages of members (memberOnly)', () => {
+    /** O que a guarda decide sozinha, sem a segunda guarda da rota para onde ela manda. */
+    const decide = async (who: Who): Promise<string> => {
+      await open(who, '/entrar');
+      const state = TestBed.inject(Router).routerState.snapshot;
+      const result = await TestBed.runInInjectionContext(() => memberOnly(state.root, state));
+      return result === true ? 'open' : TestBed.inject(Router).serializeUrl(result as UrlTree);
+    };
+
+    it('decides by itself: the sign-in page, the signup page, or open', async () => {
+      await expect(decide('anonymous')).resolves.toBe('/entrar');
+      TestBed.resetTestingModule();
+      await expect(decide('incomplete')).resolves.toBe('/cadastro');
+      TestBed.resetTestingModule();
+      await expect(decide('complete')).resolves.toBe('open');
+    });
+
+    it('sends someone who has not signed in to the sign-in page', async () => {
+      await expect(open('anonymous', '/perfil')).resolves.toBe('/entrar');
+    });
+
+    it('sends someone who still has to complete the profile to the signup page', async () => {
+      await expect(open('incomplete', '/perfil')).resolves.toBe('/cadastro');
+    });
+
+    it('is open to someone who signed in and has a complete profile', async () => {
+      await expect(open('complete', '/perfil')).resolves.toBe('/perfil');
     });
   });
 

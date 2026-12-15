@@ -5,10 +5,8 @@ import { StepHeading } from '../../shared/ui/auth-shell/step-heading';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { formatClock } from '../../shared/util/countdown';
+import { SUPPORT_MAILTO } from '../../shared/util/support';
 import { LoginStore } from './login.store';
-
-/** O canal de suporte decidido pelo Aurel em 2026-12-13: por e-mail. */
-export const SUPPORT_MAILTO = 'mailto:suporte@zelafy.com';
 
 @Component({
   selector: 'zf-blocked-step',

@@ -25,17 +25,19 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('shows the placeholder page at the root', async () => {
+  it('shows the home page at the root', async () => {
     const harness = await RouterTestingHarness.create('/');
 
-    expect(harness.routeNativeElement!.textContent).toContain('Em construção');
+    expect(harness.routeNativeElement!.querySelector('zf-home-web h1')?.textContent).toContain(
+      'O serviço que você precisa',
+    );
   });
 
   it('sends unknown addresses back to the root', async () => {
     const harness = await RouterTestingHarness.create('/nao-existe');
 
     expect(TestBed.inject(Router).url).toBe('/');
-    expect(harness.routeNativeElement!.textContent).toContain('Em construção');
+    expect(harness.routeNativeElement!.querySelector('zf-home-web')).not.toBeNull();
   });
 
   it('applies the theme as soon as the app starts', async () => {

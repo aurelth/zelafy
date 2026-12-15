@@ -35,6 +35,12 @@ describe('Button', () => {
     expect(element.querySelector('#anchor')?.getAttribute('data-variant')).toBe('link');
   });
 
+  it('has the compact variant: the filled button of the header and of the home', async () => {
+    const element = await render('compact');
+
+    expect(element.querySelector('#chosen')?.getAttribute('data-variant')).toBe('compact');
+  });
+
   it('stays the native element: a button is a button and a link is a link', async () => {
     const element = await render();
 

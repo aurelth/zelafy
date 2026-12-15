@@ -1,13 +1,12 @@
 import { Routes } from '@angular/router';
-import { guestOnly, homeAccess, signupOnly } from './core/auth/auth.guards';
+import { guestOnly, homeAccess, memberOnly, signupOnly } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
     canActivate: [homeAccess],
-    loadComponent: () =>
-      import('./features/placeholder/placeholder-page').then((m) => m.PlaceholderPage),
+    loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
   },
   {
     path: 'entrar',
@@ -20,6 +19,18 @@ export const routes: Routes = [
     title: 'Complete seu cadastro | Zelafy',
     canActivate: [signupOnly],
     loadComponent: () => import('./features/signup/signup-page').then((m) => m.SignupPage),
+  },
+  {
+    path: 'perfil',
+    title: 'Perfil | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+  },
+  {
+    path: 'em-breve',
+    title: 'Em breve | Zelafy',
+    loadComponent: () =>
+      import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
   },
   {
     path: 'termos-de-uso',

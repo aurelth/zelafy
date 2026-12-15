@@ -62,6 +62,21 @@ describe('Icon', () => {
     ]);
   });
 
+  it('draws the approved chevrons: down to open, up to close, right to go', async () => {
+    const draw = async (name: IconName): Promise<(string | null)[]> =>
+      [
+        ...(
+          await render((host) => {
+            host.name = name;
+          })
+        ).querySelectorAll('path'),
+      ].map((path) => path.getAttribute('d'));
+
+    expect(await draw('chevron-down')).toEqual(['M6 9l6 6 6-6']);
+    expect(await draw('chevron-up')).toEqual(['M6 15l6-6 6 6']);
+    expect(await draw('chevron-right')).toEqual(['M9 6l6 6-6 6']);
+  });
+
   it('uses the prototype stroke: round ends, current color, 24 viewBox', async () => {
     const svg = (await render()).querySelector('svg')!;
 
@@ -99,6 +114,22 @@ describe('Icon', () => {
     ['document', 4],
     ['moon', 1],
     ['sun', 9],
+    ['chevron-down', 1],
+    ['chevron-up', 1],
+    ['chevron-right', 1],
+    ['user', 2],
+    ['logout', 3],
+    ['bell', 2],
+    ['search', 2],
+    ['home', 2],
+    ['orders', 4],
+    ['messages', 1],
+    ['air-conditioner', 5],
+    ['toolbox', 4],
+    ['cleaning', 3],
+    ['bolt', 1],
+    ['faucet', 5],
+    ['paint-roller', 3],
   ])('draws %s with %i path(s)', async (name, count) => {
     const element = await render((host) => {
       host.name = name;

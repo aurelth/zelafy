@@ -69,11 +69,53 @@ describe('routes', () => {
     expect((await open('/entrar', 'incomplete')).url).toBe('/cadastro');
   });
 
-  it('shows the home page to someone who signed in, with the greeting', async () => {
+  it('shows the home page to someone who has not signed in, with "Entrar" and "Criar conta"', async () => {
+    const { url, page } = await open('/');
+
+    expect(url).toBe('/');
+    expect(page.querySelector('zf-home-web h1')?.textContent).toContain(
+      'O serviço que você precisa',
+    );
+    expect(page.querySelector('zf-site-header a[zfButton="compact"]')?.textContent).toBe(
+      'Criar conta',
+    );
+    expect(page.querySelector('zf-tab-bar')).toBeNull();
+  });
+
+  it('shows the home page to someone who signed in, with the account menu and the tab bar', async () => {
     const { url, page } = await open('/', 'complete');
 
     expect(url).toBe('/');
-    expect(page.textContent).toContain('Olá, Marina');
+    expect(page.querySelector('zf-site-header zf-user-menu')?.textContent).toContain('Marina');
+    expect(page.querySelector('zf-tab-bar')).not.toBeNull();
+  });
+
+  it('opens the profile of someone who signed in, with its own title', async () => {
+    const { url, page, title } = await open('/perfil', 'complete');
+
+    expect(url).toBe('/perfil');
+    expect(page.querySelector('h1')?.textContent).toBe('Perfil');
+    expect(page.textContent).toContain('Marina Souza');
+    expect(title).toBe('Perfil | Zelafy');
+  });
+
+  it('sends someone who has not signed in from the profile to the sign-in page', async () => {
+    const { url, page } = await open('/perfil');
+
+    expect(url).toBe('/entrar');
+    expect(page.querySelector('h1')?.textContent).toBe('Entre ou crie sua conta');
+  });
+
+  it('sends someone with an incomplete profile from the profile to the signup page', async () => {
+    expect((await open('/perfil', 'incomplete')).url).toBe('/cadastro');
+  });
+
+  it('opens "Em breve" for anyone, with its own title', async () => {
+    const { url, page, title } = await open('/em-breve');
+
+    expect(url).toBe('/em-breve');
+    expect(page.querySelector('h1')?.textContent).toContain('Estamos preparando esta parte');
+    expect(title).toBe('Em breve | Zelafy');
   });
 
   it.each([
@@ -91,6 +133,8 @@ describe('routes', () => {
     const { url, page } = await open('/nao-existe');
 
     expect(url).toBe('/');
-    expect(page.textContent).toContain('Em construção');
+    expect(page.querySelector('zf-home-web h1')?.textContent).toContain(
+      'O serviço que você precisa',
+    );
   });
 });
