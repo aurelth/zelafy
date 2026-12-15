@@ -176,7 +176,8 @@ export const FAQ: readonly { readonly question: string; readonly answer: string 
   },
   {
     question: 'Em quais cidades o Zelafy funciona?',
-    answer: 'Estamos começando por Blumenau, em Santa Catarina.',
+    answer:
+      'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
   },
 ];
 
