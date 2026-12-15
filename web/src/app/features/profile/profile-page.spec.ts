@@ -20,11 +20,78 @@ describe('ProfilePage', () => {
 
   const card = (page: HTMLElement): HTMLElement => page.querySelector('section')!;
 
-  it('has the title "Perfil" and nothing to edit', async () => {
+  it('has the title "Perfil" and no field to fill in (editing has its own page)', async () => {
     const page = await render();
 
     expect(textOf(page.querySelector('h1')!)).toBe('Perfil');
     expect(page.querySelector('input, textarea, select')).toBeNull();
+  });
+
+  describe('"Editar perfil"', () => {
+    const links = (page: HTMLElement): HTMLAnchorElement[] =>
+      [...page.querySelectorAll<HTMLAnchorElement>('main a')].filter(
+        (a) => textOf(a) === 'Editar perfil',
+      );
+
+    it('is a link to the edit page, once inside the card for the web and once below it for the phone', async () => {
+      const page = await render();
+      const [onWeb, onPhone] = links(page);
+
+      expect(links(page)).toHaveLength(2);
+      expect(onWeb.getAttribute('href')).toBe('/perfil/editar');
+      expect(onPhone.getAttribute('href')).toBe('/perfil/editar');
+      expect(card(page).contains(onWeb)).toBe(true);
+      expect(card(page).contains(onPhone)).toBe(false);
+      expect(onWeb.parentElement!.className).toContain('hidden md:block');
+      expect(onPhone.parentElement!.className).toContain('md:hidden');
+      expect(onWeb.querySelector('zf-icon')).not.toBeNull();
+    });
+
+    it('is not offered when the user did not come: there is nothing to edit yet', async () => {
+      expect(links(await render(null))).toHaveLength(0);
+    });
+  });
+
+  describe('"Quer atender pelo Zelafy?"', () => {
+    const offer = (page: HTMLElement): Element | null =>
+      page.querySelector('section[aria-labelledby="offer-title"]');
+
+    it('invites a client, with the approved text and a link that goes to "Em breve" for now', async () => {
+      const section = offer(await render())!;
+
+      expect(textOf(section.querySelector('h2')!)).toBe('Quer atender pelo Zelafy?');
+      expect(textOf(section)).toContain(
+        'Receba pedidos de clientes perto de você. Você continua podendo pedir serviços com a mesma conta.',
+      );
+      const action = section.querySelector('a')!;
+      expect(textOf(action)).toBe('Quero atender');
+      expect(action.getAttribute('href')).toBe('/em-breve');
+      expect(section.querySelector('zf-icon')).not.toBeNull();
+    });
+
+    it.each<[CurrentUser['roles']]>([[['professional']], [['client', 'professional']]])(
+      'is not shown to someone who already attends (roles %j)',
+      async (roles) => {
+        expect(offer(await render({ ...USER, roles }))).toBeNull();
+      },
+    );
+
+    it('is not shown when the user did not come', async () => {
+      expect(offer(await render(null))).toBeNull();
+    });
+
+    it('comes after the card with the person and before the legal links', async () => {
+      const page = await render();
+      const order = [
+        ...page.querySelectorAll(
+          'section[aria-label="Seus dados"], section[aria-labelledby="offer-title"], nav[aria-label="Informações"]',
+        ),
+      ].map(
+        (element) => element.getAttribute('aria-label') ?? element.getAttribute('aria-labelledby'),
+      );
+
+      expect(order).toEqual(['Seus dados', 'offer-title', 'Informações']);
+    });
   });
 
   it('shows who signed in: initials, name, masked phone and the role', async () => {

@@ -2,9 +2,11 @@ using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Abstractions;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.UpdateProfile;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
 using Zelafy.Identity.Domain;
 using Zelafy.SharedKernel.Results;
@@ -254,6 +256,11 @@ internal sealed class IdentityWorld
 
     public async Task<Result<CompletedProfile>> CompleteProfile(Guid userId, string name = "Maria Souza", string role = "client")
         => await ProfileHandler().Handle(new CompleteProfileCommand(userId, name, role), default);
+
+    public UpdateProfileHandler RenameHandler() => new(Users);
+
+    public async Task<Result<CurrentUser>> Rename(Guid userId, string name)
+        => await RenameHandler().Handle(new UpdateProfileCommand(userId, name), default);
 
     public async Task<LoginCodeRequest> RequestCode(string phone = Phone)
         => (await RequestHandler().Handle(new RequestLoginCodeCommand(phone), default)).Value;

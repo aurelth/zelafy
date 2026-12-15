@@ -110,6 +110,22 @@ describe('routes', () => {
     expect((await open('/perfil', 'incomplete')).url).toBe('/cadastro');
   });
 
+  it('opens the edit page of someone who signed in, with its own title', async () => {
+    const { url, page, title } = await open('/perfil/editar', 'complete');
+
+    expect(url).toBe('/perfil/editar');
+    expect(page.querySelector('h1')?.textContent).toBe('Editar perfil');
+    expect(title).toBe('Editar perfil | Zelafy');
+  });
+
+  it('sends someone who has not signed in from the edit page to the sign-in page', async () => {
+    expect((await open('/perfil/editar')).url).toBe('/entrar');
+  });
+
+  it('sends someone with an incomplete profile from the edit page to the signup page', async () => {
+    expect((await open('/perfil/editar', 'incomplete')).url).toBe('/cadastro');
+  });
+
   it('opens "Em breve" for anyone, with its own title', async () => {
     const { url, page, title } = await open('/em-breve');
 

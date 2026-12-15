@@ -412,6 +412,24 @@ public class IdentityRepositoriesTests(IdentityDatabase fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task TheNewName_RoundTripsThroughTheDatabase_AndTheRestOfTheProfileStays()
+    {
+        var user = await Registered(Guid.NewGuid(), T0);
+        user.CompleteProfile(PersonName.Create("José da Silva").Value, UserRole.Professional, "rascunho-1", T0.AddMinutes(2));
+        await OnUsers(repository => repository.UpdateProfile(user, default));
+
+        var current = (await Stored(user.Id))!;
+        current.Rename(PersonName.Create("José da Silva Neto").Value);
+        await OnUsers(repository => repository.UpdateProfile(current, default));
+        var found = (await Stored(user.Id))!;
+
+        found.Name!.Value.Should().Be("José da Silva Neto");
+        found.Roles.Should().Equal(UserRole.Professional);
+        found.TermsVersion.Should().Be("rascunho-1");
+        found.TermsAcceptedAt.Should().Be(T0.AddMinutes(2));
+    }
+
+    [Fact]
     public async Task ALoginRecordedFromAStaleCopy_DoesNotUndoTheProfile()
     {
         var id = Guid.NewGuid();

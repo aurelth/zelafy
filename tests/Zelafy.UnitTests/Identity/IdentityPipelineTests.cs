@@ -5,6 +5,7 @@ using Zelafy.Identity.Application.Abstractions;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.UpdateProfile;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
 using Zelafy.Identity.Domain;
 using Zelafy.SharedKernel.Cqrs;
@@ -101,6 +102,47 @@ public sealed class IdentityPipelineTests : IDisposable
             new ErrorDetail("Phone", "identity.phone.invalid", "Informe um celular válido, com DDD."));
         Log.Calls.Should().BeEmpty();
         _world.Sender.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChangingTheName_IsCommittedInOneTransaction()
+    {
+        await Commands.Dispatch(new RequestLoginCodeCommand(IdentityWorld.Phone));
+        var userId = (await Commands.Dispatch(new VerifyLoginCodeCommand(IdentityWorld.Phone, _world.LastSentCode)))
+            .Value.Session!.UserId;
+        await _world.CompleteProfile(userId);
+        Log.Calls.Clear();
+
+        var result = await Commands.Dispatch(new UpdateProfileCommand(userId, "Maria de Souza Lima"));
+
+        result.IsSuccess.Should().BeTrue();
+        _world.Users.Items.Single().Name!.Value.Should().Be("Maria de Souza Lima");
+        Log.Calls.Should().Equal("Begin", "Commit");
+    }
+
+    [Fact]
+    public async Task AnInvalidNewName_IsRefusedByTheValidationBeforeTheTransactionOpens()
+    {
+        var result = await Commands.Dispatch(new UpdateProfileCommand(Guid.NewGuid(), "A"));
+
+        result.Error.Code.Should().Be("validation.failed");
+        result.Error.Details.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new ErrorDetail("Name", "identity.name.invalid", "Informe seu nome, com pelo menos 2 letras."));
+        Log.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChangingTheNameBeforeTheSignUpIsDone_RollsTheTransactionBack()
+    {
+        await Commands.Dispatch(new RequestLoginCodeCommand(IdentityWorld.Phone));
+        var userId = (await Commands.Dispatch(new VerifyLoginCodeCommand(IdentityWorld.Phone, _world.LastSentCode)))
+            .Value.Session!.UserId;
+        Log.Calls.Clear();
+
+        var result = await Commands.Dispatch(new UpdateProfileCommand(userId, "Maria Souza"));
+
+        result.Error.Should().Be(IdentityErrors.ProfileIncomplete);
+        Log.Calls.Should().Equal("Begin", "Rollback");
     }
 
     [Fact]

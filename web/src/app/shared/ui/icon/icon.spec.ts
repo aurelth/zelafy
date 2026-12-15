@@ -75,6 +75,7 @@ describe('Icon', () => {
     expect(await draw('chevron-down')).toEqual(['M6 9l6 6 6-6']);
     expect(await draw('chevron-up')).toEqual(['M6 15l6-6 6 6']);
     expect(await draw('chevron-right')).toEqual(['M9 6l6 6-6 6']);
+    expect(await draw('chevron-left')).toEqual(['M15 6l-6 6 6 6']);
   });
 
   it('uses the prototype stroke: round ends, current color, 24 viewBox', async () => {
@@ -106,6 +107,8 @@ describe('Icon', () => {
 
   it.each<[IconName, number]>([
     ['arrow-left', 1],
+    ['chevron-left', 1],
+    ['pencil', 2],
     ['alert', 3],
     ['check-circle', 2],
     ['check', 1],

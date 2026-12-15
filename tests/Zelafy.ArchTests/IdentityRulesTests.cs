@@ -83,7 +83,7 @@ public class IdentityRulesTests
             .That().ImplementInterface(typeof(ICommandHandler<>))
             .Or().ImplementInterface(typeof(ICommandHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(5, "a regra não pode passar no vazio");
+        handlers.GetTypes().Should().HaveCount(6, "a regra não pode passar no vazio");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -92,7 +92,7 @@ public class IdentityRulesTests
     {
         var validators = Types.InAssembly(Application).That().Inherit(typeof(AbstractValidator<>));
 
-        validators.GetTypes().Should().HaveCount(5, "a regra não pode passar no vazio");
+        validators.GetTypes().Should().HaveCount(6, "a regra não pode passar no vazio");
         validators.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -102,7 +102,7 @@ public class IdentityRulesTests
         // O contrato que a API vai despachar é público; o resto da aplicação é interno.
         var commands = Types.InAssembly(Application).That().ImplementInterface(typeof(IBaseCommand));
 
-        commands.GetTypes().Should().HaveCount(5, "a regra não pode passar no vazio");
+        commands.GetTypes().Should().HaveCount(6, "a regra não pode passar no vazio");
         commands.Should().BePublic().And().BeSealed().GetResult().ShouldBeSatisfied();
     }
 

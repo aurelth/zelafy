@@ -170,6 +170,31 @@ describe('AuthStore', () => {
     });
   });
 
+  describe('setting the user', () => {
+    it('keeps the person the API just returned, without touching the session', async () => {
+      const store = await create();
+      store.completeProfile(PROFILE_COMPLETED);
+
+      store.setUser({ ...USER, name: 'Marina Lima' });
+
+      expect(store.user()?.name).toBe('Marina Lima');
+      expect(store.profileComplete()).toBe(true);
+      expect(store.accessToken()).toBe('access-2');
+      expect(store.status()).toBe('authenticated');
+    });
+
+    it('also follows what the API says about the profile being complete', async () => {
+      api.me.mockRejectedValue(networkFailure());
+      const store = await create();
+      await store.signIn(LOGIN_NEW);
+      expect(store.profileComplete()).toBe(false);
+
+      store.setUser(USER);
+
+      expect(store.profileComplete()).toBe(true);
+    });
+  });
+
   describe('renewing the session', () => {
     it('renews the token', async () => {
       api.refresh.mockResolvedValue({ accessToken: 'renovado', accessTokenExpiresAt: 'x' });

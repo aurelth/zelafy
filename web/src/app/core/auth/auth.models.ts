@@ -46,3 +46,8 @@ export interface ProfileInput {
   readonly name: string;
   readonly role: RoleCode;
 }
+
+/** PATCH /api/auth/me: o que a pessoa pode trocar no próprio perfil (por ora, só o nome). */
+export interface ProfileChanges {
+  readonly name: string;
+}

@@ -6,6 +6,7 @@ using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
+using Zelafy.Identity.Application.Features.UpdateProfile;
 using Zelafy.Identity.Application.Features.VerifyLoginCode;
 using Zelafy.SharedKernel.Cqrs;
 
@@ -31,6 +32,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         auth.MapPost("/refresh", Refresh);
         auth.MapPost("/logout", Logout);
         auth.MapGet("/me", CurrentUser).RequireAuthorization();
+        auth.MapPatch("/me", UpdateProfile).RequireAuthorization();
         auth.MapPost("/profile", CompleteProfile).RequireAuthorization();
     }
 
@@ -131,6 +133,21 @@ internal sealed class AuthEndpoints : IEndpointModule
         return result.ToHttpResult(AuthResponses.ForCompletedProfile);
     }
 
+    private static async Task<IResult> UpdateProfile(
+        UpdateProfileBody body,
+        ClaimsPrincipal user,
+        ICommandDispatcher commands,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(user, out var userId))
+        {
+            return AuthProblems.ForSessionInvalid();
+        }
+
+        var result = await commands.Dispatch(new UpdateProfileCommand(userId, body.Name ?? string.Empty), cancellationToken);
+        return result.ToHttpResult();
+    }
+
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
         => Guid.TryParse(user.FindFirstValue(SubjectClaim), out userId);
 
@@ -139,4 +156,6 @@ internal sealed class AuthEndpoints : IEndpointModule
     internal sealed record VerifyCodeBody(string? Phone, string? Code);
 
     internal sealed record ProfileBody(string? Name, string? Role);
+
+    internal sealed record UpdateProfileBody(string? Name);
 }

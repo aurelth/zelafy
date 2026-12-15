@@ -14,6 +14,7 @@ export function createApiMock(): ApiMock {
     logout: jest.fn<AuthApi['logout']>(),
     me: jest.fn<AuthApi['me']>(),
     completeProfile: jest.fn<AuthApi['completeProfile']>(),
+    updateProfile: jest.fn<AuthApi['updateProfile']>(),
   };
 }
 

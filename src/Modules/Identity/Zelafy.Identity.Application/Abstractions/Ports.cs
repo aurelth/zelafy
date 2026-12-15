@@ -52,7 +52,7 @@ public interface IUserRepository
     /// <summary>Grava só o instante do último login. O cadastro tem o seu próprio gravador, para um não pisar no outro.</summary>
     Task Update(User user, CancellationToken cancellationToken);
 
-    /// <summary>Grava só o que o cadastro muda: nome, papéis e aceite dos termos.</summary>
+    /// <summary>Grava só o que o perfil muda: nome, papéis e aceite dos termos.</summary>
     Task UpdateProfile(User user, CancellationToken cancellationToken);
 }
 

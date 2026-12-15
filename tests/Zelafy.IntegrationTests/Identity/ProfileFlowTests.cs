@@ -221,6 +221,17 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         endpoints.Should().OnlyContain(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() != null);
     }
 
+    [Fact]
+    public void TheRoute_ToChangeTheName_ExistsAndRequiresAuthorization()
+    {
+        var patch = EndpointsOf("/api/auth/me")
+            .Where(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Contains("PATCH"))
+            .ToList();
+
+        patch.Should().ContainSingle();
+        patch.Single().Metadata.GetMetadata<IAuthorizeData>().Should().NotBeNull();
+    }
+
     [Theory]
     [InlineData("/api/auth/code")]
     [InlineData("/api/auth/code/verify")]
@@ -325,6 +336,149 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    private async Task<SignedIn> SignedUp(string role = "client", string name = "Maria Souza")
+    {
+        var session = await SignIn();
+        (await session.Client.Profile(session.AccessToken, new { name, role })).StatusCode.Should().Be(HttpStatusCode.OK);
+        return session;
+    }
+
+    [Fact]
+    public async Task ChangingTheName_Answers200WithThePersonAndStoresTheNormalizedName()
+    {
+        var session = await SignedUp("professional");
+
+        var response = await session.Client.UpdateProfile(session.AccessToken, new { name = "  Maria   de Souza  Lima " });
+        var body = await Json(response);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        LoginClient.RefreshSetCookie(response).Should().BeNull("a sessão é a mesma: o refresh token não muda");
+        body.GetProperty("id").GetGuid().Should().Be(session.Login.GetProperty("userId").GetGuid());
+        body.GetProperty("name").GetString().Should().Be("Maria de Souza Lima");
+        body.GetProperty("roles").EnumerateArray().Select(role => role.GetString()).Should().Equal("professional");
+        body.GetProperty("profileComplete").GetBoolean().Should().BeTrue();
+        body.GetProperty("maskedPhone").GetString().Should().NotContain(session.Phone.E164[^8..]);
+        (await Stored(session.Phone.E164)).Name.Should().Be("Maria de Souza Lima");
+    }
+
+    [Fact]
+    public async Task ChangingTheName_KeepsTheRolesTheAcceptanceAndTheSameToken()
+    {
+        var session = await SignedUp("professional");
+        var before = await Stored(session.Phone.E164);
+
+        await session.Client.UpdateProfile(session.AccessToken, new { name = "Maria de Souza Lima" });
+
+        var after = await Stored(session.Phone.E164);
+        after.Roles.Should().Equal(before.Roles);
+        after.TermsVersion.Should().Be(before.TermsVersion);
+        after.AcceptedAt.Should().Be(before.AcceptedAt);
+        var me = await Json(await session.Client.Me(session.AccessToken));
+        me.GetProperty("name").GetString().Should().Be("Maria de Souza Lima");
+    }
+
+    [Fact]
+    public async Task TheNewName_AppearsOnTheMeEndpointAndOnTheNextLogin()
+    {
+        var session = await SignedUp();
+        await session.Client.UpdateProfile(session.AccessToken, new { name = "Maria de Souza Lima" });
+
+        var login = await LogInAgain(session);
+        var me = await Json(await session.Client.Me(login.GetProperty("accessToken").GetString()));
+
+        me.GetProperty("name").GetString().Should().Be("Maria de Souza Lima");
+    }
+
+    [Fact]
+    public async Task ChangingTheName_BeforeTheSignUpIsDone_Answers409AndSavesNothing()
+    {
+        var session = await SignIn();
+
+        var response = await session.Client.UpdateProfile(session.AccessToken, new { name = "Maria Souza" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        Code(await Json(response)).Should().Be("identity.profile.incomplete");
+        (await Stored(session.Phone.E164)).Name.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("A")]
+    [InlineData("Ana1")]
+    [InlineData("<script>")]
+    public async Task ChangingTheNameToAnInvalidOne_Answers400NamesTheFieldAndKeepsTheOldName(string name)
+    {
+        var session = await SignedUp();
+
+        var response = await session.Client.UpdateProfile(session.AccessToken, new { name });
+        var body = await Json(response);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Code(body).Should().Be("validation.failed");
+        body.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo("Name");
+        (await Stored(session.Phone.E164)).Name.Should().Be("Maria Souza");
+    }
+
+    [Fact]
+    public async Task ChangingTheNameWithAnEmptyObjectOrNoBody_Answers400()
+    {
+        var session = await SignedUp();
+
+        var empty = await session.Client.UpdateProfile(session.AccessToken, new { });
+        var none = await session.Client.UpdateProfile(session.AccessToken, body: null);
+
+        empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        none.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Stored(session.Phone.E164)).Name.Should().Be("Maria Souza");
+    }
+
+    [Fact]
+    public async Task ChangingTheName_WithoutALoginOrWithAGarbageToken_Answers401()
+    {
+        var client = LoginClient.For(Factory);
+
+        var without = await client.UpdateProfile(null, new { name = "Maria Souza" });
+        var garbage = await client.UpdateProfile("isto.nao.e-um-token", new { name = "Maria Souza" });
+
+        without.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        garbage.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task ChangingTheName_WithATokenOfAUserThatNoLongerExists_Answers401WithTheSessionCode()
+    {
+        var session = await SignedUp();
+        await fixture.Database.Execute($"DELETE FROM identity.users WHERE phone = '{session.Phone.E164}'");
+
+        var response = await session.Client.UpdateProfile(session.AccessToken, new { name = "Maria de Souza Lima" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        Code(await Json(response)).Should().Be("identity.session.invalid");
+    }
+
+    [Fact]
+    public async Task ManyChangesAtTheSameTime_LeaveTheNameOfOneOfThem()
+    {
+        var session = await SignedUp();
+        const int Parallel = 10;
+        using var gate = new ManualResetEventSlim(false);
+
+        var tasks = Enumerable.Range(0, Parallel).Select(index => Task.Run(async () =>
+        {
+            gate.Wait();
+            return await session.Client.UpdateProfile(session.AccessToken, new { name = $"Pessoa {(char)('A' + index)}" });
+        })).ToArray();
+        gate.Set();
+        var responses = await Task.WhenAll(tasks);
+
+        responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.OK);
+        var names = await Task.WhenAll(responses.Select(async response => (await Json(response)).GetProperty("name").GetString()));
+        names.Should().OnlyHaveUniqueItems();
+        (await Stored(session.Phone.E164)).Name.Should().BeOneOf(names);
+    }
+
     [Fact]
     public async Task TheRoleOfTheNewToken_OpensTheDoorsOfThatRoleAndOnlyThose()
     {
@@ -356,5 +510,18 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         var logs = string.Join('\n', Factory.Logs.Events.Select(LogEventExtensions.Json));
         logs.Should().NotContain("Zuleica").And.NotContain("Nomeunico");
         logs.Should().NotContain(newToken).And.NotContain(session.AccessToken);
+    }
+
+    [Fact]
+    public async Task NothingOfTheNewName_EndsUpInTheApiLogs()
+    {
+        var session = await SignedUp();
+
+        await session.Client.UpdateProfile(session.AccessToken, new { name = "Gertrudes Sobrenomeraro" });
+        await session.Client.UpdateProfile(session.AccessToken, new { name = "X" });
+
+        var logs = string.Join('\n', Factory.Logs.Events.Select(LogEventExtensions.Json));
+        logs.Should().NotContain("Gertrudes").And.NotContain("Sobrenomeraro");
+        logs.Should().NotContain(session.AccessToken);
     }
 }
