@@ -33,7 +33,7 @@ import { UserMenu } from '../user-menu/user-menu';
             class="text-ink-muted flex flex-wrap gap-x-7 gap-y-2 text-[15px] font-semibold"
           >
             <a routerLink="/em-breve" class="hover:text-ink">Como funciona</a>
-            <a routerLink="/" fragment="profissionais" class="hover:text-ink">Profissionais</a>
+            <a routerLink="/" fragment="orcamentos" class="hover:text-ink">Orçamentos</a>
             <a routerLink="/" fragment="garantia" class="hover:text-ink">Garantia</a>
             <a routerLink="/em-breve" class="hover:text-ink">Para profissionais</a>
           </nav>

@@ -6,15 +6,18 @@ import { Select, SelectOption } from '../../shared/ui/select/select';
 import {
   AVATAR_TONES,
   EXAMPLE_REQUEST,
+  FAQ,
+  FOR_PROFESSIONALS,
   HOW_IT_WORKS,
-  PROFESSIONALS,
+  QUOTES,
   SERVICES,
   TRUST,
 } from './home-content';
 
 /**
- * O miolo da Home na web (a partir de 768 px): topo com o pedido, os seis serviços, "Como funciona", a faixa
- * de confiança e os profissionais de exemplo. Os destinos ainda não construídos levam a "Em breve".
+ * O miolo da Home na web (a partir de 768 px): topo com o pedido, os seis serviços, "Como funciona", "Assim
+ * chega o seu orçamento" (uma ilustração, não clicável), a faixa de confiança, as perguntas frequentes e o
+ * convite aos profissionais. Os destinos ainda não construídos levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-web',
@@ -155,6 +158,93 @@ import {
       </ol>
     </section>
 
+    <section id="orcamentos" class="border-line bg-surface border-y">
+      <div class="mx-auto flex max-w-[1180px] flex-wrap items-center gap-14 px-6 py-[72px]">
+        <div class="flex min-w-0 flex-[1_1_400px] flex-col gap-5">
+          <span class="text-link text-xs font-extrabold tracking-[0.08em] uppercase">
+            Orçamentos
+          </span>
+          <h2 class="m-0 text-[38px] leading-[1.12] tracking-[-0.035em]">{{ quotes.title }}</h2>
+          <p class="text-ink-muted m-0 max-w-[460px] text-[17px] leading-[1.55]">
+            {{ quotes.textWeb }}
+          </p>
+          <ul role="list" class="m-0 flex list-none flex-col gap-3 p-0">
+            @for (point of quotes.points; track point) {
+              <li class="flex items-center gap-3 text-base font-semibold">
+                <span
+                  aria-hidden="true"
+                  class="bg-accent text-on-accent flex size-[26px] flex-none items-center justify-center rounded-full"
+                >
+                  <zf-icon name="check" [size]="15" [strokeWidth]="3" />
+                </span>
+                {{ point }}
+              </li>
+            }
+          </ul>
+          <a zfButton="compact" routerLink="/em-breve" class="h-[52px] self-start px-7">
+            {{ quotes.cta }}
+          </a>
+        </div>
+
+        <!-- Ilustração, não botão: painel chapado, sem borda de cartão, sem seta e sem hover, com a base
+             esmaecendo como numa captura de tela. Para o leitor de tela é uma imagem com descrição. -->
+        <div
+          role="img"
+          [attr.aria-label]="quotes.label"
+          class="bg-surface-soft pointer-events-none relative min-w-0 flex-[1_1_440px] cursor-default overflow-hidden rounded-[28px] px-8 pt-8 select-none"
+        >
+          <div
+            class="bg-surface flex min-h-[380px] flex-col gap-1.5 rounded-t-[20px] px-[22px] pt-[22px]"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col gap-0.5">
+                <span class="text-ink-muted text-xs font-semibold">Seu pedido</span>
+                <span class="text-[17px] font-extrabold tracking-[-0.02em]">
+                  {{ quotes.request }}
+                </span>
+              </div>
+              <span
+                class="bg-verified text-on-verified flex h-7 flex-none items-center rounded-[14px] px-3 text-xs font-bold"
+              >
+                {{ quotes.items.length }} orçamentos
+              </span>
+            </div>
+            <div class="mt-2.5 flex flex-col">
+              @for (quote of quotes.items; track quote.name) {
+                <div class="border-line flex items-center gap-3.5 border-t py-4">
+                  <div
+                    class="flex size-12 flex-none items-center justify-center rounded-full text-base font-bold"
+                    [class]="tones[quote.tone]"
+                  >
+                    {{ quote.initials }}
+                  </div>
+                  <div class="flex min-w-0 flex-1 flex-col gap-[5px]">
+                    <span class="text-base font-bold">{{ quote.name }}</span>
+                    <span class="text-ink-muted flex items-center gap-1.5 text-xs font-semibold">
+                      <zf-icon
+                        name="shield-check"
+                        class="text-link"
+                        [size]="14"
+                        [strokeWidth]="2.2"
+                      />
+                      Verificado · prazo: {{ quote.deadline }}
+                    </span>
+                  </div>
+                  <span class="flex-none text-[22px] font-extrabold tracking-[-0.02em]">
+                    {{ quote.price }}
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-[120px] [background:linear-gradient(to_bottom,transparent,var(--zf-surface-soft)_85%)]"
+          ></div>
+        </div>
+      </div>
+    </section>
+
     <section
       id="garantia"
       class="bg-panel text-white dark:shadow-[inset_0_0_0_1px_var(--zf-border)]"
@@ -176,30 +266,47 @@ import {
       </div>
     </section>
 
-    <section id="profissionais" class="mx-auto max-w-[1180px] px-6 py-16">
-      <h2 class="m-0 mb-6 text-[30px]">Profissionais verificados perto de você</h2>
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
-        @for (pro of professionals; track pro.name) {
-          <div class="border-line bg-surface flex items-center gap-3.5 rounded-[20px] border p-5">
-            <div
-              class="flex size-14 flex-none items-center justify-center rounded-full text-lg font-bold"
-              [class]="tones[pro.tone]"
-            >
-              {{ pro.initials }}
+    <section id="duvidas" class="mx-auto max-w-[1180px] px-6 py-[72px]">
+      <div class="flex flex-wrap items-start gap-x-[72px] gap-y-10">
+        <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-3">
+          <h2 class="m-0 text-[34px] leading-[1.12] tracking-[-0.035em]">Perguntas frequentes</h2>
+          <p class="text-ink-muted m-0 text-base leading-normal">
+            O que você precisa saber antes de pedir o seu primeiro orçamento.
+          </p>
+        </div>
+        <div class="flex min-w-0 flex-[2_1_520px] flex-col">
+          @for (item of faq; track item.question) {
+            <div class="border-line flex flex-col gap-2 border-t py-[22px]">
+              <h3 class="m-0 text-lg tracking-[-0.02em]">{{ item.question }}</h3>
+              <p class="text-ink-muted m-0 text-[15px] leading-[1.55]">{{ item.answer }}</p>
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-[3px]">
-              <span class="text-[17px] font-bold">{{ pro.name }}</span>
-              <span class="text-ink-muted text-sm">{{ pro.area }} · {{ pro.distance }}</span>
-              <span class="text-ink-muted text-[13px]">
-                <b class="text-ink">{{ pro.rating }}</b> · {{ pro.services }}
-              </span>
-            </div>
-            <div class="flex flex-none flex-col text-right">
-              <span class="text-ink-muted text-[11px]">a partir de</span>
-              <span class="text-[19px] font-extrabold">{{ pro.from }}</span>
-            </div>
-          </div>
-        }
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="para-profissionais" class="px-6 pb-[72px]">
+      <div
+        class="bg-brand text-on-brand mx-auto flex max-w-[1132px] flex-wrap items-center justify-between gap-8 rounded-[28px] p-12"
+      >
+        <div class="flex min-w-0 flex-[1_1_440px] flex-col gap-3.5">
+          <span class="text-accent text-xs font-extrabold tracking-[0.08em] uppercase">
+            {{ forProfessionals.eyebrow }}
+          </span>
+          <h2 class="m-0 max-w-[560px] text-[34px] leading-[1.12] tracking-[-0.035em] text-balance">
+            {{ forProfessionals.title }}
+          </h2>
+          <p class="text-on-brand/90 m-0 max-w-[520px] text-base leading-[1.55]">
+            {{ forProfessionals.text }}
+          </p>
+        </div>
+        <a
+          zfButton="compact"
+          routerLink="/em-breve"
+          class="bg-accent text-on-accent h-14 flex-none rounded-[14px] px-8 text-base font-extrabold"
+        >
+          {{ forProfessionals.button }}
+        </a>
       </div>
     </section>
   `,
@@ -219,7 +326,9 @@ export class HomeWeb {
   protected readonly example = EXAMPLE_REQUEST;
   protected readonly steps = HOW_IT_WORKS;
   protected readonly trust = TRUST;
-  protected readonly professionals = PROFESSIONALS;
+  protected readonly quotes = QUOTES;
+  protected readonly faq = FAQ;
+  protected readonly forProfessionals = FOR_PROFESSIONALS;
   protected readonly tones = AVATAR_TONES;
 
   /** O pedido de orçamento ainda não existe: o formulário leva a "Em breve" e não guarda o que foi digitado. */
