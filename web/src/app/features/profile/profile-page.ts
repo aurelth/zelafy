@@ -40,7 +40,7 @@ import { SUPPORT_MAILTO } from '../../shared/util/support';
   template: `
     <zf-site-header />
     <main
-      class="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-5 pt-5 md:gap-5 md:px-6 md:pt-12 md:pb-16"
+      class="mx-auto flex w-full max-w-[688px] flex-1 flex-col gap-4 px-5 pt-5 md:gap-5 md:px-6 md:pt-12 md:pb-16"
     >
       <div class="flex items-center justify-between pb-0.5 md:pb-0">
         <h1 class="m-0 text-[27px] leading-[1.15] md:text-4xl md:leading-[1.1]">Perfil</h1>

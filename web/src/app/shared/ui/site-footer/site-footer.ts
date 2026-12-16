@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   host: { class: 'hidden md:block' },
   template: `
     <footer class="border-line bg-surface border-t">
-      <div class="mx-auto flex max-w-[1180px] px-6 py-7">
+      <div class="mx-auto flex max-w-[1228px] px-6 py-7">
         <span class="text-ink text-lg font-extrabold tracking-[-0.03em]">zelafy</span>
       </div>
     </footer>
