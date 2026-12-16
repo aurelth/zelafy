@@ -76,7 +76,7 @@ function emptyProblem(status: number, code: string): Problem {
   return { status, code, detail: null, errors: {}, retryAfterSeconds: null, attemptsLeft: null };
 }
 
-/** Os códigos que a tela de login trata (contrato com a API: AuthProblems e HttpProblemCodes). */
+/** Os códigos que as telas tratam (contrato com a API: AuthProblems, MarketplaceProblems e HttpProblemCodes). */
 export const ProblemCodes = {
   codeRejected: 'identity.code.rejected',
   codeExpired: 'identity.code.expired',
@@ -91,4 +91,15 @@ export const ProblemCodes = {
   /** O teto de SMS do sistema (hora ou dia) foi atingido, ou há outros envios em andamento: não é culpa de quem pediu. */
   smsLimitReached: 'identity.sms.limit_reached',
   smsBusy: 'identity.sms.busy',
+  /** O perfil do profissional ainda não foi salvo (o passo 1 do Atender). */
+  professionalProfileNotFound: 'marketplace.professional_profile.not_found',
+  /** A foto não é JPG nem PNG (a API confere os bytes do arquivo, não o nome). */
+  documentFormatInvalid: 'marketplace.document.format_invalid',
+  documentTooLarge: 'marketplace.document.too_large',
+  /** Tentou enviar sem os quatro documentos. */
+  documentsMissing: 'marketplace.verification.documents_missing',
+  /** A verificação está em análise ou aprovada: os documentos não mudam mais. */
+  verificationLocked: 'marketplace.verification.locked',
+  /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
+  payloadTooLarge: 'http.payload_too_large',
 } as const;

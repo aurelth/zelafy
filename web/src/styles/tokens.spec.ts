@@ -54,6 +54,10 @@ const prototypeLight: Tokens = {
   'option-selected-hint': '#565b7e',
   'option-tile': '#ecf1ff',
   'option-tile-selected': '#ffffff',
+  // Os estados do Perfil do profissional (aprovados em 2026-12-15 e 2026-12-16): "Falta enviar" em laranja e "Precisa de ajuste".
+  attention: '#ff8a3d',
+  'attention-soft': '#fff7f0',
+  'error-soft': '#fdecea',
 };
 
 const prototypeDark: Tokens = {
@@ -83,6 +87,9 @@ const prototypeDark: Tokens = {
   'option-selected-hint': '#c9d2f5',
   'option-tile': '#2a3270',
   'option-tile-selected': '#151c5f',
+  attention: '#ff8a3d',
+  'attention-soft': '#3b2417',
+  'error-soft': '#4a2030',
 };
 
 describe('design tokens', () => {
@@ -139,6 +146,16 @@ describe('design tokens', () => {
       ['link', 'option-selected', 3],
       ['link', 'option-tile', 3],
       ['link', 'option-tile-selected', 3],
+      // Os cartões do Perfil: o texto do aviso sobre o laranja e o do erro sobre o fundo rosado. A borda laranja
+      // (2:1, abaixo dos 3:1 de um limite sem texto) não carrega sozinha o aviso: o cartão diz "Falta enviar" em texto.
+      ['on-accent', 'attention', 4.5],
+      ['text', 'attention-soft', 7],
+      ['text-muted', 'attention-soft', 4.5],
+      ['error', 'error-soft', 4.5],
+      ['text', 'error-soft', 7],
+      ['text-muted', 'error-soft', 4.5],
+      ['attention', 'attention-soft', 2],
+      ['attention', 'page', 2],
     ])('%s on %s is at least %f:1', (foreground, background, minimum) => {
       expect(ratio(foreground, background)).toBeGreaterThanOrEqual(minimum);
     });

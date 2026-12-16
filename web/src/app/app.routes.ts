@@ -40,6 +40,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atender/atender-page').then((m) => m.AtenderPage),
   },
   {
+    path: 'atender/documentos',
+    title: 'Documentos | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
+  },
+  {
     path: 'em-breve',
     title: 'Em breve | Zelafy',
     loadComponent: () =>

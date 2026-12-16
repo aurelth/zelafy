@@ -58,6 +58,21 @@ const ICONS = {
     'M19 14.5c1 1.3 1.6 2.2 1.6 3a1.6 1.6 0 0 1-3.2 0c0-.8.6-1.7 1.6-3z',
   ],
   'paint-roller': ['M5 4h11v5H5z', 'M16 6.5h3v5h-8v3', 'M10 14.5h2V21h-2z'],
+  // Os ícones dos documentos e dos estados do Perfil do profissional (aprovados em 2026-12-15): enviar, relógio, foto,
+  // fechar, pino e o escudo do selo "Documento verificado" (outro desenho que o "shield-check").
+  upload: ['M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14'],
+  clock: [CIRCLE, 'M12 7v5l3 2'],
+  image: [
+    'M6.5 4.5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z',
+    'M9 8.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z',
+    'M4 17l5-4.5 3.5 3L15 13l5 4.5',
+  ],
+  x: ['M6 6l12 12', 'M18 6L6 18'],
+  pin: [
+    'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z',
+    'M12 7.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z',
+  ],
+  shield: ['M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z', 'M9 12l2 2 4-4'],
   // Lua e sol do botão de tema (aprovados em 2026-12-14): a lua é uma meia-lua cheia; o sol, um círculo com oito raios curtos.
   moon: ['M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z'],
   sun: [

@@ -143,6 +143,22 @@ describe('routes', () => {
     expect((await open('/atender', 'incomplete')).url).toBe('/cadastro');
   });
 
+  it('opens the documents step of "Atender" for someone who signed in, with its own title', async () => {
+    const { url, page, title } = await open('/atender/documentos', 'complete');
+
+    expect(url).toBe('/atender/documentos');
+    expect(page.querySelector('h1')?.textContent.trim()).toBe('Envie seus documentos');
+    expect(title).toBe('Documentos | Zelafy');
+  });
+
+  it('sends someone who has not signed in from the documents step to the sign-in page', async () => {
+    expect((await open('/atender/documentos')).url).toBe('/entrar');
+  });
+
+  it('sends someone with an incomplete profile from the documents step to the signup page', async () => {
+    expect((await open('/atender/documentos', 'incomplete')).url).toBe('/cadastro');
+  });
+
   it('opens "Em breve" for anyone, with its own title', async () => {
     const { url, page, title } = await open('/em-breve');
 

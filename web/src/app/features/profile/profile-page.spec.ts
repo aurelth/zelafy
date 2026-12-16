@@ -1,19 +1,48 @@
-import { TestBed } from '@angular/core/testing';
+import { jest } from '@jest/globals';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { USER } from '../../../testing/auth-fakes';
+import { USER, apiFailure, deferred, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { installMatchMedia } from '../../../testing/match-media';
 import { CurrentUser } from '../../core/auth/auth.models';
+import { ProfessionalProfileApi } from '../atender/professional-profile.api';
+import { ProfessionalProfile, VerificationStatus } from '../atender/professional-profile.models';
 import { ProfilePage } from './profile-page';
+
+const SAVED: ProfessionalProfile = {
+  services: ['air-conditioning', 'electrical'],
+  cities: ['blumenau', 'itajai'],
+  about: '8 anos de experiência.',
+  updatedAt: '2026-12-16T12:00:00Z',
+  verification: { status: 'incomplete', note: '', documents: [] },
+};
+const withStatus = (status: VerificationStatus, note = ''): ProfessionalProfile => ({
+  ...SAVED,
+  verification: { status, note, documents: [] },
+});
 
 describe('ProfilePage', () => {
   let auth: AuthStoreFake;
+  let get: jest.Mock<ProfessionalProfileApi['get']>;
+  let fixture: ComponentFixture<ProfilePage>;
 
-  const render = async (user: CurrentUser | null = USER): Promise<HTMLElement> => {
+  /** `get` é o que a API responde ao pedido do perfil de profissional (só feito para quem é profissional). */
+  const render = async (
+    user: CurrentUser | null = USER,
+    setup: (get: jest.Mock<ProfessionalProfileApi['get']>) => void = () => undefined,
+  ): Promise<HTMLElement> => {
     installMatchMedia(false);
     auth = fakeAuthStore('authenticated', user);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), auth.provider] });
-    const fixture = TestBed.createComponent(ProfilePage);
+    get = jest.fn<ProfessionalProfileApi['get']>().mockResolvedValue(SAVED);
+    setup(get);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        auth.provider,
+        { provide: ProfessionalProfileApi, useValue: { get } },
+      ],
+    });
+    fixture = TestBed.createComponent(ProfilePage);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   };
@@ -167,5 +196,126 @@ describe('ProfilePage', () => {
     const toggle = (await render()).querySelector('main zf-theme-toggle')!;
 
     expect(toggle.classList.contains('md:hidden')).toBe(true);
+  });
+
+  describe('for a professional', () => {
+    const PROFESSIONAL: CurrentUser = { ...USER, roles: ['client', 'professional'] };
+    const verificationCard = (page: HTMLElement) => page.querySelector('zf-verification-card');
+    const professionalCard = (page: HTMLElement) => page.querySelector('zf-professional-card');
+    const offer = (page: HTMLElement) =>
+      page.querySelector('section[aria-labelledby="offer-title"]');
+
+    it('reads the professional profile once and shows the verification card and "Seu perfil de profissional"', async () => {
+      const page = await render(PROFESSIONAL);
+
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(verificationCard(page)).not.toBeNull();
+      expect(professionalCard(page)).not.toBeNull();
+      expect(textOf(professionalCard(page)!)).toContain('Ar-condicionado');
+      expect(textOf(professionalCard(page)!)).toContain('Blumenau');
+    });
+
+    it.each<[VerificationStatus, string]>([
+      ['incomplete', 'Falta enviar'],
+      ['in-review', 'Em análise'],
+      ['approved', 'Documento verificado'],
+      ['needs-adjustment', 'Precisa de ajuste'],
+    ])('shows the %s state of the verification as "%s"', async (status, chip) => {
+      const page = await render(PROFESSIONAL, (get) => get.mockResolvedValue(withStatus(status)));
+
+      expect(textOf(verificationCard(page)!)).toContain(chip);
+    });
+
+    it('puts the verification and the professional profile after the card of the person and before the legal links', async () => {
+      const page = await render(PROFESSIONAL);
+      const order = [
+        ...page.querySelectorAll(
+          'section[aria-label="Seus dados"], section[aria-labelledby="verification-title"], section[aria-labelledby="professional-title"], nav[aria-label="Informações"]',
+        ),
+      ].map(
+        (element) => element.getAttribute('aria-label') ?? element.getAttribute('aria-labelledby'),
+      );
+
+      expect(order).toEqual([
+        'Seus dados',
+        'verification-title',
+        'professional-title',
+        'Informações',
+      ]);
+    });
+
+    it('does not invite someone who already has the professional profile', async () => {
+      expect(offer(await render(PROFESSIONAL))).toBeNull();
+    });
+
+    it('says "Carregando seu perfil de profissional…" until the profile comes', async () => {
+      const pending = deferred<ProfessionalProfile>();
+      const page = await render(PROFESSIONAL, (get) => get.mockReturnValue(pending.promise));
+      expect(page.querySelector('[role="status"]')?.textContent.trim()).toBe(
+        'Carregando seu perfil de profissional…',
+      );
+      expect(verificationCard(page)).toBeNull();
+
+      pending.resolve(SAVED);
+      await Promise.resolve();
+      await fixture.whenStable();
+
+      expect(page.querySelector('[role="status"]')).toBeNull();
+      expect(verificationCard(page)).not.toBeNull();
+    });
+
+    it('has the role but never saved step 1 (404): no cards, no error, and the invitation to start', async () => {
+      const page = await render(PROFESSIONAL, (get) =>
+        get.mockRejectedValue(apiFailure(404, 'marketplace.professional_profile.not_found')),
+      );
+
+      expect(verificationCard(page)).toBeNull();
+      expect(professionalCard(page)).toBeNull();
+      expect(page.querySelector('[role="alert"]')).toBeNull();
+      expect(offer(page)).not.toBeNull();
+      expect(offer(page)!.querySelector('a')!.getAttribute('href')).toBe('/atender');
+    });
+
+    it.each<[string, ReturnType<typeof networkFailure>]>([
+      ['a server error', apiFailure(500, 'internal.error')],
+      ['a connection failure', networkFailure()],
+    ])('says it could not load on %s and keeps the rest of the page', async (_cause, failure) => {
+      const page = await render(PROFESSIONAL, (get) => get.mockRejectedValue(failure));
+
+      expect(textOf(page.querySelector('[role="alert"]')!)).toBe(
+        'Não deu para carregar seu perfil de profissional agora.',
+      );
+      expect(verificationCard(page)).toBeNull();
+      expect(professionalCard(page)).toBeNull();
+      expect(offer(page)).toBeNull();
+      expect(page.querySelector('nav[aria-label="Informações"]')).not.toBeNull();
+      expect([...page.querySelectorAll('main button')].some((b) => textOf(b) === 'Sair')).toBe(
+        true,
+      );
+    });
+
+    it.each<[string, CurrentUser | null]>([
+      ['a client', USER],
+      ['nobody (the person did not load)', null],
+    ])('does not ask for the professional profile for %s', async (_who, user) => {
+      const page = await render(user);
+
+      expect(get).not.toHaveBeenCalled();
+      expect(verificationCard(page)).toBeNull();
+      expect(professionalCard(page)).toBeNull();
+    });
+
+    it('asks for the profile when the person arrives after the page opened, and only once', async () => {
+      const page = await render(null);
+      expect(get).not.toHaveBeenCalled();
+
+      auth.user.set(PROFESSIONAL);
+      await fixture.whenStable();
+      auth.user.set({ ...PROFESSIONAL, name: 'Marina S.' });
+      await fixture.whenStable();
+
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(verificationCard(page)).not.toBeNull();
+    });
   });
 });

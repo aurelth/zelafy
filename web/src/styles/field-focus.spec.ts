@@ -60,6 +60,14 @@ describe('foco dos campos (sem borda azul)', () => {
     },
   );
 
+  it('a zona de envio da foto só mostra o contorno azul com o foco do teclado; arrastar acende a borda, e o mouse não muda nada', () => {
+    const rings = accentRings('app/features/atender/document-card.scss');
+
+    expect(rings).toContain('.zone:has(.file:focus-visible)');
+    expect(rings.filter((selector) => /hover|focus-within|:focus$/.test(selector))).toEqual([]);
+    expect(rings).toContain('.zone.dragging');
+  });
+
   it('campos de digitar ficam sem contorno azul global (o contorno vira transparente)', () => {
     const found = rules('styles.scss').find(
       (rule) => rule.selector.includes('input') && rule.selector.includes(':focus-visible'),

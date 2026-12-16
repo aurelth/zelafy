@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { USER, apiFailure, deferred, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { Harness, renderPage } from '../../../testing/login-harness';
+import { expectBackLinks, expectFormPageChrome, sendSubmit } from '../../../testing/page-chrome';
 import { CurrentUser } from '../../core/auth/auth.models';
 import { EditProfilePage } from './edit-profile-page';
 
@@ -32,26 +33,11 @@ describe('EditProfilePage', () => {
     beforeEach(() => render());
 
     it('has the title "Editar perfil", the web header and footer, and no tab bar', () => {
-      expect(textOf(h.$('h1')!)).toBe('Editar perfil');
-      expect(h.$('zf-site-header')).not.toBeNull();
-      expect(h.$('zf-site-footer')).not.toBeNull();
-      expect(h.$('zf-tab-bar')).toBeNull();
+      expectFormPageChrome(h, 'Editar perfil');
     });
 
     it('goes back to the profile from two places: the square button on the phone and "Perfil" on the web', () => {
-      const [phone, web] = h.$$<HTMLAnchorElement>('main > div a');
-
-      expect([phone.getAttribute('href'), web.getAttribute('href')]).toEqual([
-        '/perfil',
-        '/perfil',
-      ]);
-      expect([phone.getAttribute('aria-label'), web.getAttribute('aria-label')]).toEqual([
-        'Voltar para o Perfil',
-        'Voltar para o Perfil',
-      ]);
-      expect(phone.classList.contains('md:hidden')).toBe(true);
-      expect(web.classList.contains('hidden')).toBe(true);
-      expect(textOf(web)).toBe('Perfil');
+      expectBackLinks(h, { href: '/perfil', ariaLabel: 'Voltar para o Perfil', webText: 'Perfil' });
     });
 
     it('shows the name as a field to edit, filled with the name of today', () => {
@@ -117,10 +103,7 @@ describe('EditProfilePage', () => {
     });
 
     it('does not reload the page when the form is submitted', async () => {
-      const event = new Event('submit', { cancelable: true });
-
-      h.$('form')!.dispatchEvent(event);
-      await h.settle();
+      const event = await sendSubmit(h);
 
       expect(event.defaultPrevented).toBe(true);
     });

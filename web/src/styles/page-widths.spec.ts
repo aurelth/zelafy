@@ -53,4 +53,8 @@ describe('widths of the page columns', () => {
   it('keeps the atender column at the board width of 768 px', () => {
     expect(widths('features/atender/atender-page.ts')).toEqual(['768']);
   });
+
+  it('keeps the documents column at the board width of 768 px, the same as step 1', () => {
+    expect(widths('features/atender/documents-page.ts')).toEqual(['768']);
+  });
 });

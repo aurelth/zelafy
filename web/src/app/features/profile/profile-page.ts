@@ -1,25 +1,45 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { isProfessional, roleLabels } from '../../core/auth/roles';
+import { toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { Notice } from '../../shared/ui/notice/notice';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 import { initials } from '../../shared/util/person';
 import { SUPPORT_MAILTO } from '../../shared/util/support';
+import { ProfessionalProfileApi } from '../atender/professional-profile.api';
+import { ProfessionalProfile } from '../atender/professional-profile.models';
+import { ProfessionalCard } from './professional-card';
+import { VerificationCard } from './verification-card';
+
+/** A leitura do perfil de profissional: `missing` é o 404 (tem o papel, mas ainda não salvou o passo 1 do Atender). */
+type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
 
 /**
  * O perfil (desenho aprovado em 2026-12-15): quem entrou, o papel, "Editar perfil", o convite "Quer atender pelo
- * Zelafy?" (só para quem ainda não é profissional), os textos legais, o suporte e "Sair".
+ * Zelafy?" (para quem ainda não é profissional ou ainda não salvou o passo 1), o cartão da verificação e "Seu perfil
+ * de profissional" (só de profissional), os textos legais, o suporte e "Sair".
  *
  * Se a consulta de quem entrou falhou (a sessão vale, mas o nome não veio), a página tenta de novo ao abrir e,
  * enquanto isso, mostra "Sua conta" sem o celular, sem "Editar perfil" e sem o convite.
  *
- * "Quero atender" leva ao passo 1 do Atender (Etapa 2 do Mapa do MVP).
+ * "Quero atender" leva ao passo 1 do Atender (Etapa 2 do Mapa do MVP). O cartão da verificação é um só e muda com
+ * o estado: falta enviar, em análise, aprovado ou precisa de ajuste. Se o perfil de profissional não carregar,
+ * um aviso no lugar dos dois cartões; o resto da página segue.
  */
 @Component({
   selector: 'zf-profile-page',
@@ -28,11 +48,14 @@ import { SUPPORT_MAILTO } from '../../shared/util/support';
     Button,
     Icon,
     NgTemplateOutlet,
+    Notice,
+    ProfessionalCard,
     RouterLink,
     SiteFooter,
     SiteHeader,
     TabBar,
     ThemeToggle,
+    VerificationCard,
   ],
   host: {
     class: 'flex min-h-dvh flex-col pb-[calc(76px+env(safe-area-inset-bottom)+24px)] md:pb-0',
@@ -122,6 +145,25 @@ import { SUPPORT_MAILTO } from '../../shared/util/support';
         </section>
       }
 
+      @switch (professional()) {
+        @case ('loading') {
+          <p role="status" class="text-ink-muted m-0 text-[15px] leading-[normal]">
+            Carregando seu perfil de profissional…
+          </p>
+        }
+        @case ('ready') {
+          @if (profile(); as saved) {
+            <zf-verification-card [verification]="saved.verification" />
+            <zf-professional-card [profile]="saved" />
+          }
+        }
+        @case ('failed') {
+          <zf-notice kind="error"
+            >Não deu para carregar seu perfil de profissional agora.</zf-notice
+          >
+        }
+      }
+
       <nav
         aria-label="Informações"
         class="border-line bg-surface flex flex-col overflow-hidden rounded-[18px] border"
@@ -175,15 +217,43 @@ export class ProfilePage {
 
   protected readonly letters = computed(() => initials(this.auth.user()?.name));
   protected readonly roles = computed(() => roleLabels(this.auth.user()?.roles));
-  /** O convite só vale para quem já sabemos quem é e ainda não atende. */
+  protected readonly professional = signal<ProfessionalPhase>('idle');
+  protected readonly profile = signal<ProfessionalProfile | null>(null);
+
+  /**
+   * O convite vale para quem já sabemos quem é e ainda não atende, e também para quem tem o papel de profissional
+   * (escolheu "Profissional" no cadastro) mas ainda não salvou o passo 1: sem ele não haveria por onde começar.
+   */
   protected readonly invitesToOffer = computed(() => {
     const user = this.auth.user();
-    return user !== null && !isProfessional(user.roles);
+    if (user === null) {
+      return false;
+    }
+    return !isProfessional(user.roles) || this.professional() === 'missing';
   });
+
+  private readonly api = inject(ProfessionalProfileApi);
 
   constructor() {
     if (!this.auth.user()) {
       void this.auth.loadUser();
+    }
+    // O perfil de profissional só é lido quando se sabe que a pessoa é profissional, uma vez por abertura.
+    effect(() => {
+      const user = this.auth.user();
+      if (user && isProfessional(user.roles) && untracked(this.professional) === 'idle') {
+        untracked(() => void this.loadProfessional());
+      }
+    });
+  }
+
+  private async loadProfessional(): Promise<void> {
+    this.professional.set('loading');
+    try {
+      this.profile.set(await this.api.get());
+      this.professional.set('ready');
+    } catch (error: unknown) {
+      this.professional.set(toProblem(error).status === 404 ? 'missing' : 'failed');
     }
   }
 }
