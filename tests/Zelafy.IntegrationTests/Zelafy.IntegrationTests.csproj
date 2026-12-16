@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\Zelafy.Api\Zelafy.Api.csproj" />
     <ProjectReference Include="..\..\src\Zelafy.Persistence\Zelafy.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Infrastructure\Zelafy.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\Zelafy.Marketplace.Infrastructure\Zelafy.Marketplace.Infrastructure.csproj" />
     <ProjectReference Include="..\Zelafy.TestSupport\Zelafy.TestSupport.csproj" />
   </ItemGroup>
 

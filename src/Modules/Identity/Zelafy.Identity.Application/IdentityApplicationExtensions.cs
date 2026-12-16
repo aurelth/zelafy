@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Zelafy.Identity.Application.Contracts;
 using Zelafy.SharedKernel.Cqrs;
 
 namespace Zelafy.Identity.Application;
@@ -25,6 +26,7 @@ public static class IdentityApplicationExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TermsOptions>, TermsOptionsValidator>());
 
         services.TryAddScoped<SessionIssuer>();
+        services.TryAddScoped<IUserRoleGrants, UserRoleGrants>();
 
         return services.AddCqrs(typeof(IdentityApplicationExtensions).Assembly);
     }

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
+    <ProjectReference Include="..\Zelafy.Marketplace.Domain\Zelafy.Marketplace.Domain.csproj" />
+    <!-- Só o namespace Zelafy.Identity.Application.Contracts: uma regra de arquitetura confere que nada mais é usado. -->
+    <ProjectReference Include="..\..\Identity\Zelafy.Identity.Application\Zelafy.Identity.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelafy.UnitTests" />
+  </ItemGroup>
+
+</Project>

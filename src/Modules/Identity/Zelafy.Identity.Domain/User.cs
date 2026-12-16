@@ -106,4 +106,29 @@ public sealed class User
         Name = name;
         return Result.Success();
     }
+
+    /// <summary>
+    /// Dá mais um papel a quem já concluiu o cadastro (por exemplo, o de profissional a quem entrou como cliente).
+    /// Quem já tem o papel continua como está: dar de novo não repete nem falha, para a ação poder ser repetida.
+    /// Antes do cadastro não há papel a somar: os papéis nascem junto com o nome e o aceite dos termos.
+    /// </summary>
+    public Result GrantRole(UserRole role)
+    {
+        if (!Enum.IsDefined(role))
+        {
+            throw new ArgumentOutOfRangeException(nameof(role), role, "Papel desconhecido.");
+        }
+
+        if (!IsProfileComplete)
+        {
+            return Result.Failure(IdentityErrors.ProfileIncomplete);
+        }
+
+        if (!_roles.Contains(role))
+        {
+            _roles.Add(role);
+        }
+
+        return Result.Success();
+    }
 }
