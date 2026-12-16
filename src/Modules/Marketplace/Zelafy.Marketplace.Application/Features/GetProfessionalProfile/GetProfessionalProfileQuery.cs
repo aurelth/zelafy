@@ -7,10 +7,11 @@ public sealed record GetProfessionalProfileQuery(Guid UserId) : IQuery<Professio
 
 /// <summary>
 /// O perfil como a própria pessoa o vê: os códigos dos serviços e das cidades (o texto que se lê é do front-end), o
-/// "Sobre você" (vazio se não escreveu) e quando foi trocado pela última vez.
+/// "Sobre você" (vazio se não escreveu), quando foi trocado pela última vez e a situação da verificação dos documentos.
 /// </summary>
 public sealed record ProfessionalProfileView(
     IReadOnlyList<string> Services,
     IReadOnlyList<string> Cities,
     string About,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    VerificationView Verification);

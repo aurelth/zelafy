@@ -37,6 +37,10 @@ public class ApiFactory : WebApplicationFactory<Program>
     // Os testes de login falam com o banco de verdade e precisam da transação real; os demais não.
     protected virtual bool UseFakeAtomicWork => true;
 
+    // Onde os testes guardam as fotos dos documentos: na memória do processo de teste. A produção não aceita isso, e o
+    // host de produção dos testes (ProductionApiFactory) fica sem armazenamento, como o servidor ainda está.
+    protected virtual string DocumentStorage => "Memory";
+
     // Prazo da checagem de prontidão; nulo deixa valer o padrão da aplicação.
     protected virtual string? ReadinessTimeout => null;
 
@@ -58,10 +62,12 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         // Os testes que não falam de limite de pedidos fazem muitos pedidos do mesmo "endereço" (nenhum): sem isto
         // bateriam no limite de produção. Os testes do limite sobrescrevem estes valores.
-        foreach (var rule in new[] { "AuthCode", "AuthVerify", "AuthGeneral" })
+        foreach (var rule in new[] { "AuthCode", "AuthVerify", "AuthGeneral", "DocumentUpload" })
         {
             builder.UseSetting($"RateLimiting:{rule}:PermitLimit", "100000");
         }
+
+        builder.UseSetting("Marketplace:Documents:Storage", DocumentStorage);
 
         // O teto de SMS do sistema inteiro: os testes de login dividem um banco e criam muitos desafios. Os testes do
         // teto trocam estes valores em ExtraSettings, mais abaixo.
@@ -106,6 +112,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 public sealed class ProductionApiFactory : ApiFactory
 {
     protected override string EnvironmentName => "Production";
+
+    protected override string DocumentStorage => string.Empty;
 
     protected override string? MinimumLevel => null;
 }

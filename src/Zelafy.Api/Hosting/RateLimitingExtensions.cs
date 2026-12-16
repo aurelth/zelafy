@@ -37,6 +37,7 @@ internal static class RateLimitingExtensions
             limiter.AddPolicy(RateLimitPolicies.AuthCode, context => PartitionOf(context, rules => rules.AuthCode));
             limiter.AddPolicy(RateLimitPolicies.AuthVerify, context => PartitionOf(context, rules => rules.AuthVerify));
             limiter.AddPolicy(RateLimitPolicies.AuthGeneral, context => PartitionOf(context, rules => rules.AuthGeneral));
+            limiter.AddPolicy(RateLimitPolicies.DocumentUpload, context => PartitionOf(context, rules => rules.DocumentUpload));
         });
 
         return services;

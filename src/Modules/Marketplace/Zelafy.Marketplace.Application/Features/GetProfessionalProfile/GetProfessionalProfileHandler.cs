@@ -5,15 +5,17 @@ using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Marketplace.Application.Features.GetProfessionalProfile;
 
-internal sealed class GetProfessionalProfileHandler(IProfessionalProfileRepository profiles)
+internal sealed class GetProfessionalProfileHandler(IProfessionalProfileRepository profiles, IVerificationDocumentRepository documents)
     : IQueryHandler<GetProfessionalProfileQuery, ProfessionalProfileView>
 {
     public async Task<Result<ProfessionalProfileView>> Handle(GetProfessionalProfileQuery query, CancellationToken cancellationToken)
     {
         var profile = await profiles.Find(query.UserId, cancellationToken);
+        if (profile is null)
+        {
+            return Result.Failure<ProfessionalProfileView>(MarketplaceErrors.ProfessionalProfileNotFound);
+        }
 
-        return profile is null
-            ? Result.Failure<ProfessionalProfileView>(MarketplaceErrors.ProfessionalProfileNotFound)
-            : ProfessionalProfileViews.Of(profile);
+        return ProfessionalProfileViews.Of(profile, await documents.List(query.UserId, cancellationToken));
     }
 }

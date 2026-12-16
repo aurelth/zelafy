@@ -20,25 +20,7 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
 {
     private IdentityApiFactory Factory => fixture.Factory;
 
-    private sealed record SignedIn(LoginClient Client, (string Formatted, string E164) Phone, string AccessToken, Guid UserId);
-
-    // Entra com um celular novo; quem pede conclui o cadastro (como cliente, por padrão) ou fica sem concluí-lo.
-    private async Task<SignedIn> SignIn(string? startingRole = "client")
-    {
-        var phone = TestPhones.New();
-        var client = LoginClient.For(Factory);
-        var token = await client.LogIn(Factory, phone);
-        var userId = Guid.Parse(new JsonWebToken(token).Subject);
-
-        if (startingRole is not null)
-        {
-            var completed = await client.Profile(token, new { name = "Maria Souza", role = startingRole });
-            completed.StatusCode.Should().Be(HttpStatusCode.OK);
-            token = (await Json(completed)).GetProperty("accessToken").GetString()!;
-        }
-
-        return new SignedIn(client, phone, token, userId);
-    }
+    private Task<SignedIn> SignIn(string? startingRole = "client") => MarketplaceSignIn.SignIn(Factory, startingRole);
 
     private static string[] RolesIn(string accessToken)
         => new JsonWebToken(accessToken).Claims.Where(claim => claim.Type == "role").Select(claim => claim.Value).ToArray();

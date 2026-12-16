@@ -123,6 +123,35 @@ internal sealed class LoginClient(HttpClient http)
     public Task<HttpResponseMessage> SaveProfessionalProfile(string? bearer, object? body)
         => Send(HttpMethod.Put, "/api/marketplace/professional-profile", body, bearer);
 
+    /// <summary>Envia a foto de um documento de quem está logado, como o formulário do navegador: um campo "file" em multipart.</summary>
+    public async Task<HttpResponseMessage> UploadDocument(
+        string? bearer,
+        string type,
+        byte[] bytes,
+        string fileName = "foto.jpg",
+        string contentType = "image/jpeg",
+        string field = "file")
+    {
+        using var part = new ByteArrayContent(bytes);
+        part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        using var form = new MultipartFormDataContent { { part, field, fileName } };
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/marketplace/professional-profile/documents/{type}") { Content = form };
+        if (bearer is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
+        }
+
+        return await http.SendAsync(request);
+    }
+
+    /// <summary>Tira a foto de um documento de quem está logado.</summary>
+    public Task<HttpResponseMessage> RemoveDocument(string? bearer, string type)
+        => Send(HttpMethod.Delete, $"/api/marketplace/professional-profile/documents/{type}", body: null, bearer);
+
+    /// <summary>Manda os documentos de quem está logado para análise.</summary>
+    public Task<HttpResponseMessage> SubmitVerification(string? bearer)
+        => Send(HttpMethod.Post, "/api/marketplace/professional-profile/verification", body: null, bearer);
+
     public Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null) => Send(HttpMethod.Post, path, body, bearer);
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)

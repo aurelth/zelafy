@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Zelafy.Marketplace.Infrastructure.Data;
 using Zelafy.SharedKernel.Persistence;
@@ -36,7 +37,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'migrations_history')")).Should().Be(2);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'migrations_history')")).Should().Be(4);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -120,6 +121,103 @@ public class MarketplaceMigrationTests
         var id = Guid.NewGuid();
         var insert = "INSERT INTO marketplace.professional_profiles (user_id, services, cities, about, created_at, updated_at) "
             + $"VALUES ('{id}', ARRAY['cleaning'], ARRAY['blumenau'], '', now(), now())";
+        await database.Execute(insert);
+
+        var again = () => database.Execute(insert);
+
+        await again.Should().ThrowAsync<PostgresException>().Where(error => error.SqlState == PostgresErrorCodes.UniqueViolation);
+    }
+
+    private const string InitialMigration = "20261215231203_Initial";
+
+    [Fact]
+    public async Task ProfilesThatExistedBeforeTheDocuments_StartWithTheVerificationOpen()
+    {
+        await using var database = await TestDatabase.Create();
+        await using (var dataSource = NpgsqlDataSource.Create(database.ConnectionString))
+        await using (var db = new MarketplaceDbContext(MarketplaceDbOptions.For(dataSource)))
+        {
+            await db.Database.GetService<IMigrator>().MigrateAsync(InitialMigration);
+        }
+
+        var id = Guid.NewGuid();
+        await database.Execute(
+            "INSERT INTO marketplace.professional_profiles (user_id, services, cities, about, created_at, updated_at) "
+            + $"VALUES ('{id}', ARRAY['cleaning'], ARRAY['blumenau'], 'Já existia.', now(), now())");
+
+        await Migrate(database);
+
+        (await database.Scalar<string>("SELECT status FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id)))
+            .Should().Be("Incomplete");
+        (await database.Scalar<string>("SELECT review_note FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id)))
+            .Should().BeEmpty();
+        (await database.Scalar<DateTimeOffset?>("SELECT submitted_at FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id)))
+            .Should().BeNull();
+        (await database.Scalar<string>("SELECT about FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id)))
+            .Should().Be("Já existia.", "o que a pessoa já tinha salvo continua igual");
+    }
+
+    [Fact]
+    public async Task TheVerificationColumns_FollowTheConventions()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+
+        async Task<(string Type, string Nullable, int? Length)> Column(string table, string column)
+        {
+            await using var connection = await database.Open();
+            await using var command = new NpgsqlCommand(
+                "SELECT data_type, is_nullable, character_maximum_length FROM information_schema.columns "
+                + "WHERE table_schema = 'marketplace' AND table_name = @table AND column_name = @column",
+                connection);
+            command.Parameters.AddWithValue("table", table);
+            command.Parameters.AddWithValue("column", column);
+            await using var reader = await command.ExecuteReaderAsync();
+            (await reader.ReadAsync()).Should().BeTrue($"{table}.{column} precisa existir");
+            return (reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2));
+        }
+
+        (await Column("professional_profiles", "status")).Should().Be(("character varying", "NO", 20));
+        (await Column("professional_profiles", "review_note")).Should().Be(("character varying", "NO", 300));
+        (await Column("professional_profiles", "submitted_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("professional_profiles", "reviewed_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("verification_documents", "user_id")).Should().Be(("uuid", "NO", null));
+        (await Column("verification_documents", "type")).Should().Be(("character varying", "NO", 20));
+        (await Column("verification_documents", "storage_key")).Should().Be(("character varying", "NO", 200));
+        (await Column("verification_documents", "content_type")).Should().Be(("character varying", "NO", 20));
+        (await Column("verification_documents", "size_bytes")).Should().Be(("bigint", "NO", null));
+        (await Column("verification_documents", "file_name")).Should().Be(("character varying", "NO", 100));
+        (await Column("verification_documents", "uploaded_at")).Should().Be(("timestamp with time zone", "NO", null));
+        (await Column("discarded_documents", "storage_key")).Should().Be(("character varying", "NO", 200));
+        (await Column("discarded_documents", "discarded_at")).Should().Be(("timestamp with time zone", "NO", null));
+    }
+
+    [Fact]
+    public async Task ThereIsOneDocumentOfEachTypePerPerson_EnforcedByTheDatabase()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+        var id = Guid.NewGuid();
+        string Insert(string type, string key) =>
+            "INSERT INTO marketplace.verification_documents (user_id, type, storage_key, content_type, size_bytes, file_name, uploaded_at) "
+            + $"VALUES ('{id}', '{type}', '{key}', 'image/jpeg', 10, 'foto.jpg', now())";
+        await database.Execute(Insert("id-front", "k1"));
+        await database.Execute(Insert("id-back", "k2"));
+
+        var again = () => database.Execute(Insert("id-front", "k3"));
+
+        await again.Should().ThrowAsync<PostgresException>().Where(error => error.SqlState == PostgresErrorCodes.UniqueViolation);
+        (await database.Scalar<long>(
+            "SELECT count(*) FROM information_schema.key_column_usage WHERE table_schema = 'marketplace' "
+            + "AND constraint_name = 'pk_verification_documents'")).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task TheListOfFilesToErase_RefusesTheSameKeyTwice()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+        var insert = "INSERT INTO marketplace.discarded_documents (storage_key, discarded_at) VALUES ('verification/x/id-front/1', now())";
         await database.Execute(insert);
 
         var again = () => database.Execute(insert);

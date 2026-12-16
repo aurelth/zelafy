@@ -10,6 +10,10 @@ internal sealed class MarketplaceDbContext(DbContextOptions<MarketplaceDbContext
 
     public DbSet<ProfessionalProfile> ProfessionalProfiles => Set<ProfessionalProfile>();
 
+    public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
+
+    public DbSet<DiscardedDocument> DiscardedDocuments => Set<DiscardedDocument>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

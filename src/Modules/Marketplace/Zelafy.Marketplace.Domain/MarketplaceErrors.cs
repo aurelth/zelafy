@@ -14,6 +14,27 @@ public static class MarketplaceErrors
     public static readonly Error InvalidAbout =
         Error.Validation("marketplace.about.invalid", "Escreva até 300 caracteres, só com texto.");
 
+    public static readonly Error InvalidDocumentType =
+        Error.Validation("marketplace.document.type_invalid", "Esse documento não está na lista.");
+
+    public static readonly Error DocumentFormatInvalid =
+        Error.Validation("marketplace.document.format_invalid", "Envie uma foto em JPG ou PNG.");
+
+    public static readonly Error DocumentTooLarge =
+        Error.Validation("marketplace.document.too_large", "A foto passa de 10 MB. Envie uma menor.");
+
+    public static readonly Error DocumentsMissing =
+        Error.Validation("marketplace.verification.documents_missing", "Envie os quatro documentos para mandar para análise.");
+
+    public static readonly Error InvalidReviewNote =
+        Error.Validation("marketplace.verification.note_invalid", "Escreva o motivo, com até 300 caracteres, só com texto.");
+
+    public static readonly Error VerificationLocked =
+        Error.Conflict("marketplace.verification.locked", "Os documentos não podem ser trocados agora: estão em análise ou já foram aprovados.");
+
+    public static readonly Error VerificationNotInReview =
+        Error.Conflict("marketplace.verification.not_in_review", "Só dá para decidir sobre documentos que estão em análise.");
+
     public static readonly Error ProfessionalProfileNotFound =
         Error.NotFound("marketplace.professional_profile.not_found", "O perfil de profissional ainda não foi preenchido.");
 }
