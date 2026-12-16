@@ -22,7 +22,7 @@ import { UserMenu } from '../user-menu/user-menu';
   template: `
     <header class="border-line bg-surface relative z-10 border-b">
       <div
-        class="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-6 py-4"
+        class="mx-auto flex max-w-[1228px] flex-wrap items-center justify-between gap-4 px-6 py-4"
       >
         <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
           <zf-logo />

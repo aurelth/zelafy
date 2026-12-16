@@ -31,7 +31,7 @@ const NAME_MAX_LENGTH = 80;
   template: `
     <zf-site-header />
     <main
-      class="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-5 pt-3 pb-6 md:gap-5 md:px-6 md:pt-12 md:pb-16"
+      class="mx-auto flex w-full max-w-[688px] flex-1 flex-col gap-4 px-5 pt-3 pb-6 md:gap-5 md:px-6 md:pt-12 md:pb-16"
     >
       <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-5">
         <a

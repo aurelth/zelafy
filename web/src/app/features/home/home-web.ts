@@ -26,7 +26,7 @@ import {
   host: { class: 'hidden md:block' },
   template: `
     <section class="bg-surface-soft">
-      <div class="mx-auto flex max-w-[1180px] flex-wrap items-center gap-10 px-6 py-16">
+      <div class="mx-auto flex max-w-[1228px] flex-wrap items-center gap-10 px-6 py-16">
         <div class="flex min-w-0 flex-[1_1_520px] flex-col gap-[22px]">
           <h1 class="m-0 text-[50px] leading-[1.08] tracking-[-0.035em]">
             O serviço que você precisa, com quem você pode confiar.
@@ -66,7 +66,7 @@ import {
         </div>
 
         <div
-          class="bg-panel flex min-w-0 flex-[1_1_380px] flex-col gap-[18px] rounded-3xl p-6 text-white dark:shadow-[inset_0_0_0_1px_var(--zf-border)]"
+          class="bg-panel flex min-w-0 flex-[1_1_428px] flex-col gap-[18px] rounded-3xl p-6 text-white dark:shadow-[inset_0_0_0_1px_var(--zf-border)]"
         >
           <div class="flex items-center justify-between gap-3">
             <span class="text-on-panel text-[13px] font-semibold">{{ example.title }}</span>
@@ -114,7 +114,7 @@ import {
       </div>
     </section>
 
-    <section class="mx-auto max-w-[1180px] px-6 pt-16 pb-6">
+    <section class="mx-auto max-w-[1228px] px-6 pt-16 pb-6">
       <h2 class="m-0 mb-6 text-[30px]">O que você precisa?</h2>
       <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
         @for (service of services; track service.name) {
@@ -135,7 +135,7 @@ import {
       </div>
     </section>
 
-    <section id="como" class="mx-auto max-w-[1180px] px-6 py-12">
+    <section id="como" class="mx-auto max-w-[1228px] px-6 py-12">
       <h2 class="m-0 mb-6 text-[30px]">Como funciona</h2>
       <ol
         role="list"
@@ -159,7 +159,7 @@ import {
     </section>
 
     <section id="orcamentos" class="border-line bg-surface border-y">
-      <div class="mx-auto flex max-w-[1180px] flex-wrap items-center gap-14 px-6 py-[72px]">
+      <div class="mx-auto flex max-w-[1228px] flex-wrap items-center gap-14 px-6 py-[72px]">
         <div class="flex min-w-0 flex-[1_1_400px] flex-col gap-5">
           <span class="text-link text-xs font-extrabold tracking-[0.08em] uppercase">
             Orçamentos
@@ -191,7 +191,7 @@ import {
         <div
           role="img"
           [attr.aria-label]="quotes.label"
-          class="bg-surface-soft pointer-events-none relative min-w-0 flex-[1_1_440px] cursor-default overflow-hidden rounded-[28px] px-8 pt-8 select-none"
+          class="bg-surface-soft pointer-events-none relative min-w-0 flex-[1_1_504px] cursor-default overflow-hidden rounded-[28px] px-8 pt-8 select-none"
         >
           <div
             class="bg-surface flex min-h-[380px] flex-col gap-1.5 rounded-t-[20px] px-[22px] pt-[22px]"
@@ -250,7 +250,7 @@ import {
       class="bg-panel text-white dark:shadow-[inset_0_0_0_1px_var(--zf-border)]"
     >
       <div
-        class="mx-auto grid max-w-[1180px] grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-7 px-6 py-12"
+        class="mx-auto grid max-w-[1228px] grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-7 px-6 py-12"
       >
         @for (item of trust; track item.title) {
           <div class="flex flex-col gap-2">
@@ -266,7 +266,7 @@ import {
       </div>
     </section>
 
-    <section id="duvidas" class="mx-auto max-w-[1180px] px-6 py-[72px]">
+    <section id="duvidas" class="mx-auto max-w-[1228px] px-6 py-[72px]">
       <div class="flex flex-wrap items-start gap-x-[72px] gap-y-10">
         <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-3">
           <h2 class="m-0 text-[34px] leading-[1.12] tracking-[-0.035em]">Perguntas frequentes</h2>
