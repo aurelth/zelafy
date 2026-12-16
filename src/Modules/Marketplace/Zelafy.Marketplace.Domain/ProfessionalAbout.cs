@@ -1,4 +1,3 @@
-using System.Text;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Marketplace.Domain;
@@ -14,27 +13,7 @@ public static class ProfessionalAbout
     public const int MaxLength = 300;
 
     public static Result<string> Normalize(string? input)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return Result.Success(string.Empty);
-        }
-
-        string composed;
-        try
-        {
-            composed = input.Normalize(NormalizationForm.FormC);
-        }
-        catch (ArgumentException)
-        {
-            // Texto que não é Unicode válido (por exemplo, metade de um par substituto).
-            return Result.Failure<string>(MarketplaceErrors.InvalidAbout);
-        }
-
-        var value = composed.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
-
-        return value.Length <= MaxLength && value.All(c => c == '\n' || !char.IsControl(c))
+        => PlainText.Normalize(input, MaxLength) is { } value
             ? Result.Success(value)
             : Result.Failure<string>(MarketplaceErrors.InvalidAbout);
-    }
 }

@@ -36,4 +36,45 @@ public class ProductionConfigurationTests(ProductionApiFactory factory) : IClass
             .Where(logEvent => logEvent.Source()?.StartsWith("Microsoft", StringComparison.Ordinal) == true)
             .Should().OnlyContain(logEvent => logEvent.Level >= LogEventLevel.Warning);
     }
+
+    [Fact]
+    public void InProduction_ThePhotosOfDocumentsCannotBeKeptInMemory_TheApiRefusesToStart()
+    {
+        using var withMemory = new ProductionWithMemoryStorageApiFactory();
+
+        var start = () => withMemory.CreateClient();
+
+        var failure = start.Should().Throw<Exception>().Which;
+        Flatten(failure).Should().Contain("Marketplace:Documents:Storage");
+    }
+
+    private static string Flatten(Exception exception)
+    {
+        List<string> messages = [];
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            messages.Add(current.Message);
+            if (current is AggregateException aggregate)
+            {
+                messages.AddRange(aggregate.InnerExceptions.Select(inner => inner.Message));
+            }
+
+            if (current is Microsoft.Extensions.Options.OptionsValidationException validation)
+            {
+                messages.AddRange(validation.Failures);
+            }
+        }
+
+        return string.Join('\n', messages);
+    }
+}
+
+/// <summary>O host de produção com o armazenamento em memória, que a produção não aceita.</summary>
+public sealed class ProductionWithMemoryStorageApiFactory : ApiFactory
+{
+    protected override string EnvironmentName => "Production";
+
+    protected override string DocumentStorage => "Memory";
+
+    protected override string? MinimumLevel => null;
 }

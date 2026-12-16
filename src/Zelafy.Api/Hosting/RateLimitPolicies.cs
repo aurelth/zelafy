@@ -8,4 +8,6 @@ internal static class RateLimitPolicies
     public const string AuthVerify = "auth-verify";
 
     public const string AuthGeneral = "auth-general";
+
+    public const string DocumentUpload = "document-upload";
 }

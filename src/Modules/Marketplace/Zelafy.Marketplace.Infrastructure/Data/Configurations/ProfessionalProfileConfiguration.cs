@@ -25,5 +25,12 @@ internal sealed class ProfessionalProfileConfiguration : IEntityTypeConfiguratio
         // Propriedades só com get não entram no modelo por convenção: o construtor privado precisa delas mapeadas.
         profile.Property(p => p.CreatedAt);
         profile.Property(p => p.UpdatedAt);
+
+        // A verificação dos documentos. O estado é guardado pelo nome (legível em uma consulta e a salvo de a ordem do
+        // enum mudar); o motivo do pedido de ajuste é vazio quando não há; os instantes são nulos até acontecerem.
+        profile.Property(p => p.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        profile.Property(p => p.ReviewNote).HasMaxLength(ReviewNotes.MaxLength).IsRequired();
+        profile.Property(p => p.SubmittedAt);
+        profile.Property(p => p.ReviewedAt);
     }
 }

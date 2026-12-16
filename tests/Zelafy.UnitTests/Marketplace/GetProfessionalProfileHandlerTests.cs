@@ -14,7 +14,7 @@ public class GetProfessionalProfileHandlerTests
         var userId = Guid.NewGuid();
         await profiles.Add(ProfessionalProfile.Create(userId, ["plumbing", "cleaning"], ["itajai"], "Encanador há 10 anos.", Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles).Handle(new GetProfessionalProfileQuery(userId), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(userId), default);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Services.Should().Equal("cleaning", "plumbing");
@@ -29,7 +29,7 @@ public class GetProfessionalProfileHandlerTests
         var profiles = new InMemoryProfiles(new CallLog());
         await profiles.Add(ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["itajai"], null, Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles).Handle(new GetProfessionalProfileQuery(Guid.NewGuid()), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(Guid.NewGuid()), default);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.ProfessionalProfileNotFound);
@@ -44,8 +44,64 @@ public class GetProfessionalProfileHandlerTests
         await profiles.Add(ProfessionalProfile.Create(theirs, ["painting"], ["joinville"], "Não é meu.", Now).Value, default);
         await profiles.Add(ProfessionalProfile.Create(mine, ["cleaning"], ["itajai"], "É meu.", Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles).Handle(new GetProfessionalProfileQuery(mine), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(mine), default);
 
         result.Value.About.Should().Be("É meu.");
+    }
+
+    [Fact]
+    public async Task ShowsTheVerificationWithTheDocumentsInTheOrderOfTheScreen()
+    {
+        var world = new VerificationWorld();
+        await world.Upload("proof-of-address", fileName: "conta-de-luz.png");
+        await world.Upload("id-front", fileName: "rg.jpg");
+
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+            .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
+
+        result.Value.Verification.Status.Should().Be("incomplete");
+        result.Value.Verification.Note.Should().BeEmpty();
+        result.Value.Verification.Documents.Select(item => item.Type).Should().Equal("id-front", "proof-of-address");
+        result.Value.Verification.Documents.Select(item => item.FileName).Should().Equal("rg.jpg", "conta-de-luz.png");
+    }
+
+    [Theory]
+    [InlineData("in-review", null)]
+    [InlineData("approved", null)]
+    [InlineData("needs-adjustment", "A selfie ficou escura.")]
+    public async Task ShowsEachStateOfTheVerification_WithTheNoteOnlyWhenThereIsOne(string state, string? note)
+    {
+        var world = new VerificationWorld();
+        await world.UploadAll();
+        world.Profile.Submit(VerificationWorld.AllFour, world.Clock.GetUtcNow());
+        if (state == "approved")
+        {
+            world.Profile.Approve(world.Clock.GetUtcNow());
+        }
+        else if (state == "needs-adjustment")
+        {
+            world.Profile.RequestAdjustment(note, world.Clock.GetUtcNow());
+        }
+
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+            .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
+
+        result.Value.Verification.Status.Should().Be(state);
+        result.Value.Verification.Note.Should().Be(note ?? string.Empty);
+        result.Value.Verification.Documents.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task NeverShowsTheDocumentsOfAnotherPerson()
+    {
+        var world = new VerificationWorld();
+        var other = Guid.NewGuid();
+        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, world.Clock.GetUtcNow()).Value);
+        await world.Upload("selfie", userId: other);
+
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+            .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
+
+        result.Value.Verification.Documents.Should().BeEmpty();
     }
 }

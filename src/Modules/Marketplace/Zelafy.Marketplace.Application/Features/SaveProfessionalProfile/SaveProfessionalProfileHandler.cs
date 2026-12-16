@@ -10,6 +10,7 @@ namespace Zelafy.Marketplace.Application.Features.SaveProfessionalProfile;
 internal sealed class SaveProfessionalProfileHandler(
     IUserRoleGrants roles,
     IProfessionalProfileRepository profiles,
+    IVerificationDocumentRepository documents,
     TimeProvider time)
     : ICommandHandler<SaveProfessionalProfileCommand, ProfessionalProfileView>
 {
@@ -39,6 +40,9 @@ internal sealed class SaveProfessionalProfileHandler(
 
             profile = created.Value;
             await profiles.Add(profile, cancellationToken);
+
+            // Um perfil que acaba de nascer ainda não tem documento nenhum.
+            return ProfessionalProfileViews.Of(profile, []);
         }
         else
         {
@@ -51,6 +55,6 @@ internal sealed class SaveProfessionalProfileHandler(
             await profiles.Update(profile, cancellationToken);
         }
 
-        return ProfessionalProfileViews.Of(profile);
+        return ProfessionalProfileViews.Of(profile, await documents.List(command.UserId, cancellationToken));
     }
 }

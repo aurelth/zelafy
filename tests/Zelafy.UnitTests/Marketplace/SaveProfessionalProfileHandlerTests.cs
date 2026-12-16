@@ -15,6 +15,7 @@ public class SaveProfessionalProfileHandlerTests
         public World()
         {
             Profiles = new InMemoryProfiles(Log);
+            Documents = new InMemoryDocuments(Log);
             Roles = new FakeRoleGrants(Log);
         }
 
@@ -24,6 +25,8 @@ public class SaveProfessionalProfileHandlerTests
 
         public InMemoryProfiles Profiles { get; }
 
+        public InMemoryDocuments Documents { get; }
+
         public FakeRoleGrants Roles { get; }
 
         public Task<Result<ProfessionalProfileView>> Save(
@@ -32,7 +35,7 @@ public class SaveProfessionalProfileHandlerTests
             string about = "8 anos de experiência.",
             Guid? userId = null)
         {
-            var handler = new SaveProfessionalProfileHandler(Roles, Profiles, Clock);
+            var handler = new SaveProfessionalProfileHandler(Roles, Profiles, Documents, Clock);
             var command = new SaveProfessionalProfileCommand(
                 userId ?? UserId,
                 services ?? ["air-conditioning", "electrical"],
@@ -103,7 +106,7 @@ public class SaveProfessionalProfileHandlerTests
         profile.CreatedAt.Should().Be(world.Clock.GetUtcNow().AddDays(-3));
         world.Profiles.Added.Should().HaveCount(1);
         world.Profiles.Updated.Should().ContainSingle().Which.Should().BeSameAs(profile);
-        world.Log.Calls.Should().Equal("grant", "find", "add", "grant", "find", "update");
+        world.Log.Calls.Should().Equal("grant", "find", "add", "grant", "find", "update", "list-documents");
         result.Value.Services.Should().Equal("painting");
     }
 
@@ -177,5 +180,38 @@ public class SaveProfessionalProfileHandlerTests
         result.Error.Should().Be(MarketplaceErrors.InvalidServices);
         world.Profiles.Items.Single().Services.Should().Equal("air-conditioning", "electrical");
         world.Profiles.Updated.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ANewProfile_StartsWithTheVerificationOpenAndEmpty()
+    {
+        var world = new World();
+
+        var result = await world.Save();
+
+        result.Value.Verification.Status.Should().Be("incomplete");
+        result.Value.Verification.Note.Should().BeEmpty();
+        result.Value.Verification.Documents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SavingTheProfileAgain_KeepsTheDocumentsAndTheStateOfTheVerification()
+    {
+        var world = new World();
+        await world.Save();
+        var profile = world.Profiles.Items.Single();
+        foreach (var type in new[] { "id-front", "id-back", "selfie", "proof-of-address" })
+        {
+            world.Documents.Items.Add(VerificationDocument.Create(UserId, type, $"verification/x/{type}/1", "image/jpeg", 10, "foto.jpg", world.Clock.GetUtcNow()));
+        }
+
+        profile.Submit(["id-front", "id-back", "selfie", "proof-of-address"], world.Clock.GetUtcNow());
+
+        var result = await world.Save(about: "Agora com outro texto.");
+
+        result.Value.About.Should().Be("Agora com outro texto.");
+        result.Value.Verification.Status.Should().Be("in-review");
+        result.Value.Verification.Documents.Should().HaveCount(4);
+        profile.Status.Should().Be(VerificationStatus.InReview);
     }
 }

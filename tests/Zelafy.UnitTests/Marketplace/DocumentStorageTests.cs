@@ -1,0 +1,166 @@
+using Microsoft.Extensions.Options;
+using Zelafy.Marketplace.Infrastructure.Storage;
+
+namespace Zelafy.UnitTests.Marketplace;
+
+public class DocumentStorageTests
+{
+    private static MemoryStream Bytes(int length, byte fill = 7) => new(Enumerable.Repeat(fill, length).ToArray());
+
+    [Fact]
+    public async Task WhatIsPut_CanBeReadBack_AndDeleting_RemovesIt()
+    {
+        var storage = new InMemoryDocumentStorage();
+
+        await storage.Put("a/b", Bytes(10), "image/jpeg", default);
+
+        storage.Read("a/b").Should().HaveCount(10);
+        storage.Count.Should().Be(1);
+        storage.UsedBytes.Should().Be(10);
+
+        await storage.Delete("a/b", default);
+
+        storage.Read("a/b").Should().BeNull();
+        storage.Count.Should().Be(0);
+        storage.UsedBytes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ReadingWhatWasNeverPut_GivesNothing_AndDeletingItIsNotAnError()
+    {
+        var storage = new InMemoryDocumentStorage();
+
+        storage.Read("nao-existe").Should().BeNull();
+        await storage.Delete("nao-existe", default);
+
+        storage.UsedBytes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task PuttingAgainUnderTheSameKey_ReplacesTheFile_AndTheCountOfBytesFollows()
+    {
+        var storage = new InMemoryDocumentStorage();
+        await storage.Put("k", Bytes(100), "image/png", default);
+
+        await storage.Put("k", Bytes(30, fill: 9), "image/png", default);
+
+        storage.Read("k").Should().OnlyContain(value => value == 9).And.HaveCount(30);
+        storage.UsedBytes.Should().Be(30);
+        storage.Count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task APhotoThatWouldExceedTheCapacity_IsRefused_AndNothingIsStoredOfIt()
+    {
+        var storage = new InMemoryDocumentStorage();
+        var chunk = 10 * 1024 * 1024;
+        var fits = (int)(InMemoryDocumentStorage.CapacityBytes / chunk);
+        for (var i = 0; i < fits; i++)
+        {
+            await storage.Put($"k{i}", Bytes(chunk), "image/jpeg", default);
+        }
+
+        var act = () => storage.Put("extra", Bytes(chunk), "image/jpeg", default);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        storage.Read("extra").Should().BeNull();
+        storage.UsedBytes.Should().Be((long)fits * chunk);
+    }
+
+    [Fact]
+    public async Task ReplacingAFile_NeverCountsItTwiceAgainstTheCapacity()
+    {
+        var storage = new InMemoryDocumentStorage();
+        var chunk = 10 * 1024 * 1024;
+        var fits = (int)(InMemoryDocumentStorage.CapacityBytes / chunk);
+        for (var i = 0; i < fits; i++)
+        {
+            await storage.Put($"k{i}", Bytes(chunk), "image/jpeg", default);
+        }
+
+        var act = () => storage.Put("k0", Bytes(chunk), "image/jpeg", default);
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task ManyPutsAndDeletesAtTheSameTime_KeepTheCountOfBytesExact()
+    {
+        var storage = new InMemoryDocumentStorage();
+
+        await Task.WhenAll(Enumerable.Range(0, 200).Select(async i =>
+        {
+            await storage.Put($"k{i}", Bytes(100), "image/jpeg", default);
+            if (i % 2 == 0)
+            {
+                await storage.Delete($"k{i}", default);
+            }
+        }));
+
+        storage.Count.Should().Be(100);
+        storage.UsedBytes.Should().Be(100 * 100);
+    }
+
+    [Fact]
+    public async Task OnlyTheKeysOfThatPerson_AreListed()
+    {
+        var storage = new InMemoryDocumentStorage();
+        var me = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await storage.Put($"verification/{me:N}/selfie/2", Bytes(1), "image/png", default);
+        await storage.Put($"verification/{me:N}/id-back/1", Bytes(1), "image/png", default);
+        await storage.Put($"verification/{other:N}/selfie/9", Bytes(1), "image/png", default);
+
+        storage.KeysOf(me).Should().Equal($"verification/{me:N}/id-back/1", $"verification/{me:N}/selfie/2");
+    }
+
+    [Fact]
+    public async Task WithoutAConfiguredStorage_PuttingFailsAndSaysWhatIsMissing_ButDeletingIsHarmless()
+    {
+        var storage = new UnconfiguredDocumentStorage();
+
+        var put = () => storage.Put("k", Bytes(1), "image/png", default);
+
+        (await put.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*Marketplace:Documents:Storage*");
+        await storage.Delete("k", default);
+    }
+
+    private static ValidateOptionsResult Validate(string storage, string environment)
+        => new DocumentStorageOptionsValidator(new FakeHostEnvironment(environment))
+            .Validate(null, new DocumentStorageOptions { Storage = storage });
+
+    [Theory]
+    [InlineData("", "Production")]
+    [InlineData("", "Dev")]
+    [InlineData("Memory", "Dev")]
+    [InlineData("memory", "Development")]
+    [InlineData("Memory", "Testing")]
+    [InlineData("Memory", "Staging")]
+    public void TheseSettings_AreAccepted(string storage, string environment)
+    {
+        Validate(storage, environment).Succeeded.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Memory")]
+    [InlineData("memory")]
+    public void TheMemoryStorage_IsNotAllowedInProduction(string storage)
+    {
+        var result = Validate(storage, "Production");
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().ContainSingle().Which.Should().Contain("Marketplace:Documents:Storage").And.Contain("produção");
+    }
+
+    [Theory]
+    [InlineData("S3", "Dev")]
+    [InlineData("Disk", "Production")]
+    [InlineData(" ", "Dev")]
+    public void AnUnknownStorage_IsRefusedEverywhere_AndTheFailureNamesTheSetting(string storage, string environment)
+    {
+        var result = Validate(storage, environment);
+
+        result.Failed.Should().BeTrue();
+        result.Failures.Should().ContainSingle().Which.Should().Contain("Marketplace:Documents:Storage").And.Contain("Memory");
+    }
+}

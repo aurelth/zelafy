@@ -70,8 +70,11 @@ public class MarketplaceRulesTests
     {
         // O que o Marketplace usa do Identity é o que está em Contracts (o pedido de papel) e mais nada: nem o usuário,
         // nem os repositórios, nem os comandos, nem o banco.
+        // Os tipos que o compilador cria (como o da lista somente leitura de uma expressão de coleção) existem com o mesmo
+        // nome em cada assembly e não são do Identity: ficam de fora.
         var outsideTheContracts = IdentityApplication.GetTypes()
             .Where(type => type.Namespace is not "Zelafy.Identity.Application.Contracts")
+            .Where(type => !Attribute.IsDefined(type, typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
             .Select(type => type.FullName!)
             .ToArray();
         outsideTheContracts.Should().NotBeEmpty("a regra não pode passar no vazio");
@@ -141,7 +144,7 @@ public class MarketplaceRulesTests
             .That().ImplementInterface(typeof(ICommandHandler<>))
             .Or().ImplementInterface(typeof(ICommandHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(1, "a regra não pode passar no vazio");
+        handlers.GetTypes().Should().HaveCount(5, "salvar o perfil, enviar, tirar e mandar para análise os documentos, e a limpeza dos arquivos");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -150,7 +153,7 @@ public class MarketplaceRulesTests
     {
         var validators = Types.InAssembly(Application).That().Inherit(typeof(AbstractValidator<>));
 
-        validators.GetTypes().Should().HaveCount(1, "a regra não pode passar no vazio");
+        validators.GetTypes().Should().HaveCount(3, "o perfil, o envio e a remoção de documento; mandar para análise e a limpeza não têm o que validar");
         validators.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -159,7 +162,7 @@ public class MarketplaceRulesTests
     {
         var commands = Types.InAssembly(Application).That().ImplementInterface(typeof(IBaseCommand));
 
-        commands.GetTypes().Should().HaveCount(1, "a regra não pode passar no vazio");
+        commands.GetTypes().Should().HaveCount(5, "a regra não pode passar no vazio");
         commands.Should().BePublic().And().BeSealed().GetResult().ShouldBeSatisfied();
     }
 

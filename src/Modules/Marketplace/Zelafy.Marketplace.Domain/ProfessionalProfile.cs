@@ -5,8 +5,10 @@ namespace Zelafy.Marketplace.Domain;
 /// <summary>
 /// O que o profissional conta de si no passo 1 do "Atender pelo Zelafy": os serviços que faz, as cidades em que atende
 /// e um texto opcional. Há um perfil por pessoa (o <see cref="UserId"/> é o próprio id do usuário do Identity, sem
-/// ligação de banco entre os módulos) e ele pode ser trocado inteiro quando quiser. Os documentos e a situação da
-/// verificação são de outra etapa e entram aqui depois.
+/// ligação de banco entre os módulos) e ele pode ser trocado inteiro quando quiser. Também carrega a situação da
+/// verificação dos documentos (<see cref="Status"/>): começa com documentos faltando, vai para análise quando a
+/// pessoa manda os quatro e termina aprovada ou com um pedido de ajuste. Os documentos em si são
+/// <see cref="VerificationDocument"/>.
 /// </summary>
 public sealed class ProfessionalProfile
 {
@@ -27,6 +29,8 @@ public sealed class ProfessionalProfile
         About = about;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
+        Status = VerificationStatus.Incomplete;
+        ReviewNote = string.Empty;
     }
 
     public Guid UserId { get; }
@@ -43,6 +47,21 @@ public sealed class ProfessionalProfile
     public DateTimeOffset CreatedAt { get; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>Onde está a verificação dos documentos.</summary>
+    public VerificationStatus Status { get; private set; }
+
+    /// <summary>O motivo do pedido de ajuste, enquanto o estado for <see cref="VerificationStatus.NeedsAdjustment"/>; vazio nos demais.</summary>
+    public string ReviewNote { get; private set; }
+
+    /// <summary>Quando a pessoa mandou os documentos para análise pela última vez; nulo se ainda não mandou.</summary>
+    public DateTimeOffset? SubmittedAt { get; private set; }
+
+    /// <summary>Quando a equipe decidiu (aprovou ou pediu ajuste) pela última vez; nulo enquanto não decidiu, e de novo nulo se a pessoa manda outra vez.</summary>
+    public DateTimeOffset? ReviewedAt { get; private set; }
+
+    /// <summary>Se a pessoa ainda pode enviar, trocar e tirar documentos: antes de mandar para análise e depois de um pedido de ajuste.</summary>
+    public bool AcceptsDocumentChanges => Status is VerificationStatus.Incomplete or VerificationStatus.NeedsAdjustment;
 
     public static Result<ProfessionalProfile> Create(
         Guid userId,
@@ -80,6 +99,65 @@ public sealed class ProfessionalProfile
         _cities.AddRange(choice.Value.Cities);
         About = choice.Value.About;
         UpdatedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// A pessoa manda os documentos para análise. Só vale se ainda pode mexer neles (<see cref="AcceptsDocumentChanges"/>)
+    /// e se os quatro tipos de <see cref="DocumentTypes.All"/> foram enviados; o pedido de ajuste antigo sai, porque a
+    /// pessoa já respondeu a ele. Se algo falhar, nada muda.
+    /// </summary>
+    public Result Submit(IReadOnlyCollection<string> uploadedTypes, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(uploadedTypes);
+
+        if (!AcceptsDocumentChanges)
+        {
+            return Result.Failure(MarketplaceErrors.VerificationLocked);
+        }
+
+        if (!DocumentTypes.All.All(uploadedTypes.Contains))
+        {
+            return Result.Failure(MarketplaceErrors.DocumentsMissing);
+        }
+
+        Status = VerificationStatus.InReview;
+        ReviewNote = string.Empty;
+        SubmittedAt = now;
+        ReviewedAt = null;
+        return Result.Success();
+    }
+
+    /// <summary>A equipe aprova os documentos que estão em análise.</summary>
+    public Result Approve(DateTimeOffset now)
+    {
+        if (Status != VerificationStatus.InReview)
+        {
+            return Result.Failure(MarketplaceErrors.VerificationNotInReview);
+        }
+
+        Status = VerificationStatus.Approved;
+        ReviewedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>A equipe pede um ajuste, com o motivo, nos documentos que estão em análise: a pessoa volta a poder trocá-los.</summary>
+    public Result RequestAdjustment(string? note, DateTimeOffset now)
+    {
+        if (Status != VerificationStatus.InReview)
+        {
+            return Result.Failure(MarketplaceErrors.VerificationNotInReview);
+        }
+
+        var reason = ReviewNotes.Normalize(note);
+        if (reason.IsFailure)
+        {
+            return Result.Failure(reason.Error);
+        }
+
+        Status = VerificationStatus.NeedsAdjustment;
+        ReviewNote = reason.Value;
+        ReviewedAt = now;
         return Result.Success();
     }
 

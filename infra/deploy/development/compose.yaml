@@ -48,6 +48,10 @@ services:
       ZELAFY_VERSION: ${ZELAFY_TAG}
       Postgres__ConnectionString: Host=db;Port=5432;Database=zelafy;Username=zelafy;Password=${POSTGRES_PASSWORD}
       Postgres__MigrateOnStart: "true"
+      # Onde o Marketplace guarda as fotos dos documentos de verificacao. "Memory" guarda na memoria da API (ate 128 MB) e
+      # perde tudo quando a API reinicia: serve so a este ambiente, ate existir o armazenamento S3. A API recusa "Memory"
+      # em Production. Vazio, o envio de documento falha.
+      Marketplace__Documents__Storage: Memory
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Falta JWT_SIGNING_KEY no arquivo .env do servidor}
       Identity__Otp__HashKey: ${OTP_HASH_KEY:?Falta OTP_HASH_KEY no arquivo .env do servidor}
       # Quem entrega o codigo de login. "Log": o codigo aparece so no log da API e nenhum SMS sai (nunca em Production).

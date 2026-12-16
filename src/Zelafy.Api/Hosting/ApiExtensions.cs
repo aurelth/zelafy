@@ -28,8 +28,9 @@ internal static class ApiExtensions
     /// a correlação vem em seguida (vale até para o log da requisição e para o 500); o log da requisição envolve o
     /// tratador de exceção, para registrar o status final; as páginas de status transformam 404, 405 e semelhantes em
     /// ProblemDetails (inclusive o 401 de quem não manda o token); o limite de pedidos vem antes da autenticação,
-    /// para barrar o excesso antes do trabalho de validar um token, e já dentro do log, para o 429 ser registrado; a
-    /// autenticação vem depois, para o 401 e o 403 também passarem pelas páginas de status.
+    /// para barrar o excesso antes do trabalho de validar um token, e já dentro do log, para o 429 ser registrado; o teto
+    /// do corpo vem logo depois, para o arquivo grande demais ser barrado antes de qualquer leitura; a autenticação vem
+    /// depois, para o 401 e o 403 também passarem pelas páginas de status.
     /// </summary>
     public static WebApplication UseZelafyPipeline(this WebApplication app)
     {
@@ -47,6 +48,7 @@ internal static class ApiExtensions
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseRateLimiter();
+        app.Use(RequestBodyLimit.Apply);
         app.UseAuthentication();
         app.UseAuthorization();
 
