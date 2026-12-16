@@ -56,7 +56,7 @@ describe('ProfilePage', () => {
     const offer = (page: HTMLElement): Element | null =>
       page.querySelector('section[aria-labelledby="offer-title"]');
 
-    it('invites a client, with the approved text and a link that goes to "Em breve" for now', async () => {
+    it('invites a client, with the approved text and a link to the first step of "Atender"', async () => {
       const section = offer(await render())!;
 
       expect(textOf(section.querySelector('h2')!)).toBe('Quer atender pelo Zelafy?');
@@ -65,7 +65,7 @@ describe('ProfilePage', () => {
       );
       const action = section.querySelector('a')!;
       expect(textOf(action)).toBe('Quero atender');
-      expect(action.getAttribute('href')).toBe('/em-breve');
+      expect(action.getAttribute('href')).toBe('/atender');
       expect(section.querySelector('zf-icon')).not.toBeNull();
     });
 

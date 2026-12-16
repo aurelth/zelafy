@@ -126,6 +126,23 @@ describe('routes', () => {
     expect((await open('/perfil/editar', 'incomplete')).url).toBe('/cadastro');
   });
 
+  it('opens the first step of "Atender pelo Zelafy" for someone who signed in, with its own title', async () => {
+    const { url, page, title } = await open('/atender', 'complete');
+
+    expect(url).toBe('/atender');
+    expect(page.querySelector('h1')?.textContent.trim()).toBe('Atender pelo Zelafy');
+    expect(page.querySelector('zf-option-cards')).not.toBeNull();
+    expect(title).toBe('Atender pelo Zelafy | Zelafy');
+  });
+
+  it('sends someone who has not signed in from "Atender" to the sign-in page', async () => {
+    expect((await open('/atender')).url).toBe('/entrar');
+  });
+
+  it('sends someone with an incomplete profile from "Atender" to the signup page', async () => {
+    expect((await open('/atender', 'incomplete')).url).toBe('/cadastro');
+  });
+
   it('opens "Em breve" for anyone, with its own title', async () => {
     const { url, page, title } = await open('/em-breve');
 

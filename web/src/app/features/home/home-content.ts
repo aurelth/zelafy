@@ -9,6 +9,8 @@ import { IconName } from '../../shared/ui/icon/icon';
  * de dados de exemplo, decisão do Aurel em 2026-12-15).
  */
 export interface ServiceOption {
+  /** O código do serviço como a API o escreve (o profissional escolhe por ele no Atender). */
+  readonly code: string;
   readonly name: string;
   readonly description: string;
   /** A linha de apoio curta da lista suspensa do topo (a `description` é a do cartão, mais longa). */
@@ -19,6 +21,7 @@ export interface ServiceOption {
 
 export const SERVICES: readonly ServiceOption[] = [
   {
+    code: 'air-conditioning',
     name: 'Ar-condicionado',
     pickerHint: 'Instalação, limpeza e manutenção',
     description: 'Instalação, limpeza e manutenção do aparelho, com o orçamento combinado antes.',
@@ -26,6 +29,7 @@ export const SERVICES: readonly ServiceOption[] = [
     icon: 'air-conditioner',
   },
   {
+    code: 'general-repairs',
     name: 'Reparos gerais',
     pickerHint: 'Montagem e pequenos reparos',
     description: 'Montagem de móveis, prateleiras, suportes de TV e pequenos reparos pela casa.',
@@ -33,6 +37,7 @@ export const SERVICES: readonly ServiceOption[] = [
     icon: 'toolbox',
   },
   {
+    code: 'cleaning',
     name: 'Limpeza',
     pickerHint: 'Residencial, pós-obra e estofados',
     description:
@@ -41,6 +46,7 @@ export const SERVICES: readonly ServiceOption[] = [
     icon: 'cleaning',
   },
   {
+    code: 'electrical',
     name: 'Elétrica',
     pickerHint: 'Tomadas, chuveiros e quadro de energia',
     description: 'Tomadas, chuveiros, luminárias e quadro de energia, com segurança.',
@@ -48,6 +54,7 @@ export const SERVICES: readonly ServiceOption[] = [
     icon: 'bolt',
   },
   {
+    code: 'plumbing',
     name: 'Hidráulica',
     pickerHint: 'Vazamentos, torneiras e desentupimentos',
     description: 'Vazamentos, torneiras, registros e desentupimentos, com encanador verificado.',
@@ -55,6 +62,7 @@ export const SERVICES: readonly ServiceOption[] = [
     icon: 'faucet',
   },
   {
+    code: 'painting',
     name: 'Pintura',
     pickerHint: 'Paredes, tetos e portas',
     description: 'Paredes, tetos e portas, com preparo e acabamento combinados no orçamento.',

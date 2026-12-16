@@ -19,7 +19,7 @@ import { SUPPORT_MAILTO } from '../../shared/util/support';
  * Se a consulta de quem entrou falhou (a sessão vale, mas o nome não veio), a página tenta de novo ao abrir e,
  * enquanto isso, mostra "Sua conta" sem o celular, sem "Editar perfil" e sem o convite.
  *
- * "Quero atender" leva a "Em breve" até o cadastro do profissional ficar pronto (Etapa 2 do Mapa do MVP).
+ * "Quero atender" leva ao passo 1 do Atender (Etapa 2 do Mapa do MVP).
  */
 @Component({
   selector: 'zf-profile-page',
@@ -116,7 +116,7 @@ import { SUPPORT_MAILTO } from '../../shared/util/support';
               </p>
             </div>
           </div>
-          <a zfButton routerLink="/em-breve" class="h-[52px] rounded-[14px] font-extrabold">
+          <a zfButton routerLink="/atender" class="h-[52px] rounded-[14px] font-extrabold">
             Quero atender
           </a>
         </section>

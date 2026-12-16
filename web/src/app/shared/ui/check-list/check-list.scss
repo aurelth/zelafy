@@ -1,0 +1,65 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--zf-border);
+  border-radius: 18px;
+  background: var(--zf-surface);
+}
+
+.row {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.row + .row {
+  border-top: 1px solid var(--zf-border);
+}
+
+.row.checked {
+  font-weight: 700;
+}
+
+// A caixa de marcar de verdade cobre a linha inteira e fica invisível: o clique e o teclado são dela.
+.check {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+// O contorno vai por dentro da linha: o cartão corta o que passa da borda (overflow: hidden).
+.row:has(.check:focus-visible) {
+  outline: 3px solid var(--zf-link);
+  outline-offset: -3px;
+}
+
+.box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--zf-field-border);
+  border-radius: 7px;
+  background: var(--zf-surface);
+}
+
+.checked .box {
+  border: 0;
+  background: var(--zf-link);
+  color: var(--zf-on-link);
+}

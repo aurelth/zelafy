@@ -1,0 +1,62 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zf-text-muted);
+}
+
+.box {
+  box-sizing: border-box;
+  display: flex;
+  height: 120px;
+  overflow: hidden;
+  border: 1.5px solid var(--zf-field-border);
+  border-radius: 14px;
+  background: var(--zf-surface);
+}
+
+// Com o cursor no campo a caixa não muda: sem borda azul no foco. Só o erro troca a borda.
+.box.invalid {
+  border: 2px solid var(--zf-error);
+}
+
+// Modo de alto contraste do Windows: as cores do tema somem e só o cursor é pouco; a borda segue o sistema.
+@media (forced-colors: active) {
+  .box:focus-within {
+    border-color: Highlight;
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  border: 0;
+  outline: 0; // o cursor piscando já mostra o foco
+  resize: none;
+  background: transparent;
+  color: var(--zf-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.input::placeholder {
+  color: var(--zf-text-muted);
+  opacity: 0.8;
+}
+
+// Logo abaixo da caixa, à direita (o espaço de 6 px do rótulo encolhe para 2 px, como no desenho).
+.counter {
+  align-self: flex-end;
+  margin-top: -4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zf-text-muted);
+}
