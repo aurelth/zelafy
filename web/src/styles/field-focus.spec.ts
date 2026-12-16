@@ -43,6 +43,23 @@ describe('foco dos campos (sem borda azul)', () => {
     expect(rings.filter((selector) => /open|focus-within/.test(selector))).toEqual([]);
   });
 
+  it('a área de texto não pinta borda nem anel azul no foco', () => {
+    expect(accentRings('app/shared/ui/text-area/text-area.scss')).toEqual([]);
+  });
+
+  it.each([
+    ['option-cards', '.card'],
+    ['check-list', '.row'],
+  ])(
+    'os cartões e as caixas de %s só mostram o contorno azul com o foco do teclado, nunca com o mouse',
+    (name, item) => {
+      const rings = accentRings(`app/shared/ui/${name}/${name}.scss`);
+
+      expect(rings).toContain(`${item}:has(.check:focus-visible)`);
+      expect(rings.filter((selector) => /hover|focus-within|:focus$/.test(selector))).toEqual([]);
+    },
+  );
+
   it('campos de digitar ficam sem contorno azul global (o contorno vira transparente)', () => {
     const found = rules('styles.scss').find(
       (rule) => rule.selector.includes('input') && rule.selector.includes(':focus-visible'),
