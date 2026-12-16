@@ -3,10 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { USER, apiFailure, deferred, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { Harness, renderPage } from '../../../testing/login-harness';
+import { expectBackLinks, expectFormPageChrome } from '../../../testing/page-chrome';
 import { CurrentUser } from '../../core/auth/auth.models';
 import { AtenderPage } from './atender-page';
 import { ProfessionalProfileApi } from './professional-profile.api';
-import { ProfessionalProfile } from './professional-profile.models';
+import { ProfessionalProfile, VerificationStatus } from './professional-profile.models';
 
 const PROFESSIONAL: CurrentUser = { ...USER, roles: ['client', 'professional'] };
 const SAVED: ProfessionalProfile = {
@@ -14,7 +15,12 @@ const SAVED: ProfessionalProfile = {
   cities: ['itajai', 'blumenau'],
   about: 'Há 8 anos faço instalações.',
   updatedAt: '2026-12-15T12:00:00Z',
+  verification: { status: 'incomplete', note: '', documents: [] },
 };
+const withStatus = (status: VerificationStatus): ProfessionalProfile => ({
+  ...SAVED,
+  verification: { status, note: '', documents: [] },
+});
 const TOO_LONG = 'Confira a descrição: ela aceita só texto, com até 300 caracteres.';
 
 interface ProfileApiMock {
@@ -78,26 +84,11 @@ describe('AtenderPage', () => {
     beforeEach(() => render());
 
     it('has the title "Atender pelo Zelafy", the web header and footer, and no tab bar', () => {
-      expect(textOf(h.$('h1')!)).toBe('Atender pelo Zelafy');
-      expect(h.$('zf-site-header')).not.toBeNull();
-      expect(h.$('zf-site-footer')).not.toBeNull();
-      expect(h.$('zf-tab-bar')).toBeNull();
+      expectFormPageChrome(h, 'Atender pelo Zelafy');
     });
 
     it('goes back to the profile from two places: the square button on the phone and "Perfil" on the web', () => {
-      const [phone, web] = h.$$<HTMLAnchorElement>('main > div a');
-
-      expect([phone.getAttribute('href'), web.getAttribute('href')]).toEqual([
-        '/perfil',
-        '/perfil',
-      ]);
-      expect([phone.getAttribute('aria-label'), web.getAttribute('aria-label')]).toEqual([
-        'Voltar para o Perfil',
-        'Voltar para o Perfil',
-      ]);
-      expect(phone.classList.contains('md:hidden')).toBe(true);
-      expect(web.classList.contains('hidden')).toBe(true);
-      expect(textOf(web)).toBe('Perfil');
+      expectBackLinks(h, { href: '/perfil', ariaLabel: 'Voltar para o Perfil', webText: 'Perfil' });
     });
 
     it('shows step 1 of 2 with the text of each size and a progress bar that only the eyes see', () => {
@@ -343,7 +334,7 @@ describe('AtenderPage', () => {
       expect(profileApi.save).toHaveBeenCalledTimes(2);
     });
 
-    it('renews the session, reads the person again, and only then goes on to "Em breve"', async () => {
+    it('renews the session, reads the person again, and only then goes on to the documents', async () => {
       const calls: string[] = [];
       profileApi.save.mockImplementation(() => {
         calls.push('save');
@@ -366,8 +357,26 @@ describe('AtenderPage', () => {
       await h.submit();
 
       expect(calls).toEqual(['save', 'renew', 'load', 'navigate']);
-      expect(h.navigate).toHaveBeenCalledWith('/em-breve');
+      expect(h.navigate).toHaveBeenCalledWith('/atender/documentos');
     });
+
+    it.each<[VerificationStatus, string]>([
+      ['incomplete', '/atender/documentos'],
+      ['needs-adjustment', '/atender/documentos'],
+      ['in-review', '/perfil'],
+      ['approved', '/perfil'],
+    ])(
+      'goes on to %s: the documents while they can still change, the Profile once they are locked (%s)',
+      async (status, destination) => {
+        profileApi.save.mockResolvedValue(withStatus(status));
+        await fillRequired();
+
+        await h.submit();
+
+        expect(h.navigate).toHaveBeenCalledTimes(1);
+        expect(h.navigate).toHaveBeenCalledWith(destination);
+      },
+    );
 
     it('still goes on when the session could not be renewed for lack of connection', async () => {
       auth.renewSession.mockResolvedValue('unavailable');
@@ -377,7 +386,7 @@ describe('AtenderPage', () => {
 
       expect(auth.loadUser).toHaveBeenCalledTimes(1);
       expect(auth.expireSession).not.toHaveBeenCalled();
-      expect(h.navigate).toHaveBeenCalledWith('/em-breve');
+      expect(h.navigate).toHaveBeenCalledWith('/atender/documentos');
     });
 
     it('sends the person to sign in again when the session is gone, without going on', async () => {
@@ -404,7 +413,7 @@ describe('AtenderPage', () => {
       await h.settle(); // salvar, renovar a sessão, ler a pessoa e navegar: uma cadeia de esperas
 
       expect(profileApi.save).toHaveBeenCalledTimes(1);
-      expect(h.navigate).toHaveBeenCalledWith('/em-breve');
+      expect(h.navigate).toHaveBeenCalledWith('/atender/documentos');
       expect(submitButton().getAttribute('aria-busy')).toBeNull();
     });
   });
@@ -554,7 +563,7 @@ describe('AtenderPage', () => {
 
         await h.submit();
         expect(alerts()).toHaveLength(0);
-        expect(h.navigate).toHaveBeenCalledWith('/em-breve');
+        expect(h.navigate).toHaveBeenCalledWith('/atender/documentos');
       },
     );
   });

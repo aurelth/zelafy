@@ -20,6 +20,15 @@ describe('Icon', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
+  const draw = async (name: IconName): Promise<(string | null)[]> =>
+    [
+      ...(
+        await render((host) => {
+          host.name = name;
+        })
+      ).querySelectorAll('path'),
+    ].map((path) => path.getAttribute('d'));
+
   it('is hidden from screen readers: the text next to it says everything', async () => {
     const element = await render();
 
@@ -63,19 +72,21 @@ describe('Icon', () => {
   });
 
   it('draws the approved chevrons: down to open, up to close, right to go', async () => {
-    const draw = async (name: IconName): Promise<(string | null)[]> =>
-      [
-        ...(
-          await render((host) => {
-            host.name = name;
-          })
-        ).querySelectorAll('path'),
-      ].map((path) => path.getAttribute('d'));
-
     expect(await draw('chevron-down')).toEqual(['M6 9l6 6 6-6']);
     expect(await draw('chevron-up')).toEqual(['M6 15l6-6 6 6']);
     expect(await draw('chevron-right')).toEqual(['M9 6l6 6-6 6']);
     expect(await draw('chevron-left')).toEqual(['M15 6l-6 6 6 6']);
+  });
+
+  it('draws the approved icons of the documents and the Profile states with the paths of the boards', async () => {
+    expect(await draw('upload')).toEqual(['M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14']);
+    expect(await draw('clock')).toEqual(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7v5l3 2']);
+    expect(await draw('x')).toEqual(['M6 6l12 12', 'M18 6L6 18']);
+    expect(await draw('shield')).toEqual([
+      'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z',
+      'M9 12l2 2 4-4',
+    ]);
+    expect(await draw('shield')).not.toEqual(await draw('shield-check'));
   });
 
   it('uses the prototype stroke: round ends, current color, 24 viewBox', async () => {
@@ -133,6 +144,12 @@ describe('Icon', () => {
     ['bolt', 1],
     ['faucet', 5],
     ['paint-roller', 3],
+    ['upload', 1],
+    ['clock', 2],
+    ['image', 3],
+    ['x', 2],
+    ['pin', 2],
+    ['shield', 2],
   ])('draws %s with %i path(s)', async (name, count) => {
     const element = await render((host) => {
       host.name = name;

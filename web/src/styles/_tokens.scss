@@ -32,6 +32,12 @@
   --zf-chip-text: #3a3f63;
 
   --zf-error: #b3261e;
+  --zf-error-soft: #fdecea; // fundo do cartão "Precisa de ajuste" no Perfil (aprovado em 2026-12-15)
+
+  // Destaque laranja do "Falta enviar" (aprovado em 2026-12-16): o mesmo laranja nos dois temas; o texto
+  // sobre ele usa --zf-on-accent. O cartão do Perfil usa --zf-attention-soft de fundo.
+  --zf-attention: #ff8a3d;
+  --zf-attention-soft: #fff7f0;
 
   --zf-disabled-bg: #dce3f7; // botão principal desabilitado (login aprovado em 2026-12-12)
   --zf-panel-raised: #151c5f; // quadrado do ícone sobre o painel marinho, igual nos dois temas
@@ -71,6 +77,8 @@
   --zf-chip-text: #c9d2f5;
 
   --zf-error: #ffb4ab;
+  --zf-error-soft: #4a2030;
+  --zf-attention-soft: #3b2417;
 
   --zf-disabled-bg: #1e2772;
 

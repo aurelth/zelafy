@@ -19,8 +19,9 @@ import { ProfessionalProfile } from './professional-profile.models';
 type Phase = 'loading' | 'ready' | 'failed';
 type FieldProblem = 'empty' | 'invalid';
 
-/** Para onde "Continuar" leva até o passo 2 (documentos) existir: "Em breve". */
-const NEXT_STEP = '/em-breve';
+/** O passo 2 e o Perfil, para onde "Continuar" leva conforme a verificação (ver `nextStep`). */
+const DOCUMENTS_STEP = '/atender/documentos';
+const PROFILE = '/perfil';
 
 const SERVICE_CODES = OFFERED_SERVICES.map((service) => service.value);
 const CITY_CODES = SERVED_CITIES.map((city) => city.value);
@@ -31,7 +32,9 @@ const CITY_CODES = SERVED_CITIES.map((city) => city.value);
  * tela com o que guardou e pode mudar.
  *
  * Ao salvar, a sessão é renovada (o token novo leva o papel) e o perfil de quem entrou é lido de novo, para o
- * Perfil já mostrar "Profissional". "Continuar" segue para "Em breve" enquanto o passo 2 não existe.
+ * Perfil já mostrar "Profissional". "Continuar" segue para o passo 2 (documentos) quando ainda faltam documentos
+ * ou a equipe pediu ajuste; com a verificação em análise ou aprovada os documentos não mudam mais e ele volta ao
+ * Perfil, onde está o estado.
  */
 @Component({
   selector: 'zf-atender-page',
@@ -278,12 +281,12 @@ export class AtenderPage {
 
     this.busy.set(true);
     try {
-      await this.api.save({
+      const saved = await this.api.save({
         services: this.services(),
         cities: this.cities(),
         about: this.about(),
       });
-      await this.finish();
+      await this.finish(saved);
     } catch (error: unknown) {
       this.showProblem(toProblem(error));
     } finally {
@@ -324,13 +327,16 @@ export class AtenderPage {
   }
 
   /** O perfil foi salvo: o token novo leva o papel e a pessoa já aparece como profissional no Perfil. */
-  private async finish(): Promise<void> {
+  private async finish(saved: ProfessionalProfile): Promise<void> {
     if ((await this.auth.renewSession()) === 'invalid') {
       await this.auth.expireSession();
       return;
     }
     await this.auth.loadUser();
-    await this.router.navigateByUrl(NEXT_STEP);
+    const status = saved.verification.status;
+    await this.router.navigateByUrl(
+      status === 'in-review' || status === 'approved' ? PROFILE : DOCUMENTS_STEP,
+    );
   }
 
   private showProblem(problem: Problem): void {

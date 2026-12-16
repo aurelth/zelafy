@@ -27,6 +27,9 @@
   --color-chip: var(--zf-chip-bg);
   --color-on-chip: var(--zf-chip-text);
   --color-danger: var(--zf-error);
+  --color-danger-soft: var(--zf-error-soft);
+  --color-attention: var(--zf-attention);
+  --color-attention-soft: var(--zf-attention-soft);
   --color-disabled: var(--zf-disabled-bg);
   --color-panel-raised: var(--zf-panel-raised);
 }

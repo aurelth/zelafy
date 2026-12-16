@@ -1,0 +1,105 @@
+// A zona de envio e a linha da foto enviada do cartão de documento (desenho aprovado em 2026-12-15).
+// O clique e o teclado são do campo de arquivo de verdade, que cobre a zona invisível como nos cartões do
+// passo 1; o contorno azul só aparece com o foco do teclado, nunca com o mouse.
+
+.zone {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border: 2px dashed var(--zf-field-border);
+  border-radius: 14px;
+  background: var(--zf-surface);
+  text-align: center;
+  cursor: pointer;
+}
+
+// Arrastando um arquivo por cima: a zona se acende (estado além do quadro, escolha do Claude).
+.zone.dragging {
+  border-color: var(--zf-link);
+  background: var(--zf-surface-soft);
+}
+
+.zone[aria-busy='true'] {
+  cursor: progress;
+}
+
+.zone:has(.file:focus-visible) {
+  outline: 3px solid var(--zf-link);
+  outline-offset: 2px;
+}
+
+// O campo de arquivo some da vista mas segue no teclado e no leitor de tela.
+.file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.file:disabled {
+  cursor: progress;
+}
+
+// O "botão" da zona é só o desenho: quem recebe o clique é o campo de arquivo que cobre a zona.
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 28px;
+  border: 1.5px solid var(--zf-link);
+  border-radius: 14px;
+  background: var(--zf-surface);
+  color: var(--zf-link);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 8px 4px 8px 8px;
+  border: 1px solid var(--zf-border);
+  border-radius: 14px;
+  background: var(--zf-surface);
+}
+
+.row[aria-busy='true'] {
+  opacity: 0.72;
+}
+
+.remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--zf-text-muted);
+  cursor: pointer;
+}
+
+.remove:hover:not(:disabled) {
+  background: var(--zf-surface-soft);
+  color: var(--zf-text);
+}
+
+.remove:disabled {
+  cursor: progress;
+}
