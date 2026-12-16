@@ -16,7 +16,7 @@ namespace Zelafy.Api.Endpoints.Auth;
 internal sealed class AuthEndpoints : IEndpointModule
 {
     /// <summary>A claim "sub" do token de acesso: o id do usuário.</summary>
-    internal const string SubjectClaim = "sub";
+    internal const string SubjectClaim = UserClaims.Subject;
 
     public void Map(IEndpointRouteBuilder endpoints)
     {
@@ -24,7 +24,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         // endereço vale para o grupo todo; as duas rotas mais sensíveis têm o seu, e a política da própria rota
         // substitui a do grupo (os contadores são separados).
         var auth = endpoints.MapGroup("/api/auth")
-            .AddEndpointFilter(NoStore)
+            .AddEndpointFilter(NoStoreFilter.Apply)
             .RequireRateLimiting(RateLimitPolicies.AuthGeneral);
 
         auth.MapPost("/code", RequestCode).RequireRateLimiting(RateLimitPolicies.AuthCode);
@@ -34,12 +34,6 @@ internal sealed class AuthEndpoints : IEndpointModule
         auth.MapGet("/me", CurrentUser).RequireAuthorization();
         auth.MapPatch("/me", UpdateProfile).RequireAuthorization();
         auth.MapPost("/profile", CompleteProfile).RequireAuthorization();
-    }
-
-    private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        context.HttpContext.Response.Headers.CacheControl = "no-store";
-        return await next(context);
     }
 
     private static async Task<IResult> RequestCode(
@@ -108,7 +102,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         IQueryDispatcher queries,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(user, out var userId))
+        if (!user.TryGetUserId(out var userId))
         {
             return AuthProblems.ForSessionInvalid();
         }
@@ -123,7 +117,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         ICommandDispatcher commands,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(user, out var userId))
+        if (!user.TryGetUserId(out var userId))
         {
             return AuthProblems.ForSessionInvalid();
         }
@@ -139,7 +133,7 @@ internal sealed class AuthEndpoints : IEndpointModule
         ICommandDispatcher commands,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(user, out var userId))
+        if (!user.TryGetUserId(out var userId))
         {
             return AuthProblems.ForSessionInvalid();
         }
@@ -147,9 +141,6 @@ internal sealed class AuthEndpoints : IEndpointModule
         var result = await commands.Dispatch(new UpdateProfileCommand(userId, body.Name ?? string.Empty), cancellationToken);
         return result.ToHttpResult();
     }
-
-    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
-        => Guid.TryParse(user.FindFirstValue(SubjectClaim), out userId);
 
     internal sealed record RequestCodeBody(string? Phone);
 

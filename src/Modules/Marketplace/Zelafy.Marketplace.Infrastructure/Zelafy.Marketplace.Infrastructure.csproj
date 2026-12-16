@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <!-- Só gera as migrations (dotnet ef): não vai junto com o programa. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
+    <ProjectReference Include="..\Zelafy.Marketplace.Domain\Zelafy.Marketplace.Domain.csproj" />
+    <ProjectReference Include="..\Zelafy.Marketplace.Application\Zelafy.Marketplace.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Zelafy.UnitTests" />
+    <InternalsVisibleTo Include="Zelafy.IntegrationTests" />
+    <InternalsVisibleTo Include="Zelafy.ArchTests" />
+  </ItemGroup>
+
+</Project>

@@ -115,6 +115,14 @@ internal sealed class LoginClient(HttpClient http)
     /// <summary>Troca o nome de quem está logado: o corpo é o que o front-end mandaria.</summary>
     public Task<HttpResponseMessage> UpdateProfile(string? bearer, object? body) => Send(HttpMethod.Patch, "/api/auth/me", body, bearer);
 
+    /// <summary>O perfil de profissional de quem está logado.</summary>
+    public Task<HttpResponseMessage> GetProfessionalProfile(string? bearer)
+        => Send(HttpMethod.Get, "/api/marketplace/professional-profile", body: null, bearer);
+
+    /// <summary>Salva o passo 1 do "Atender pelo Zelafy" de quem está logado: o corpo é o que o front-end mandaria.</summary>
+    public Task<HttpResponseMessage> SaveProfessionalProfile(string? bearer, object? body)
+        => Send(HttpMethod.Put, "/api/marketplace/professional-profile", body, bearer);
+
     public Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null) => Send(HttpMethod.Post, path, body, bearer);
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)

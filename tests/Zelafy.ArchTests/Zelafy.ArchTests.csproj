@@ -11,6 +11,9 @@
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Domain\Zelafy.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Application\Zelafy.Identity.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Zelafy.Identity.Infrastructure\Zelafy.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\Zelafy.Marketplace.Domain\Zelafy.Marketplace.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\Zelafy.Marketplace.Application\Zelafy.Marketplace.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Marketplace\Zelafy.Marketplace.Infrastructure\Zelafy.Marketplace.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

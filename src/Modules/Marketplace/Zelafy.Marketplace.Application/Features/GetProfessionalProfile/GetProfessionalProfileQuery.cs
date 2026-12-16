@@ -1,0 +1,16 @@
+using Zelafy.SharedKernel.Cqrs;
+
+namespace Zelafy.Marketplace.Application.Features.GetProfessionalProfile;
+
+/// <summary>O perfil de profissional da própria pessoa. O <paramref name="UserId"/> vem do token de acesso, já validado pela API.</summary>
+public sealed record GetProfessionalProfileQuery(Guid UserId) : IQuery<ProfessionalProfileView>;
+
+/// <summary>
+/// O perfil como a própria pessoa o vê: os códigos dos serviços e das cidades (o texto que se lê é do front-end), o
+/// "Sobre você" (vazio se não escreveu) e quando foi trocado pela última vez.
+/// </summary>
+public sealed record ProfessionalProfileView(
+    IReadOnlyList<string> Services,
+    IReadOnlyList<string> Cities,
+    string About,
+    DateTimeOffset UpdatedAt);
