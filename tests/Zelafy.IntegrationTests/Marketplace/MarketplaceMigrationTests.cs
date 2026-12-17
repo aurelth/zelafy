@@ -37,7 +37,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'migrations_history')")).Should().Be(4);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'migrations_history')")).Should().Be(5);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -223,5 +223,65 @@ public class MarketplaceMigrationTests
         var again = () => database.Execute(insert);
 
         await again.Should().ThrowAsync<PostgresException>().Where(error => error.SqlState == PostgresErrorCodes.UniqueViolation);
+    }
+
+    private const string BeforeTheReviewers = "20261216174438_AddVerification";
+
+    [Fact]
+    public async Task DecisionsThatExistedBeforeTheReviewerWasRecorded_KeepTheirStatus_AndHaveNoReviewer()
+    {
+        await using var database = await TestDatabase.Create();
+        await using (var dataSource = NpgsqlDataSource.Create(database.ConnectionString))
+        await using (var db = new MarketplaceDbContext(MarketplaceDbOptions.For(dataSource)))
+        {
+            await db.Database.GetService<IMigrator>().MigrateAsync(BeforeTheReviewers);
+        }
+
+        var id = Guid.NewGuid();
+        await database.Execute(
+            "INSERT INTO marketplace.professional_profiles (user_id, services, cities, about, status, review_note, submitted_at, reviewed_at, created_at, updated_at) "
+            + $"VALUES ('{id}', ARRAY['cleaning'], ARRAY['blumenau'], '', 'Approved', '', now(), now(), now(), now())");
+
+        await Migrate(database);
+
+        (await database.Scalar<string>("SELECT status FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id))).Should().Be("Approved");
+        (await database.Scalar<Guid?>("SELECT reviewed_by FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id))).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheNoticeColumns_FollowTheConventions_AndOnlyThePendingOnesAreIndexed()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+
+        async Task<(string Type, string Nullable, int? Length)> Column(string table, string column)
+        {
+            await using var connection = await database.Open();
+            await using var command = new NpgsqlCommand(
+                "SELECT data_type, is_nullable, character_maximum_length FROM information_schema.columns "
+                + "WHERE table_schema = 'marketplace' AND table_name = @table AND column_name = @column",
+                connection);
+            command.Parameters.AddWithValue("table", table);
+            command.Parameters.AddWithValue("column", column);
+            await using var reader = await command.ExecuteReaderAsync();
+            (await reader.ReadAsync()).Should().BeTrue($"{table}.{column} precisa existir");
+            return (reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2));
+        }
+
+        (await Column("professional_profiles", "reviewed_by")).Should().Be(("uuid", "YES", null));
+        (await Column("verification_notices", "id")).Should().Be(("uuid", "NO", null));
+        (await Column("verification_notices", "user_id")).Should().Be(("uuid", "NO", null));
+        (await Column("verification_notices", "kind")).Should().Be(("character varying", "NO", 20));
+        (await Column("verification_notices", "created_at")).Should().Be(("timestamp with time zone", "NO", null));
+        (await Column("verification_notices", "attempts")).Should().Be(("integer", "NO", null));
+        (await Column("verification_notices", "last_attempt_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("verification_notices", "sent_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("verification_notices", "gave_up_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await database.Scalar<long>(
+            "SELECT count(*) FROM pg_indexes WHERE schemaname = 'marketplace' AND tablename = 'verification_notices' "
+            + "AND indexdef LIKE '%WHERE%sent_at IS NULL%gave_up_at IS NULL%'")).Should().Be(1);
+        (await database.Scalar<long>(
+            "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
+            + "AND constraint_type = 'FOREIGN KEY'")).Should().Be(0, "o aviso aponta para a pessoa só pelo id");
     }
 }

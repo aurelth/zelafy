@@ -219,7 +219,7 @@ public class UploadVerificationDocumentHandlerTests
         world.Profile.Submit(VerificationWorld.AllFour, world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
         if (state == "approved")
         {
-            world.Profile.Approve(world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
+            world.Profile.Approve(VerificationWorld.ReviewerId, world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
         }
 
         var before = world.Storage.Files.Count;
@@ -237,7 +237,7 @@ public class UploadVerificationDocumentHandlerTests
         var world = new VerificationWorld();
         await world.UploadAll();
         world.Profile.Submit(VerificationWorld.AllFour, world.Clock.GetUtcNow());
-        world.Profile.RequestAdjustment("A selfie ficou escura.", world.Clock.GetUtcNow());
+        world.Profile.RequestAdjustment(VerificationWorld.ReviewerId, "A selfie ficou escura.", world.Clock.GetUtcNow());
 
         var result = await world.Upload("selfie");
 

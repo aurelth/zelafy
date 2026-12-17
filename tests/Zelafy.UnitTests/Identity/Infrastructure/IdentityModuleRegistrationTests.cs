@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application.Abstractions;
+using Zelafy.Identity.Application.Contracts;
 using Zelafy.Identity.Infrastructure;
 using Zelafy.Identity.Infrastructure.Delivery;
 using Zelafy.Identity.Infrastructure.Security;
@@ -44,6 +45,40 @@ public class IdentityModuleRegistrationTests
     {
         using var scope = provider.CreateScope();
         return scope.ServiceProvider.GetRequiredService<IOtpSender>();
+    }
+
+    private static ITextSender TextSenderOf(ServiceProvider provider)
+    {
+        using var scope = provider.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<ITextSender>();
+    }
+
+    [Fact]
+    public void WithoutASenderConfigured_NoticesCannotBeSentEither()
+    {
+        using var provider = Build([]);
+
+        TextSenderOf(provider).Should().BeOfType<UnavailableTextSender>();
+    }
+
+    [Theory]
+    [InlineData("Log")]
+    [InlineData("log")]
+    public void TheLogSender_AlsoDecidesTheNoticeSender(string value)
+    {
+        using var provider = Build(new() { ["Identity:Otp:Sender"] = value });
+
+        TextSenderOf(provider).Should().BeOfType<LoggingTextSender>();
+    }
+
+    [Theory]
+    [InlineData("Brevo")]
+    [InlineData("brevo")]
+    public void TheBrevoSender_AlsoDecidesTheNoticeSender(string value)
+    {
+        using var provider = Build(new() { ["Identity:Otp:Sender"] = value, ["Identity:Otp:Brevo:ApiKey"] = "xkeysib-chave-ficticia-0123456789" });
+
+        TextSenderOf(provider).Should().BeOfType<BrevoTextSender>();
     }
 
     [Fact]
@@ -120,7 +155,7 @@ public class IdentityModuleRegistrationTests
     {
         using var provider = Build([]);
 
-        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(BrevoOtpSender.HttpClientName);
+        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(BrevoSmsClient.HttpClientName);
 
         client.BaseAddress.Should().Be(new Uri("https://api.brevo.com/"));
         client.Timeout.Should().Be(System.Threading.Timeout.InfiniteTimeSpan, "o prazo de cada envio é o da configuração, aplicado pelo remetente");
@@ -162,6 +197,9 @@ public class IdentityModuleRegistrationTests
         LifetimeOf<IRefreshTokens>().Should().Be(ServiceLifetime.Singleton);
         LifetimeOf<IAccessTokens>().Should().Be(ServiceLifetime.Singleton);
         LifetimeOf<IOtpSender>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<ITextSender>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<IUserDirectory>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<IUserTextMessages>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<IUserRepository>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<ILoginChallengeRepository>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<ISessionRepository>().Should().Be(ServiceLifetime.Scoped);

@@ -43,6 +43,14 @@ internal sealed class InMemoryDocumentStorage : IDocumentStorage
         }
     }
 
+    public Task<Stream?> Open(string key, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        // Uma cópia só para leitura: quem lê não mexe no que está guardado, e apagar o arquivo durante a leitura não a corta.
+        return Task.FromResult<Stream?>(_files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes, writable: false) : null);
+    }
+
     public Task Delete(string key, CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -56,7 +64,7 @@ internal sealed class InMemoryDocumentStorage : IDocumentStorage
         return Task.CompletedTask;
     }
 
-    /// <summary>O que está guardado sob a chave, ou nulo: só os testes leem; ainda não há quem mostre o documento.</summary>
+    /// <summary>O que está guardado sob a chave, ou nulo: só os testes leem (o painel do Admin lê por <see cref="Open"/>).</summary>
     internal byte[]? Read(string key) => _files.TryGetValue(key, out var bytes) ? bytes : null;
 
     /// <summary>As chaves guardadas de uma pessoa: só os testes leem.</summary>

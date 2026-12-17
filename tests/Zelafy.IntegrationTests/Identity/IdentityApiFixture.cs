@@ -20,6 +20,8 @@ internal sealed class IdentityApiFactory(string connectionString, IReadOnlyDicti
 {
     public CapturingOtpSender Sender { get; } = new();
 
+    public CapturingTextSender Texts { get; } = new();
+
     protected override IReadOnlyDictionary<string, string?> ExtraSettings { get; } = settings ?? new Dictionary<string, string?>();
 
     protected override string PostgresConnectionString => connectionString;
@@ -34,6 +36,8 @@ internal sealed class IdentityApiFactory(string connectionString, IReadOnlyDicti
         {
             services.RemoveAll<IOtpSender>();
             services.AddSingleton<IOtpSender>(Sender);
+            services.RemoveAll<ITextSender>();
+            services.AddSingleton<ITextSender>(Texts);
         });
     }
 }
@@ -153,6 +157,8 @@ internal sealed class LoginClient(HttpClient http)
         => Send(HttpMethod.Post, "/api/marketplace/professional-profile/verification", body: null, bearer);
 
     public Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null) => Send(HttpMethod.Post, path, body, bearer);
+
+    public Task<HttpResponseMessage> Get(string path, string? bearer = null) => Send(HttpMethod.Get, path, body: null, bearer);
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)
     {

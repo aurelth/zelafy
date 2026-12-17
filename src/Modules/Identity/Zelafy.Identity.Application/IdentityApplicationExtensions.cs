@@ -27,6 +27,8 @@ public static class IdentityApplicationExtensions
 
         services.TryAddScoped<SessionIssuer>();
         services.TryAddScoped<IUserRoleGrants, UserRoleGrants>();
+        services.TryAddScoped<IUserDirectory, UserDirectory>();
+        services.TryAddScoped<IUserTextMessages, UserTextMessages>();
 
         return services.AddCqrs(typeof(IdentityApplicationExtensions).Assembly);
     }

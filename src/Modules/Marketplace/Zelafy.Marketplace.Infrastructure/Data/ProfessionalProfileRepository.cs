@@ -53,6 +53,34 @@ internal sealed class ProfessionalProfileRepository(MarketplaceDb access) : IPro
             nameof(ProfessionalProfile.Status),
             nameof(ProfessionalProfile.ReviewNote),
             nameof(ProfessionalProfile.SubmittedAt),
-            nameof(ProfessionalProfile.ReviewedAt));
+            nameof(ProfessionalProfile.ReviewedAt),
+            nameof(ProfessionalProfile.ReviewedBy));
+    }
+
+    public async Task<IReadOnlyList<ProfessionalProfile>> ListByStatus(VerificationStatus status, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+
+        await using var db = await access.Open(cancellationToken);
+        var inStatus = db.ProfessionalProfiles.AsNoTracking().Where(profile => profile.Status == status);
+
+        // Quem espera análise: o que espera há mais tempo primeiro. Os decididos: o mais recente primeiro. O id desempata,
+        // para a ordem ser sempre a mesma.
+        var ordered = status == VerificationStatus.InReview
+            ? inStatus.OrderBy(profile => profile.SubmittedAt).ThenBy(profile => profile.UserId)
+            : inStatus.OrderByDescending(profile => profile.ReviewedAt).ThenBy(profile => profile.UserId);
+
+        return await ordered.Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<VerificationStatus, int>> CountByStatus(CancellationToken cancellationToken)
+    {
+        await using var db = await access.Open(cancellationToken);
+        var counted = await db.ProfessionalProfiles.AsNoTracking()
+            .GroupBy(profile => profile.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        return counted.ToDictionary(row => row.Status, row => row.Count);
     }
 }

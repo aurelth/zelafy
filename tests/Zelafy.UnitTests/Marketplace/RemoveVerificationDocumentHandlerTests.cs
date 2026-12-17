@@ -106,7 +106,7 @@ public class RemoveVerificationDocumentHandlerTests
         var world = new VerificationWorld();
         await world.UploadAll();
         world.Profile.Submit(VerificationWorld.AllFour, world.Clock.GetUtcNow());
-        world.Profile.RequestAdjustment("Refaça a selfie.", world.Clock.GetUtcNow());
+        world.Profile.RequestAdjustment(VerificationWorld.ReviewerId, "Refaça a selfie.", world.Clock.GetUtcNow());
 
         var result = await world.Remove("selfie");
 

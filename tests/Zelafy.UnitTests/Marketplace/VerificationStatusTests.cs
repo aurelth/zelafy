@@ -23,14 +23,14 @@ public class VerificationStatusTests
     private static ProfessionalProfile NeedingAdjustment()
     {
         var profile = InReview();
-        profile.RequestAdjustment("A foto da frente ficou desfocada.", Now.AddHours(1)).IsSuccess.Should().BeTrue();
+        profile.RequestAdjustment(VerificationWorld.ReviewerId, "A foto da frente ficou desfocada.", Now.AddHours(1)).IsSuccess.Should().BeTrue();
         return profile;
     }
 
     private static ProfessionalProfile Approved()
     {
         var profile = InReview();
-        profile.Approve(Now.AddHours(1)).IsSuccess.Should().BeTrue();
+        profile.Approve(VerificationWorld.ReviewerId, Now.AddHours(1)).IsSuccess.Should().BeTrue();
         return profile;
     }
 
@@ -120,7 +120,7 @@ public class VerificationStatusTests
     {
         var profile = InReview();
 
-        var result = profile.Approve(Now.AddHours(2));
+        var result = profile.Approve(VerificationWorld.ReviewerId, Now.AddHours(2));
 
         result.IsSuccess.Should().BeTrue();
         profile.Status.Should().Be(VerificationStatus.Approved);
@@ -133,7 +133,7 @@ public class VerificationStatusTests
     {
         var profile = InReview();
 
-        var result = profile.RequestAdjustment("  A foto da frente ficou desfocada.  ", Now.AddHours(2));
+        var result = profile.RequestAdjustment(VerificationWorld.ReviewerId, "  A foto da frente ficou desfocada.  ", Now.AddHours(2));
 
         result.IsSuccess.Should().BeTrue();
         profile.Status.Should().Be(VerificationStatus.NeedsAdjustment);
@@ -149,7 +149,7 @@ public class VerificationStatusTests
     {
         var profile = InReview();
 
-        var result = profile.RequestAdjustment(note, Now.AddHours(2));
+        var result = profile.RequestAdjustment(VerificationWorld.ReviewerId, note, Now.AddHours(2));
 
         result.Error.Should().Be(MarketplaceErrors.InvalidReviewNote);
         profile.Status.Should().Be(VerificationStatus.InReview);
@@ -196,8 +196,8 @@ public class VerificationStatusTests
             _ => AProfile(),
         };
 
-        profile.Approve(Now.AddDays(2)).Error.Should().Be(MarketplaceErrors.VerificationNotInReview);
-        profile.RequestAdjustment("Motivo.", Now.AddDays(2)).Error.Should().Be(MarketplaceErrors.VerificationNotInReview);
+        profile.Approve(VerificationWorld.ReviewerId, Now.AddDays(2)).Error.Should().Be(MarketplaceErrors.VerificationNotInReview);
+        profile.RequestAdjustment(VerificationWorld.ReviewerId, "Motivo.", Now.AddDays(2)).Error.Should().Be(MarketplaceErrors.VerificationNotInReview);
         profile.Status.Should().Be(status);
     }
 

@@ -76,11 +76,11 @@ public class GetProfessionalProfileHandlerTests
         world.Profile.Submit(VerificationWorld.AllFour, world.Clock.GetUtcNow());
         if (state == "approved")
         {
-            world.Profile.Approve(world.Clock.GetUtcNow());
+            world.Profile.Approve(VerificationWorld.ReviewerId, world.Clock.GetUtcNow());
         }
         else if (state == "needs-adjustment")
         {
-            world.Profile.RequestAdjustment(note, world.Clock.GetUtcNow());
+            world.Profile.RequestAdjustment(VerificationWorld.ReviewerId, note, world.Clock.GetUtcNow());
         }
 
         var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)

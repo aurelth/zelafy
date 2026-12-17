@@ -18,4 +18,49 @@ internal static partial class MarketplaceLog
         Level = LogLevel.Warning,
         Message = "Não foi possível apagar do armazenamento o arquivo de um envio que não chegou a valer ({ExceptionType})")]
     public static partial void UploadedDocumentNotDeleted(ILogger logger, string exceptionType);
+
+    // Abrir a foto de um documento é o que há de mais sensível no painel: fica registrado que abriram e qual tipo, nunca
+    // de quem é, o nome do arquivo nem quem abriu (o pedido já traz a correlação para quem precisar investigar).
+    [LoggerMessage(
+        EventId = 5003,
+        Level = LogLevel.Information,
+        Message = "Foto de documento aberta pelo painel do Admin ({DocumentType})")]
+    public static partial void DocumentOpenedByReviewer(ILogger logger, string documentType);
+
+    [LoggerMessage(
+        EventId = 5004,
+        Level = LogLevel.Error,
+        Message = "O documento existe no banco e o arquivo não está no armazenamento ({DocumentType})")]
+    public static partial void DocumentFileMissing(ILogger logger, string documentType);
+
+    // Os avisos por SMS: o tipo do aviso e as tentativas bastam; nunca a pessoa, o celular nem o texto.
+    [LoggerMessage(
+        EventId = 5005,
+        Level = LogLevel.Information,
+        Message = "Aviso por SMS aceito pelo provedor ({Kind}), tentativa {Attempt}")]
+    public static partial void NoticeSent(ILogger logger, string kind, int attempt);
+
+    [LoggerMessage(
+        EventId = 5006,
+        Level = LogLevel.Warning,
+        Message = "O aviso por SMS não saiu ({Kind}), tentativa {Attempt} de {MaxAttempts}; será repetido")]
+    public static partial void NoticeWillBeRetried(ILogger logger, string kind, int attempt, int maxAttempts);
+
+    [LoggerMessage(
+        EventId = 5007,
+        Level = LogLevel.Error,
+        Message = "Desistimos do aviso por SMS ({Kind}) depois de {Attempts} tentativas: a pessoa só verá a decisão ao abrir o Perfil")]
+    public static partial void NoticeGivenUp(ILogger logger, string kind, int attempts);
+
+    [LoggerMessage(
+        EventId = 5008,
+        Level = LogLevel.Information,
+        Message = "O aviso por SMS ({Kind}) não vale mais, porque a situação do cadastro já mudou; não foi enviado")]
+    public static partial void NoticeNoLongerApplies(ILogger logger, string kind);
+
+    [LoggerMessage(
+        EventId = 5009,
+        Level = LogLevel.Error,
+        Message = "O envio do aviso por SMS lançou uma exceção ({ExceptionType}); conta como tentativa")]
+    public static partial void NoticeSendThrew(ILogger logger, string exceptionType);
 }

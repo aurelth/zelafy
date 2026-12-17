@@ -47,6 +47,9 @@ public interface IUserRepository
 
     Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken);
 
+    /// <summary>Os usuários que existem entre os ids dados (quem não existe fica de fora), em qualquer ordem. Só lê.</summary>
+    Task<IReadOnlyList<User>> FindMany(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     Task Add(User user, CancellationToken cancellationToken);
 
     /// <summary>Grava só o instante do último login. O cadastro tem o seu próprio gravador, para um não pisar no outro.</summary>
@@ -76,6 +79,15 @@ public interface ISessionRepository
 public interface IOtpSender
 {
     Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Entrega um texto avulso (um aviso) ao celular, no mesmo provedor do código de login. Uma tentativa só: quem quer
+/// repetir decide por conta própria. O texto é ASCII e cabe num SMS só (quem chama confere).
+/// </summary>
+public interface ITextSender
+{
+    Task<Result> Send(PhoneNumber phone, string text, CancellationToken cancellationToken);
 }
 
 /// <summary>Gera o código e o resumo dele. O resumo é ligado ao celular: o código de um número não vale em outro.</summary>

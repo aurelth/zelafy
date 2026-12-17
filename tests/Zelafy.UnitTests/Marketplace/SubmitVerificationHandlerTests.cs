@@ -72,7 +72,7 @@ public class SubmitVerificationHandlerTests
         var world = new VerificationWorld();
         await world.UploadAll();
         await world.Submit();
-        world.Profile.RequestAdjustment("A frente ficou desfocada.", world.Clock.GetUtcNow());
+        world.Profile.RequestAdjustment(VerificationWorld.ReviewerId, "A frente ficou desfocada.", world.Clock.GetUtcNow());
         world.Clock.Advance(TimeSpan.FromHours(2));
         await world.Upload("id-front");
 

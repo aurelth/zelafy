@@ -1,8 +1,14 @@
 using Zelafy.Marketplace.Application;
+using Zelafy.Marketplace.Application.Features.ApproveVerification;
+using Zelafy.Marketplace.Application.Features.GetVerificationCase;
+using Zelafy.Marketplace.Application.Features.GetVerificationDocument;
+using Zelafy.Marketplace.Application.Features.ListVerificationQueue;
 using Zelafy.Marketplace.Application.Features.PurgeDiscardedDocuments;
 using Zelafy.Marketplace.Application.Features.RemoveVerificationDocument;
+using Zelafy.Marketplace.Application.Features.RequestVerificationAdjustment;
 using Zelafy.Marketplace.Application.Features.SubmitVerification;
 using Zelafy.Marketplace.Application.Features.UploadVerificationDocument;
+using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Domain;
 using Zelafy.SharedKernel.Results;
 using Zelafy.TestSupport;
@@ -15,12 +21,16 @@ internal sealed class VerificationWorld
 {
     public static readonly Guid UserId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
+    /// <summary>Quem da equipe decide nos testes: outra pessoa, nunca a dona do cadastro.</summary>
+    public static readonly Guid ReviewerId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+
     public static readonly string[] AllFour = ["id-front", "id-back", "selfie", "proof-of-address"];
 
     public VerificationWorld(bool withProfile = true)
     {
         Profiles = new InMemoryProfiles(Log);
         Documents = new InMemoryDocuments(Log);
+        Messages = new FakeTextMessages();
 
         if (withProfile)
         {
@@ -42,6 +52,12 @@ internal sealed class VerificationWorld
     public InMemoryStorage Storage { get; } = new();
 
     public LogSink Sink { get; } = new();
+
+    public InMemoryNotices Notices { get; } = new();
+
+    public FakeDirectory Directory { get; } = new();
+
+    public FakeTextMessages Messages { get; }
 
     public ProfessionalProfile Profile { get; } = null!;
 
@@ -70,6 +86,41 @@ internal sealed class VerificationWorld
     public Task<Result<VerificationView>> Submit(Guid? userId = null)
         => new SubmitVerificationHandler(Profiles, Documents, Clock)
             .Handle(new SubmitVerificationCommand(userId ?? UserId), default);
+
+    public Task<Result> Approve(Guid? userId = null, Guid? reviewerId = null)
+        => new ApproveVerificationHandler(Profiles, Notices, Clock)
+            .Handle(new ApproveVerificationCommand(reviewerId ?? ReviewerId, userId ?? UserId), default);
+
+    public Task<Result> RequestAdjustment(string? note, Guid? userId = null, Guid? reviewerId = null)
+        => new RequestVerificationAdjustmentHandler(Profiles, Notices, Clock)
+            .Handle(new RequestVerificationAdjustmentCommand(reviewerId ?? ReviewerId, userId ?? UserId, note), default);
+
+    public Task<Result<VerificationQueueView>> Queue(string? status = null)
+        => new ListVerificationQueueHandler(Profiles, Directory).Handle(new ListVerificationQueueQuery(status), default);
+
+    public Task<Result<VerificationCaseView>> Case(Guid? userId = null)
+        => new GetVerificationCaseHandler(Profiles, Documents, Directory).Handle(new GetVerificationCaseQuery(userId ?? UserId), default);
+
+    public Task<Result<VerificationDocumentContent>> OpenDocument(string? type, Guid? userId = null)
+        => new GetVerificationDocumentHandler(Profiles, Documents, Storage, new RecordingLogger<GetVerificationDocumentHandler>(Sink))
+            .Handle(new GetVerificationDocumentQuery(userId ?? UserId, type), default);
+
+    public VerificationNoticeDispatcher Dispatcher()
+        => new(Notices, Profiles, Messages, Clock, new RecordingLogger<VerificationNoticeDispatcher>(Sink));
+
+    /// <summary>Manda o que está na hora e devolve quantos SMS o provedor aceitou.</summary>
+    public Task<int> Dispatch() => Dispatcher().DispatchDue(default);
+
+    /// <summary>
+    /// Do cadastro vazio até "em análise": os quatro documentos e o envio para análise. É só a preparação: o que ela grava
+    /// não entra na conta de quem o teste confere depois (a lista de gravações da verificação volta a vazia).
+    /// </summary>
+    public async Task SubmitForReview()
+    {
+        await UploadAll();
+        (await Submit()).IsSuccess.Should().BeTrue();
+        Profiles.VerificationUpdated.Clear();
+    }
 
     public Task<Result<int>> Purge()
         => new PurgeDiscardedDocumentsHandler(Discards, Storage, new RecordingLogger<PurgeDiscardedDocumentsHandler>(Sink))

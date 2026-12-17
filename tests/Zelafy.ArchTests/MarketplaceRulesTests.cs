@@ -144,7 +144,7 @@ public class MarketplaceRulesTests
             .That().ImplementInterface(typeof(ICommandHandler<>))
             .Or().ImplementInterface(typeof(ICommandHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(5, "salvar o perfil, enviar, tirar e mandar para análise os documentos, e a limpeza dos arquivos");
+        handlers.GetTypes().Should().HaveCount(7, "salvar o perfil, enviar, tirar e mandar para análise os documentos, a limpeza dos arquivos, e aprovar ou pedir ajuste no painel do Admin");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -153,7 +153,7 @@ public class MarketplaceRulesTests
     {
         var validators = Types.InAssembly(Application).That().Inherit(typeof(AbstractValidator<>));
 
-        validators.GetTypes().Should().HaveCount(3, "o perfil, o envio e a remoção de documento; mandar para análise e a limpeza não têm o que validar");
+        validators.GetTypes().Should().HaveCount(3, "o perfil, o envio e a remoção de documento; mandar para análise, a limpeza e as decisões do Admin não têm o que validar (o motivo do ajuste é conferido pelo domínio)");
         validators.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -162,7 +162,7 @@ public class MarketplaceRulesTests
     {
         var commands = Types.InAssembly(Application).That().ImplementInterface(typeof(IBaseCommand));
 
-        commands.GetTypes().Should().HaveCount(5, "a regra não pode passar no vazio");
+        commands.GetTypes().Should().HaveCount(7, "a regra não pode passar no vazio");
         commands.Should().BePublic().And().BeSealed().GetResult().ShouldBeSatisfied();
     }
 
@@ -189,7 +189,7 @@ public class MarketplaceRulesTests
     {
         var handlers = Types.InAssembly(Application).That().ImplementInterface(typeof(IQueryHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(1, "a regra não pode passar no vazio");
+        handlers.GetTypes().Should().HaveCount(4, "o perfil, a fila e o cadastro do Admin, e a foto de um documento");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 

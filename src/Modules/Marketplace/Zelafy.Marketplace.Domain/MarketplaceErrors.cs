@@ -35,6 +35,18 @@ public static class MarketplaceErrors
     public static readonly Error VerificationNotInReview =
         Error.Conflict("marketplace.verification.not_in_review", "Só dá para decidir sobre documentos que estão em análise.");
 
+    public static readonly Error CannotReviewOwnProfile =
+        Error.Forbidden("marketplace.verification.own_profile", "Você não pode decidir sobre o seu próprio cadastro.");
+
+    public static readonly Error InvalidVerificationStatus =
+        Error.Validation("marketplace.verification.status_invalid", "Escolha um dos estados da lista: na fila, verificados ou com ajuste.");
+
+    public static readonly Error VerificationNotFound =
+        Error.NotFound("marketplace.verification.not_found", "Não encontramos esse cadastro.");
+
+    public static readonly Error DocumentUnavailable =
+        Error.NotFound("marketplace.verification.document_unavailable", "A foto não está disponível agora.");
+
     public static readonly Error ProfessionalProfileNotFound =
         Error.NotFound("marketplace.professional_profile.not_found", "O perfil de profissional ainda não foi preenchido.");
 }

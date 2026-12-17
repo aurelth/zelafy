@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Zelafy.Marketplace.Application;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Infrastructure.Data;
+using Zelafy.Marketplace.Infrastructure.Notices;
 using Zelafy.Marketplace.Infrastructure.Storage;
 using Zelafy.SharedKernel.Persistence;
 
@@ -15,7 +17,8 @@ public static class MarketplaceModuleExtensions
     /// <summary>
     /// Registra o módulo Marketplace inteiro: o que ele faz (comandos e consultas) e como guarda (banco e arquivos).
     /// Precisa da persistência registrada antes (<c>AddPersistence</c>) e do módulo Identity, de quem pede o papel de
-    /// profissional. Uma configuração de armazenamento inválida derruba a partida.
+    /// profissional, os nomes de quem se confere e o envio dos avisos. Uma configuração de armazenamento ou de avisos
+    /// inválida derruba a partida.
     /// </summary>
     public static IServiceCollection AddMarketplaceModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -34,10 +37,19 @@ public static class MarketplaceModuleExtensions
         services.TryAddSingleton<InMemoryDocumentStorage>();
         services.TryAddSingleton<IDocumentStorage>(ChooseDocumentStorage);
 
+        // A rotina que manda os avisos por SMS das decisões (liga e desliga em Marketplace:Notices:PollInterval).
+        services.AddOptions<NoticeDispatchOptions>()
+            .Bind(configuration.GetSection(NoticeDispatchOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<NoticeDispatchOptions>, NoticeDispatchOptionsValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationNoticeWorker>());
+
         services.TryAddScoped<MarketplaceDb>();
         services.TryAddScoped<IProfessionalProfileRepository, ProfessionalProfileRepository>();
         services.TryAddScoped<IVerificationDocumentRepository, VerificationDocumentRepository>();
         services.TryAddScoped<IDiscardedDocumentRepository, DiscardedDocumentRepository>();
+        services.TryAddScoped<IVerificationNoticeRepository, VerificationNoticeRepository>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 
         return services;

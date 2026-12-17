@@ -54,6 +54,10 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reviewed_at");
 
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
                     b.PrimitiveCollection<string[]>("Services")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -120,6 +124,52 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .HasName("pk_verification_documents");
 
                     b.ToTable("verification_documents", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.VerificationNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("GaveUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gave_up_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_attempt_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_verification_notices");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_verification_notices_created_at")
+                        .HasFilter("sent_at IS NULL AND gave_up_at IS NULL");
+
+                    b.ToTable("verification_notices", "marketplace");
                 });
 
             modelBuilder.Entity("Zelafy.Marketplace.Infrastructure.Data.DiscardedDocument", b =>
