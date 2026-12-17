@@ -1,5 +1,8 @@
-/** Os papéis como a API os escreve (UserRoles.Code). Quem não concluiu o cadastro não tem nenhum. */
-export type RoleCode = 'client' | 'professional';
+/**
+ * Os papéis como a API os escreve (UserRoles.Code). Quem não concluiu o cadastro não tem nenhum. Só "client" e
+ * "professional" se escolhem no cadastro; "admin" é dado por quem administra e a tela nunca o oferece.
+ */
+export type RoleCode = 'client' | 'professional' | 'admin';
 
 /** POST /api/auth/code: o código foi enviado. */
 export interface CodeSent {

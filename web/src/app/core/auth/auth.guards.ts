@@ -1,6 +1,10 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { toProblem } from '../http/problem';
+import { AdminAccessApi } from './admin-access.api';
 import { AuthStore } from './auth.store';
+import { RETURN_URL_PARAM } from './return-url';
+import { isAdmin } from './roles';
 
 /**
  * Pega o que a guarda precisa e espera a primeira leitura da sessão (a renovação silenciosa) antes de
@@ -50,4 +54,55 @@ export const memberOnly: CanActivateFn = async () => {
     return router.createUrlTree(['/entrar']);
   }
   return auth.profileComplete() ? true : router.createUrlTree(['/cadastro']);
+};
+
+/** O que o servidor respondeu à pergunta "pode entrar no painel?". */
+type AdminAnswer = 'allowed' | 'denied' | 'signed-out' | 'unavailable';
+
+const askAdminAccess = async (api: AdminAccessApi): Promise<AdminAnswer> => {
+  try {
+    await api.check();
+    return 'allowed';
+  } catch (error: unknown) {
+    const { status } = toProblem(error);
+    return status === 403 ? 'denied' : status === 401 ? 'signed-out' : 'unavailable';
+  }
+};
+
+/**
+ * O painel administrativo. Quem não entrou vai para a tela de entrar e volta ao painel depois do código; quem
+ * não concluiu o cadastro vai terminá-lo. Para quem entrou, a decisão é do servidor: a guarda pergunta a ele
+ * (`/api/admin/access`) e só abre com a resposta "pode". Sem o papel, sem resposta ou com erro, a pessoa vê
+ * "Sem acesso" (na dúvida, fechado).
+ *
+ * Quem acabou de receber o papel ainda tem um token antigo, sem ele: se a tela já sabe que a pessoa é Admin
+ * (a leitura de quem é vem do banco) e o servidor disse não, a sessão é renovada uma vez (o token novo traz o
+ * papel) e a pergunta se repete. Quem não é Admin nunca dispara essa renovação.
+ */
+export const adminOnly: CanActivateFn = async () => {
+  const adminAccess = inject(AdminAccessApi);
+  const { auth, router } = await settled();
+  const toSignIn = () =>
+    router.createUrlTree(['/entrar'], { queryParams: { [RETURN_URL_PARAM]: '/admin' } });
+
+  if (auth.status() !== 'authenticated') {
+    return toSignIn();
+  }
+  if (!auth.profileComplete()) {
+    return router.createUrlTree(['/cadastro']);
+  }
+
+  let answer = await askAdminAccess(adminAccess);
+  if (
+    answer === 'denied' &&
+    isAdmin(auth.user()?.roles) &&
+    (await auth.renewSession()) === 'renewed'
+  ) {
+    answer = await askAdminAccess(adminAccess);
+  }
+
+  if (answer === 'allowed') {
+    return true;
+  }
+  return answer === 'signed-out' ? toSignIn() : router.createUrlTree(['/admin/sem-acesso']);
 };

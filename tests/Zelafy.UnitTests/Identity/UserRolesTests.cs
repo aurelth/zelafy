@@ -7,12 +7,27 @@ public class UserRolesTests
     [Theory]
     [InlineData(UserRole.Client, "client")]
     [InlineData(UserRole.Professional, "professional")]
-    public void EachRole_HasAStableLowercaseCode_ThatParsesBack(UserRole role, string code)
+    public void EachRoleOfTheSignUp_HasAStableLowercaseCode_ThatParsesBack(UserRole role, string code)
     {
         role.Code().Should().Be(code);
 
         UserRoles.TryParse(code, out var parsed).Should().BeTrue();
         parsed.Should().Be(role);
+    }
+
+    [Fact]
+    public void TheAdmin_HasACode_ButNobodyChoosesItAtSignUp()
+    {
+        UserRole.Admin.Code().Should().Be("admin");
+
+        UserRoles.TryParse("admin", out var role).Should().BeFalse("o Admin é dado por quem administra, nunca escolhido no cadastro");
+        role.Should().Be(default(UserRole));
+    }
+
+    [Fact]
+    public void TheAdminCode_IsTheOneTheApiChecksInTheToken()
+    {
+        UserRoles.AdminCode.Should().Be(Zelafy.SharedKernel.Security.AccessTokenRoles.Admin);
     }
 
     [Theory]
@@ -33,7 +48,7 @@ public class UserRolesTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     [InlineData(-1)]
     public void ARoleThatDoesNotExist_HasNoCode(int value)
     {
@@ -47,5 +62,6 @@ public class UserRolesTests
     {
         UserRoles.ClientCode.Should().Be("client");
         UserRoles.ProfessionalCode.Should().Be("professional");
+        UserRoles.AdminCode.Should().Be("admin");
     }
 }

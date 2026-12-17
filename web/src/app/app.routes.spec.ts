@@ -1,11 +1,14 @@
+import { jest } from '@jest/globals';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { ApiMock, createApiMock, USER } from '../testing/auth-fakes';
+import { ApiMock, apiFailure, createApiMock, USER } from '../testing/auth-fakes';
+import { CurrentUser } from './core/auth/auth.models';
 import { routes } from './app.routes';
+import { AdminAccessApi } from './core/auth/admin-access.api';
 import { AuthApi } from './core/auth/auth.api';
 import { SESSION_HINT_KEY } from './core/auth/auth.store';
 import { installMatchMedia } from '../testing/match-media';
@@ -13,14 +16,19 @@ import { installMatchMedia } from '../testing/match-media';
 describe('routes', () => {
   let api: ApiMock;
 
-  const open = async (url: string, who: 'anonymous' | 'complete' | 'incomplete' = 'anonymous') => {
+  const open = async (
+    url: string,
+    who: 'anonymous' | 'complete' | 'incomplete' = 'anonymous',
+    roles: CurrentUser['roles'] = USER.roles,
+    adminAccess: () => Promise<unknown> = () => Promise.resolve(),
+  ) => {
     localStorage.clear();
     installMatchMedia(false);
     api = createApiMock();
     if (who !== 'anonymous') {
       localStorage.setItem(SESSION_HINT_KEY, '1');
       api.refresh.mockResolvedValue({ accessToken: 't', accessTokenExpiresAt: 'x' });
-      api.me.mockResolvedValue({ ...USER, profileComplete: who === 'complete' });
+      api.me.mockResolvedValue({ ...USER, roles, profileComplete: who === 'complete' });
     }
     TestBed.configureTestingModule({
       providers: [
@@ -28,6 +36,7 @@ describe('routes', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthApi, useValue: api },
+        { provide: AdminAccessApi, useValue: { check: adminAccess } },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -157,6 +166,44 @@ describe('routes', () => {
 
   it('sends someone with an incomplete profile from the documents step to the signup page', async () => {
     expect((await open('/atender/documentos', 'incomplete')).url).toBe('/cadastro');
+  });
+
+  describe('the admin panel', () => {
+    it('sends someone who has not signed in to the sign-in page, remembering where to return', async () => {
+      const { url, page } = await open('/admin');
+
+      expect(url).toBe('/entrar?voltar=%2Fadmin');
+      expect(page.querySelector('h1')?.textContent).toBe('Entre ou crie sua conta');
+    });
+
+    it('sends someone with an incomplete profile to the signup page', async () => {
+      expect((await open('/admin', 'incomplete')).url).toBe('/cadastro');
+    });
+
+    it('opens the panel for an admin the server lets in, with its own title (still "Em breve")', async () => {
+      const { url, page, title } = await open('/admin', 'complete', ['client', 'admin']);
+
+      expect(url).toBe('/admin');
+      expect(page.querySelector('h1')?.textContent).toContain('Estamos preparando esta parte');
+      expect(title).toBe('Painel administrativo | Zelafy');
+    });
+
+    it('shows "Sem acesso" to someone the server refuses, with its own title', async () => {
+      const refused = jest
+        .fn<AdminAccessApi['check']>()
+        .mockRejectedValue(apiFailure(403, 'forbidden'));
+      const { url, page, title } = await open('/admin', 'complete', ['client'], refused);
+
+      expect(url).toBe('/admin/sem-acesso');
+      expect(page.querySelector('h1')?.textContent.trim()).toBe(
+        'Esta área é só para a equipe do Zelafy',
+      );
+      expect(title).toBe('Sem acesso | Zelafy');
+    });
+
+    it('does not show "Sem acesso" to someone who has not signed in', async () => {
+      expect((await open('/admin/sem-acesso')).url).toBe('/entrar');
+    });
   });
 
   it('opens "Em breve" for anyone, with its own title', async () => {

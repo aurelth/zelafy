@@ -52,7 +52,7 @@ public class UserGrantRoleTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     [InlineData(-1)]
     public void ARoleThatDoesNotExist_IsAProgrammingError(int value)
     {
@@ -62,6 +62,21 @@ public class UserGrantRoleTests
 
         act.Should().Throw<ArgumentOutOfRangeException>();
         user.Roles.Should().Equal(UserRole.Client);
+    }
+
+    [Fact]
+    public void TheAdmin_IsGrantedLikeAnyOtherRole_AndOnlyAfterTheSignUpIsComplete()
+    {
+        var incomplete = User.Register(Guid.NewGuid(), PhoneNumber.Create("(47) 99123-4567").Value, Now);
+        var complete = ASignedUpClient();
+
+        var tooEarly = incomplete.GrantRole(UserRole.Admin);
+        var granted = complete.GrantRole(UserRole.Admin);
+
+        tooEarly.IsFailure.Should().BeTrue();
+        incomplete.Roles.Should().BeEmpty();
+        granted.IsSuccess.Should().BeTrue();
+        complete.Roles.Should().Equal(UserRole.Client, UserRole.Admin);
     }
 
     [Fact]

@@ -22,7 +22,8 @@ internal static class AuthenticationExtensions
 
         services.AddJwtOptions(configuration);
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-        services.AddAuthorization();
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AuthorizationPolicies.Admin, policy => policy.RequireRole(AccessTokenRoles.Admin));
 
         // As opções do Bearer dependem da configuração do JWT, que só existe depois de montado o contêiner.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
