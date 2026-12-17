@@ -86,6 +86,32 @@ const ICONS = {
     'M5.5 18.5l1.4-1.4',
     'M17.1 6.9l1.4-1.4',
   ],
+  // O painel administrativo e a conferência dos documentos (aprovados em 2026-12-17, quadros "Verificação do Admin"): o menu,
+  // a lista dos documentos, "Ampliar" e "Atualizar a fila". `warning` é o triângulo de "Disputas", outro desenho que o `alert` redondo.
+  grid: [
+    'M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5V9A1.5 1.5 0 0 1 9 10.5H5.5A1.5 1.5 0 0 1 4 9V5.5A1.5 1.5 0 0 1 5.5 4z',
+    'M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9a1.5 1.5 0 0 1-1.5 1.5H15A1.5 1.5 0 0 1 13.5 9V5.5A1.5 1.5 0 0 1 15 4z',
+    'M5.5 13.5H9a1.5 1.5 0 0 1 1.5 1.5v3.5A1.5 1.5 0 0 1 9 20H5.5A1.5 1.5 0 0 1 4 18.5V15a1.5 1.5 0 0 1 1.5-1.5z',
+    'M15 13.5h3.5A1.5 1.5 0 0 1 20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15a1.5 1.5 0 0 1-1.5-1.5V15A1.5 1.5 0 0 1 15 13.5z',
+  ],
+  pay: ['M3 6h18v12H3z', 'M3 10h18'],
+  warning: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17.2v.1'],
+  layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
+  menu: ['M4 7h16M4 12h16M4 17h16'],
+  'id-front': [
+    'M3 6h18v12H3z',
+    'M9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+    'M6 16c.4-1.5 1.6-2.2 3-2.2s2.6.7 3 2.2',
+    'M15 10h3M15 13.5h3',
+  ],
+  'id-back': ['M3 6h18v12H3z', 'M3 10h18', 'M6.5 14h6M6.5 16.2h3.5'],
+  selfie: [
+    'M12 5.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z',
+    'M4.5 20c.8-3.6 3.8-5.4 7.5-5.4s6.7 1.8 7.5 5.4',
+  ],
+  residence: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-5h4v5'],
+  expand: ['M14 4h6v6', 'M10 20H4v-6', 'M20 4l-7 7', 'M4 20l7-7'],
+  refresh: ['M20 11a8 8 0 1 0-2.3 5.7', 'M20 5v6h-6'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type IconName = keyof typeof ICONS;

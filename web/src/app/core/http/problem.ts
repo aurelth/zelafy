@@ -100,6 +100,12 @@ export const ProblemCodes = {
   documentsMissing: 'marketplace.verification.documents_missing',
   /** A verificação está em análise ou aprovada: os documentos não mudam mais. */
   verificationLocked: 'marketplace.verification.locked',
+  /** O Admin tentou decidir um cadastro que não está em análise (outra pessoa da equipe decidiu antes). */
+  verificationNotInReview: 'marketplace.verification.not_in_review',
+  /** O Admin tentou decidir o próprio cadastro de profissional. */
+  verificationOwnProfile: 'marketplace.verification.own_profile',
+  /** O motivo do pedido de ajuste veio vazio, comprido demais ou com algo que não é texto. */
+  verificationNoteInvalid: 'marketplace.verification.note_invalid',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

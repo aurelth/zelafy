@@ -46,13 +46,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
   },
   {
-    // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Até a Verificação do Admin ser
-    // desenhada e aprovada (Etapa 2d-b), quem entra vê o "Em breve".
+    // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Por ora ele só tem a Verificação
+    // dos profissionais (Etapa 2d-b); os outros lugares do menu levam ao "Em breve".
     path: 'admin',
     title: 'Painel administrativo | Zelafy',
     canActivate: [adminOnly],
     loadComponent: () =>
-      import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
+      import('./features/admin/verification/verification-page').then((m) => m.VerificationPage),
   },
   {
     path: 'admin/sem-acesso',

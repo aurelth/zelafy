@@ -38,9 +38,12 @@
   // sobre ele usa --zf-on-accent. O cartão do Perfil usa --zf-attention-soft de fundo.
   --zf-attention: #ff8a3d;
   --zf-attention-soft: #fff7f0;
+  // O texto do selo "Mais de 24 h" da fila do Admin (aprovado em 2026-12-17), sobre --zf-attention-soft: marrom no claro, laranja claro no escuro.
+  --zf-late-text: #8a3a00;
 
   --zf-disabled-bg: #dce3f7; // botão principal desabilitado (login aprovado em 2026-12-12)
   --zf-panel-raised: #151c5f; // quadrado do ícone sobre o painel marinho, igual nos dois temas
+  --zf-panel-active: #2a3270; // o item aberto do menu do painel administrativo (aprovado em 2026-12-17), igual nos dois temas
 
   // Lista suspensa (aprovada em 2026-12-15): linhas, quadrado do ícone e texto do campo vazio.
   --zf-placeholder: #5f6588; // "Escolha o serviço" no campo ainda sem escolha
@@ -52,6 +55,8 @@
   --zf-option-tile-selected: #ffffff;
   --zf-focus-ring: rgba(56, 58, 254, 0.16); // o anel de 4 a 5 px em volta de um campo com foco
   --zf-popup-shadow: 0 12px 32px rgba(12, 19, 67, 0.14); // a sombra da lista suspensa
+  // O fundo escurecido atrás de uma janela de confirmação (aprovado em 2026-12-17).
+  --zf-scrim: rgba(12, 19, 67, 0.55);
 }
 
 :root[data-theme='dark'] {
@@ -79,6 +84,7 @@
   --zf-error: #ffb4ab;
   --zf-error-soft: #4a2030;
   --zf-attention-soft: #3b2417;
+  --zf-late-text: #ffb27a;
 
   --zf-disabled-bg: #1e2772;
 
@@ -91,4 +97,5 @@
   --zf-option-tile-selected: #151c5f;
   --zf-focus-ring: rgba(158, 164, 255, 0.24);
   --zf-popup-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --zf-scrim: rgba(3, 5, 24, 0.7);
 }

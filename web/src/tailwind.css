@@ -32,4 +32,7 @@
   --color-attention-soft: var(--zf-attention-soft);
   --color-disabled: var(--zf-disabled-bg);
   --color-panel-raised: var(--zf-panel-raised);
+  --color-panel-active: var(--zf-panel-active);
+  --color-late: var(--zf-late-text);
+  --color-scrim: var(--zf-scrim);
 }

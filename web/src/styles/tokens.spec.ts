@@ -58,6 +58,9 @@ const prototypeLight: Tokens = {
   attention: '#ff8a3d',
   'attention-soft': '#fff7f0',
   'error-soft': '#fdecea',
+  // O painel administrativo (aprovado em 2026-12-17): o item aberto do menu e o texto do selo "Mais de 24 h".
+  'panel-active': '#2a3270',
+  'late-text': '#8a3a00',
 };
 
 const prototypeDark: Tokens = {
@@ -90,9 +93,16 @@ const prototypeDark: Tokens = {
   attention: '#ff8a3d',
   'attention-soft': '#3b2417',
   'error-soft': '#4a2030',
+  'panel-active': '#2a3270',
+  'late-text': '#ffb27a',
 };
 
 describe('design tokens', () => {
+  it('has the dim background of the confirmation windows, a bit darker in the dark theme', () => {
+    expect(scss).toContain('--zf-scrim: rgba(12, 19, 67, 0.55);');
+    expect(scss).toContain('--zf-scrim: rgba(3, 5, 24, 0.7);');
+  });
+
   it.each(Object.entries(prototypeLight))('light %s is the prototype value', (name, hex) => {
     expect(light[name]).toBe(hex);
   });
@@ -156,6 +166,9 @@ describe('design tokens', () => {
       ['text-muted', 'error-soft', 4.5],
       ['attention', 'attention-soft', 2],
       ['attention', 'page', 2],
+      // O menu do painel administrativo: o texto claro do item aberto sobre o seu fundo, e o selo "Mais de 24 h".
+      ['on-panel', 'panel-active', 4.5],
+      ['late-text', 'attention-soft', 4.5],
     ])('%s on %s is at least %f:1', (foreground, background, minimum) => {
       expect(ratio(foreground, background)).toBeGreaterThanOrEqual(minimum);
     });
