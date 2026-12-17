@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
-import { isProfessional, roleLabels } from '../../core/auth/roles';
+import { isAdmin, isProfessional, roleLabels } from '../../core/auth/roles';
 import { toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -23,6 +23,7 @@ import { initials } from '../../shared/util/person';
 import { SUPPORT_MAILTO } from '../../shared/util/support';
 import { ProfessionalProfileApi } from '../atender/professional-profile.api';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
+import { AdminCard } from './admin-card';
 import { ProfessionalCard } from './professional-card';
 import { VerificationCard } from './verification-card';
 
@@ -30,9 +31,10 @@ import { VerificationCard } from './verification-card';
 type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
 
 /**
- * O perfil (desenho aprovado em 2026-12-15): quem entrou, o papel, "Editar perfil", o convite "Quer atender pelo
- * Zelafy?" (para quem ainda não é profissional ou ainda não salvou o passo 1), o cartão da verificação e "Seu perfil
- * de profissional" (só de profissional), os textos legais, o suporte e "Sair".
+ * O perfil (desenho aprovado em 2026-12-15): quem entrou, o papel, "Editar perfil", o cartão "Painel administrativo"
+ * (só de Admin, desenho de 2026-12-17), o convite "Quer atender pelo Zelafy?" (para quem ainda não é profissional ou
+ * ainda não salvou o passo 1), o cartão da verificação e "Seu perfil de profissional" (só de profissional), os
+ * textos legais, o suporte e "Sair".
  *
  * Se a consulta de quem entrou falhou (a sessão vale, mas o nome não veio), a página tenta de novo ao abrir e,
  * enquanto isso, mostra "Sua conta" sem o celular, sem "Editar perfil" e sem o convite.
@@ -45,6 +47,7 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
   selector: 'zf-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AdminCard,
     Button,
     Icon,
     NgTemplateOutlet,
@@ -113,6 +116,10 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
         <div class="md:hidden">
           <ng-container [ngTemplateOutlet]="editLink" />
         </div>
+      }
+
+      @if (isAdminUser()) {
+        <zf-admin-card />
       }
 
       @if (invitesToOffer()) {
@@ -217,6 +224,7 @@ export class ProfilePage {
 
   protected readonly letters = computed(() => initials(this.auth.user()?.name));
   protected readonly roles = computed(() => roleLabels(this.auth.user()?.roles));
+  protected readonly isAdminUser = computed(() => isAdmin(this.auth.user()?.roles));
   protected readonly professional = signal<ProfessionalPhase>('idle');
   protected readonly profile = signal<ProfessionalProfile | null>(null);
 

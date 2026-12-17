@@ -64,18 +64,18 @@ public sealed class User
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
 
     /// <summary>
-    /// Conclui o cadastro: guarda o nome, o papel com que a pessoa quer começar e o aceite dos termos (versão e
-    /// instante). Só vale uma vez: depois disso o cadastro está concluído. Trocar o nome é <see cref="Rename"/>;
-    /// dar outro papel é outra funcionalidade.
+    /// Conclui o cadastro: guarda o nome, o papel com que a pessoa quer começar (cliente ou profissional: o Admin
+    /// nunca é papel de partida) e o aceite dos termos (versão e instante). Só vale uma vez: depois disso o cadastro
+    /// está concluído. Trocar o nome é <see cref="Rename"/>; dar outro papel é outra funcionalidade.
     /// </summary>
     public Result CompleteProfile(PersonName name, UserRole startingRole, string termsVersion, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(termsVersion);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(termsVersion.Length, MaxTermsVersionLength);
-        if (!Enum.IsDefined(startingRole))
+        if (!Enum.IsDefined(startingRole) || startingRole == UserRole.Admin)
         {
-            throw new ArgumentOutOfRangeException(nameof(startingRole), startingRole, "Papel desconhecido.");
+            throw new ArgumentOutOfRangeException(nameof(startingRole), startingRole, "Papel desconhecido ou que não se escolhe no cadastro.");
         }
 
         if (IsProfileComplete)

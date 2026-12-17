@@ -288,6 +288,51 @@ describe('LoginStore', () => {
       expect(navigate).toHaveBeenCalledWith('/');
     });
 
+    describe('when the sign-in page was opened with a place to return to ("voltar")', () => {
+      const openedAt = (url: string): void => {
+        jest.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(url);
+      };
+
+      it('returns to that place when the profile is complete', async () => {
+        openedAt('/entrar?voltar=%2Fadmin');
+        api.verifyCode.mockResolvedValue(LOGIN_KNOWN);
+
+        store.setCode('482719');
+        await settle();
+
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith('/admin');
+      });
+
+      it('still goes to the signup page first when the profile is not complete', async () => {
+        openedAt('/entrar?voltar=%2Fadmin');
+        api.verifyCode.mockResolvedValue(LOGIN_NEW);
+
+        store.setCode('123456');
+        await settle();
+
+        expect(navigate).toHaveBeenCalledWith('/cadastro');
+      });
+
+      it.each([
+        ['another site', '/entrar?voltar=https%3A%2F%2Foutro.site'],
+        ['a protocol-relative address', '/entrar?voltar=%2F%2Foutro.site'],
+        ['a backslash', '/entrar?voltar=%2F%5Coutro.site'],
+        ['a script', '/entrar?voltar=javascript%3Aalert(1)'],
+        ['nothing', '/entrar?voltar='],
+        ['another parameter', '/entrar?destino=%2Fadmin'],
+      ])('ignores %s and goes to the home page', async (_name, url) => {
+        openedAt(url);
+        api.verifyCode.mockResolvedValue(LOGIN_KNOWN);
+
+        store.setCode('482719');
+        await settle();
+
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith('/');
+      });
+    });
+
     it('goes to the signup page when the profile is not complete', async () => {
       api.verifyCode.mockResolvedValue(LOGIN_NEW);
 

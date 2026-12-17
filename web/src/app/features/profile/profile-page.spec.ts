@@ -49,6 +49,56 @@ describe('ProfilePage', () => {
 
   const card = (page: HTMLElement): HTMLElement => page.querySelector('section')!;
 
+  describe('the "Painel administrativo" card', () => {
+    const ADMIN: CurrentUser = { ...USER, roles: ['client', 'admin'] };
+    const adminCard = (page: HTMLElement): HTMLElement | null =>
+      page.querySelector('zf-admin-card');
+    const titles = (page: HTMLElement): string[] =>
+      [...page.querySelectorAll('main h2')].map(textOf);
+
+    it('appears for an admin, with the button to the panel', async () => {
+      const page = await render(ADMIN);
+
+      expect(adminCard(page)).not.toBeNull();
+      expect(textOf(adminCard(page)!.querySelector('h2')!)).toBe('Painel administrativo');
+      expect(adminCard(page)!.querySelector('a')?.getAttribute('href')).toBe('/admin');
+    });
+
+    it('does not appear for a client, a professional or when it is not known who the person is', async () => {
+      expect(adminCard(await render(USER))).toBeNull();
+      TestBed.resetTestingModule();
+      expect(adminCard(await render({ ...USER, roles: ['client', 'professional'] }))).toBeNull();
+      TestBed.resetTestingModule();
+      expect(adminCard(await render(null))).toBeNull();
+    });
+
+    it('comes right after the data of the person and before the invitation to attend', async () => {
+      const page = await render(ADMIN);
+      const children = [...page.querySelectorAll('main > *')];
+
+      // O título, os dados da pessoa, "Editar perfil" (no celular) e, então, o cartão.
+      expect(children[1]).toBe(page.querySelector('section[aria-label="Seus dados"]'));
+      expect(children[3]).toBe(adminCard(page));
+      expect(titles(page).slice(0, 2)).toEqual([
+        'Painel administrativo',
+        'Quer atender pelo Zelafy?',
+      ]);
+    });
+
+    it('shows the badge "Administração" next to the other role of the admin', async () => {
+      const page = await render(ADMIN);
+      const badges = [...page.querySelectorAll('section[aria-label="Seus dados"] li')].map(textOf);
+
+      expect(badges).toEqual(['Cliente', 'Administração']);
+    });
+
+    it('keeps the invitation to attend: an admin can also be a client who wants to attend', async () => {
+      const page = await render(ADMIN);
+
+      expect(textOf(page)).toContain('Quer atender pelo Zelafy?');
+    });
+  });
+
   it('has the title "Perfil" and no field to fill in (editing has its own page)', async () => {
     const page = await render();
 

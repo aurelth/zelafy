@@ -1,8 +1,12 @@
-import { ROLE_LABELS, isProfessional, roleLabels } from './roles';
+import { ROLE_LABELS, isAdmin, isProfessional, roleLabels } from './roles';
 
 describe('roles', () => {
-  it('names the two roles for the screen', () => {
-    expect(ROLE_LABELS).toEqual({ client: 'Cliente', professional: 'Profissional' });
+  it('names the roles for the screen', () => {
+    expect(ROLE_LABELS).toEqual({
+      client: 'Cliente',
+      professional: 'Profissional',
+      admin: 'Administração',
+    });
   });
 
   it('turns the roles of the API into the texts of the screen, in the same order', () => {
@@ -20,5 +24,17 @@ describe('roles', () => {
     expect(isProfessional(['client', 'professional'])).toBe(true);
     expect(isProfessional([])).toBe(false);
     expect(isProfessional(undefined)).toBe(false);
+  });
+
+  it('knows who administers: only the admin role counts', () => {
+    expect(isAdmin(['client'])).toBe(false);
+    expect(isAdmin(['client', 'professional'])).toBe(false);
+    expect(isAdmin(['client', 'admin'])).toBe(true);
+    expect(isAdmin([])).toBe(false);
+    expect(isAdmin(undefined)).toBe(false);
+  });
+
+  it('shows an admin as a client and an admin, in the order of the API', () => {
+    expect(roleLabels(['client', 'admin'])).toEqual(['Cliente', 'Administração']);
   });
 });

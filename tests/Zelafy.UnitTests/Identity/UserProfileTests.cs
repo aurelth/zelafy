@@ -165,12 +165,24 @@ public class UserProfileTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     public void ARoleThatDoesNotExist_IsAProgrammingError_AndTheUserStaysIncomplete(int value)
     {
         var user = NewUser();
 
         var act = () => user.CompleteProfile(Name(), (UserRole)value, "v1", Later);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+        user.IsProfileComplete.Should().BeFalse();
+        user.Roles.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TheAdmin_CanNeverBeTheStartingRole_AndTheUserStaysIncomplete()
+    {
+        var user = NewUser();
+
+        var act = () => user.CompleteProfile(Name(), UserRole.Admin, "v1", Later);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
         user.IsProfileComplete.Should().BeFalse();

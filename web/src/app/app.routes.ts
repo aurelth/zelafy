@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestOnly, homeAccess, memberOnly, signupOnly } from './core/auth/auth.guards';
+import { adminOnly, guestOnly, homeAccess, memberOnly, signupOnly } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -44,6 +44,21 @@ export const routes: Routes = [
     title: 'Documentos | Zelafy',
     canActivate: [memberOnly],
     loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
+  },
+  {
+    // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Até a Verificação do Admin ser
+    // desenhada e aprovada (Etapa 2d-b), quem entra vê o "Em breve".
+    path: 'admin',
+    title: 'Painel administrativo | Zelafy',
+    canActivate: [adminOnly],
+    loadComponent: () =>
+      import('./features/coming-soon/coming-soon-page').then((m) => m.ComingSoonPage),
+  },
+  {
+    path: 'admin/sem-acesso',
+    title: 'Sem acesso | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/admin/no-access-page').then((m) => m.NoAccessPage),
   },
   {
     path: 'em-breve',

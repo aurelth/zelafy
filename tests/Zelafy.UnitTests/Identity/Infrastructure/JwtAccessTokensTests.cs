@@ -23,6 +23,13 @@ public class JwtAccessTokensTests
     {
         var user = User.Register(Someone.Id, Someone.Phone, Now);
         user.CompleteProfile(PersonName.Create("Maria Souza").Value, roles[0], "v1", Now);
+
+        // O primeiro papel é o de partida; os demais são dados depois, como o Admin é dado na vida real.
+        foreach (var other in roles.Skip(1))
+        {
+            user.GrantRole(other);
+        }
+
         return user;
     }
 
@@ -192,6 +199,14 @@ public class JwtAccessTokensTests
         var token = new JsonWebToken(Tokens().Issue(WithProfile(role), Now).Value);
 
         token.Claims.Where(claim => claim.Type == "role").Select(claim => claim.Value).Should().Equal(code);
+    }
+
+    [Fact]
+    public void AnAdmin_TravelsWithBothRoleClaims_SoThePanelAndTheRestKeepWorking()
+    {
+        var token = new JsonWebToken(Tokens().Issue(WithProfile(UserRole.Client, UserRole.Admin), Now).Value);
+
+        token.Claims.Where(claim => claim.Type == "role").Select(claim => claim.Value).Should().Equal("client", "admin");
     }
 
     [Fact]
