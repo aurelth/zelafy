@@ -33,6 +33,7 @@ public sealed class IdentityPipelineTests : IDisposable
         services.AddSingleton<IUserRepository>(_world.Users);
         services.AddSingleton<ISessionRepository>(_world.Sessions);
         services.AddSingleton<IOtpSender>(_world.Sender);
+        services.AddSingleton<ITextSender>(new RecordingTextSender());
         services.AddSingleton<IOtpCodes>(_world.Codes);
         services.AddSingleton<IRefreshTokens>(_world.RefreshTokens);
         services.AddSingleton<IAccessTokens>(_world.AccessTokens);

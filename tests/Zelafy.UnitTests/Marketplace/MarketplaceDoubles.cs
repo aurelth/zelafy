@@ -59,6 +59,23 @@ internal sealed class InMemoryProfiles(CallLog log) : IProfessionalProfileReposi
         VerificationUpdated.Add(profile);
         return Task.CompletedTask;
     }
+
+    /// <summary>Quantas vezes a lista foi pedida e com que limite: prova que a lista do painel tem teto.</summary>
+    public List<(VerificationStatus Status, int Limit)> Listed { get; } = [];
+
+    public Task<IReadOnlyList<ProfessionalProfile>> ListByStatus(VerificationStatus status, int limit, CancellationToken cancellationToken)
+    {
+        Listed.Add((status, limit));
+        var inStatus = Items.Where(item => item.Status == status);
+        var ordered = status == VerificationStatus.InReview
+            ? inStatus.OrderBy(item => item.SubmittedAt).ThenBy(item => item.UserId)
+            : inStatus.OrderByDescending(item => item.ReviewedAt).ThenBy(item => item.UserId);
+        return Task.FromResult<IReadOnlyList<ProfessionalProfile>>([.. ordered.Take(limit)]);
+    }
+
+    public Task<IReadOnlyDictionary<VerificationStatus, int>> CountByStatus(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyDictionary<VerificationStatus, int>>(
+            Items.GroupBy(item => item.Status).ToDictionary(group => group.Key, group => group.Count()));
 }
 
 internal sealed class InMemoryDocuments(CallLog log) : IVerificationDocumentRepository
@@ -161,6 +178,19 @@ internal sealed class InMemoryStorage : IDocumentStorage
         return Task.CompletedTask;
     }
 
+    /// <summary>Toda abertura falha, para provar o que o painel responde a um erro do armazenamento.</summary>
+    public bool FailOnOpen { get; set; }
+
+    public Task<Stream?> Open(string key, CancellationToken cancellationToken)
+    {
+        if (FailOnOpen)
+        {
+            throw new IOException("falhou");
+        }
+
+        return Task.FromResult<Stream?>(Files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
+    }
+
     public Task Delete(string key, CancellationToken cancellationToken)
     {
         if (FailAllDeletes || FailOnDelete.Contains(key))
@@ -245,4 +275,116 @@ internal sealed class MovableClock(DateTimeOffset start) : TimeProvider
     public override DateTimeOffset GetUtcNow() => _now;
 
     public void Advance(TimeSpan by) => _now += by;
+}
+
+/// <summary>Os avisos de mentira: os mesmos objetos do domínio fazem de linhas do banco.</summary>
+internal sealed class InMemoryNotices : IVerificationNoticeRepository
+{
+    public List<VerificationNotice> Items { get; } = [];
+
+    /// <summary>Avisos cuja reserva outro processo ganha: a reserva devolve falso e nada muda.</summary>
+    public HashSet<Guid> LostToAnotherProcess { get; } = [];
+
+    /// <summary>O limite com que o despachante pediu os avisos da vez.</summary>
+    public List<int> Limits { get; } = [];
+
+    public Task Add(VerificationNotice notice, CancellationToken cancellationToken)
+    {
+        Items.Add(notice);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<VerificationNotice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken)
+    {
+        Limits.Add(limit);
+        return Task.FromResult<IReadOnlyList<VerificationNotice>>(
+            [.. Items.Where(notice => notice.IsDue(now)).OrderBy(notice => notice.CreatedAt).ThenBy(notice => notice.Id).Take(limit)]);
+    }
+
+    public Task<bool> TryStartAttempt(VerificationNotice notice, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (LostToAnotherProcess.Contains(notice.Id))
+        {
+            return Task.FromResult(false);
+        }
+
+        notice.StartAttempt(now);
+        return Task.FromResult(true);
+    }
+
+    public Task MarkSent(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var notice = Items.Single(item => item.Id == id);
+        if (notice.IsPending)
+        {
+            notice.MarkSent(now);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task GiveUp(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var notice = Items.Single(item => item.Id == id);
+        if (notice.IsPending)
+        {
+            notice.GiveUp(now);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>O diretório de pessoas do Identity de mentira: devolve só os cartões que o teste cadastrou.</summary>
+internal sealed class FakeDirectory : IUserDirectory
+{
+    public Dictionary<Guid, UserCard> Cards { get; } = [];
+
+    /// <summary>Quantas vezes o diretório foi perguntado: uma ida só por consulta, não uma por pessoa.</summary>
+    public List<IReadOnlyCollection<Guid>> Asked { get; } = [];
+
+    public Task<IReadOnlyDictionary<Guid, UserCard>> Find(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        Asked.Add(userIds);
+        return Task.FromResult<IReadOnlyDictionary<Guid, UserCard>>(
+            userIds.Where(Cards.ContainsKey).Distinct().ToDictionary(id => id, id => Cards[id]));
+    }
+}
+
+/// <summary>O envio de SMS do Identity de mentira: guarda cada texto e devolve o que o teste mandar, na ordem.</summary>
+internal sealed class FakeTextMessages : IUserTextMessages
+{
+    private readonly Queue<Result> _script = new();
+
+    public List<(Guid UserId, string Text)> Sent { get; } = [];
+
+    /// <summary>O que o envio devolve quando o roteiro acabou.</summary>
+    public Result Outcome { get; set; } = Result.Success();
+
+    /// <summary>O envio lança esta exceção (uma vez por chamada), como faria um texto recusado por quem o confere.</summary>
+    public Exception? Throw { get; set; }
+
+    /// <summary>Roda no instante em que o provedor é chamado, antes da resposta: deixa o teste olhar o estado a essa altura.</summary>
+    public Action? OnSend { get; set; }
+
+    /// <summary>As respostas das próximas chamadas, na ordem.</summary>
+    public void Script(params Result[] outcomes)
+    {
+        foreach (var outcome in outcomes)
+        {
+            _script.Enqueue(outcome);
+        }
+    }
+
+    public Task<Result> Send(Guid userId, string text, CancellationToken cancellationToken)
+    {
+        Sent.Add((userId, text));
+        OnSend?.Invoke();
+        if (Throw is { } error)
+        {
+            throw error;
+        }
+
+        return Task.FromResult(_script.Count > 0 ? _script.Dequeue() : Outcome);
+    }
 }

@@ -361,7 +361,7 @@ public class BrevoOtpSenderTests
     [Fact]
     public void TheSenderAndItsHttpClient_AreNamedForTheRegistration()
     {
-        BrevoOtpSender.HttpClientName.Should().Be("brevo-sms");
-        BrevoOtpSender.BaseAddress.Should().Be(new Uri("https://api.brevo.com/"));
+        BrevoSmsClient.HttpClientName.Should().Be("brevo-sms");
+        BrevoSmsClient.BaseAddress.Should().Be(new Uri("https://api.brevo.com/"));
     }
 }

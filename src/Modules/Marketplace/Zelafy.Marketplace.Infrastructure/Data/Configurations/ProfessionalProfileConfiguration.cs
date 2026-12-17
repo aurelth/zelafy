@@ -32,5 +32,8 @@ internal sealed class ProfessionalProfileConfiguration : IEntityTypeConfiguratio
         profile.Property(p => p.ReviewNote).HasMaxLength(ReviewNotes.MaxLength).IsRequired();
         profile.Property(p => p.SubmittedAt);
         profile.Property(p => p.ReviewedAt);
+
+        // Quem da equipe decidiu: o id do usuário do Identity, sem chave estrangeira (o vínculo entre módulos é só o id).
+        profile.Property(p => p.ReviewedBy);
     }
 }

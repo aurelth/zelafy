@@ -70,7 +70,7 @@ internal sealed class BrevoApiFactory(string connectionString, BrevoStub brevo) 
         builder.UseSetting("Identity:Otp:Sender", "Brevo");
         builder.UseSetting("Identity:Otp:Brevo:ApiKey", ApiKey);
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient(BrevoOtpSender.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => brevo));
+            services.AddHttpClient(BrevoSmsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => brevo));
     }
 }
 

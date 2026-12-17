@@ -56,6 +56,36 @@ public class IdentityRepositoriesTests(IdentityDatabase fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task ManyUsers_AreReadInOneGo_AndTheOnesThatDoNotExistAreLeftOut()
+    {
+        var first = User.Register(Guid.NewGuid(), NewPhone(), T0);
+        var second = User.Register(Guid.NewGuid(), NewPhone(), T0);
+        var stranger = User.Register(Guid.NewGuid(), NewPhone(), T0);
+        await Using(Host, async services =>
+        {
+            var users = services.GetRequiredService<IUserRepository>();
+            await users.Add(first, default);
+            await users.Add(second, default);
+            await users.Add(stranger, default);
+            return 0;
+        });
+
+        var found = await Using(Host, services => services.GetRequiredService<IUserRepository>()
+            .FindMany([first.Id, second.Id, Guid.NewGuid()], default));
+
+        found.Select(user => user.Id).Should().BeEquivalentTo([first.Id, second.Id]);
+        found.Single(user => user.Id == first.Id).Phone.Should().Be(first.Phone);
+    }
+
+    [Fact]
+    public async Task AskingForNoUsers_ReturnsNothing()
+    {
+        var found = await Using(Host, services => services.GetRequiredService<IUserRepository>().FindMany([], default));
+
+        found.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ThePhoneIsStoredAsE164Text()
     {
         var phone = NewPhone();

@@ -69,6 +69,10 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         builder.UseSetting("Marketplace:Documents:Storage", DocumentStorage);
 
+        // A rotina dos avisos por SMS fica desligada: os testes chamam o despachante na hora que querem, em vez de
+        // depender de um relógio. Quem quer a rotina de verdade liga de novo em ExtraSettings.
+        builder.UseSetting("Marketplace:Notices:PollInterval", "00:00:00");
+
         // O teto de SMS do sistema inteiro: os testes de login dividem um banco e criam muitos desafios. Os testes do
         // teto trocam estes valores em ExtraSettings, mais abaixo.
         builder.UseSetting("Identity:Otp:MaxSmsPerHour", "100000");

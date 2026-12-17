@@ -70,6 +70,49 @@ internal sealed class CapturingOtpSender : IOtpSender
     }
 }
 
+/// <summary>
+/// O envio dos avisos de mentira: guarda cada SMS (celular e texto) e pode ser mandado falhar nas próximas vezes. É de um
+/// host só, por isso os testes usam celulares novos e não se misturam.
+/// </summary>
+internal sealed class CapturingTextSender : ITextSender
+{
+    private readonly ConcurrentQueue<(string E164, string Text)> _sent = new();
+    private int _failuresLeft;
+    private int _attempts;
+
+    /// <summary>Os SMS que o provedor aceitou, na ordem.</summary>
+    public IReadOnlyList<(string E164, string Text)> Sent => [.. _sent];
+
+    /// <summary>Quantas vezes o envio foi chamado, as que falharam inclusive.</summary>
+    public int Attempts => Volatile.Read(ref _attempts);
+
+    /// <summary>Os textos aceitos para um celular.</summary>
+    public IReadOnlyList<string> TextsTo(string e164) => [.. _sent.Where(sms => sms.E164 == e164).Select(sms => sms.Text)];
+
+    /// <summary>Os próximos envios, de qualquer celular, falham (o de teste que usa isto não divide o host com outro).</summary>
+    public void FailNext(int times) => Volatile.Write(ref _failuresLeft, times);
+
+    public Task<Result> Send(PhoneNumber phone, string text, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _attempts);
+
+        int left;
+        do
+        {
+            left = Volatile.Read(ref _failuresLeft);
+        }
+        while (left > 0 && Interlocked.CompareExchange(ref _failuresLeft, left - 1, left) != left);
+
+        if (left > 0)
+        {
+            return Task.FromResult(Result.Failure(IdentityErrors.TextSendFailed));
+        }
+
+        _sent.Enqueue((phone.E164, text));
+        return Task.FromResult(Result.Success());
+    }
+}
+
 /// <summary>Celulares de teste: válidos, fictícios e diferentes a cada chamada, para os testes não se enxergarem.</summary>
 internal static class TestPhones
 {

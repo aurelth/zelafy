@@ -44,6 +44,26 @@ public sealed record PersonName
             : Result.Failure<PersonName>(IdentityErrors.InvalidName);
     }
 
+    /// <summary>
+    /// O nome curto, para telas em que o nome inteiro seria demais: o primeiro nome e a inicial do último ("Carlos
+    /// de Souza" vira "Carlos S."). Quem tem um nome só fica com ele.
+    /// </summary>
+    public string ShortName()
+    {
+        var words = Value.Split(' ');
+        for (var index = words.Length - 1; index >= 1; index--)
+        {
+            var letterAt = Array.FindIndex(words[index].ToCharArray(), char.IsLetter);
+            if (letterAt >= 0)
+            {
+                var initial = StringInfo.GetNextTextElement(words[index], letterAt);
+                return $"{words[0]} {initial.ToUpperInvariant()}.";
+            }
+        }
+
+        return words[0];
+    }
+
     // Marcas de acento soltas ficam de fora do teste de letras, mas precisam ser aceitas: há línguas em que o acento não
     // tem forma composta.
     private static bool IsAllowed(char c)

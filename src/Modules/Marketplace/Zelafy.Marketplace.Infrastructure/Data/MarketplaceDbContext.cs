@@ -14,6 +14,8 @@ internal sealed class MarketplaceDbContext(DbContextOptions<MarketplaceDbContext
 
     public DbSet<DiscardedDocument> DiscardedDocuments => Set<DiscardedDocument>();
 
+    public DbSet<VerificationNotice> VerificationNotices => Set<VerificationNotice>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

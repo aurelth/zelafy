@@ -163,4 +163,52 @@ public class DocumentStorageTests
         result.Failed.Should().BeTrue();
         result.Failures.Should().ContainSingle().Which.Should().Contain("Marketplace:Documents:Storage").And.Contain("Memory");
     }
+
+    [Fact]
+    public async Task OpeningWhatWasPut_GivesTheSameBytes_ThroughACopyThatCannotChangeTheStoredFile()
+    {
+        var storage = new InMemoryDocumentStorage();
+        await storage.Put("a/b", Bytes(10, fill: 9), "image/jpeg", default);
+
+        await using (var opened = await storage.Open("a/b", default))
+        {
+            opened.Should().NotBeNull();
+            opened!.CanWrite.Should().BeFalse();
+            using var copy = new MemoryStream();
+            await opened.CopyToAsync(copy);
+            copy.ToArray().Should().Equal(Enumerable.Repeat((byte)9, 10));
+        }
+
+        storage.Read("a/b").Should().HaveCount(10);
+        await using var again = await storage.Open("a/b", default);
+        again.Should().NotBeNull("abrir não consome o arquivo: o Admin pode abrir a mesma foto de novo");
+    }
+
+    [Fact]
+    public async Task OpeningWhatWasNeverPut_GivesNothing()
+    {
+        var storage = new InMemoryDocumentStorage();
+
+        (await storage.Open("nao-existe", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task OpeningWhatWasDeleted_GivesNothing()
+    {
+        var storage = new InMemoryDocumentStorage();
+        await storage.Put("a/b", Bytes(10), "image/jpeg", default);
+        await storage.Delete("a/b", default);
+
+        (await storage.Open("a/b", default)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task WithoutAStorageConfigured_OpeningFailsLoudly_JustLikeKeeping()
+    {
+        var storage = new UnconfiguredDocumentStorage();
+
+        var act = () => storage.Open("a/b", default);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
 }

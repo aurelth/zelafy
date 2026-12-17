@@ -1,4 +1,5 @@
 using Zelafy.Marketplace.Domain;
+using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Marketplace.Application;
 
@@ -32,4 +33,17 @@ internal static class VerificationViews
         VerificationStatus.NeedsAdjustment => "needs-adjustment",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Estado da verificação sem código."),
     };
+
+    /// <summary>
+    /// O estado que o painel do Admin pede pelo código (<c>in-review</c>, <c>approved</c> ou <c>needs-adjustment</c>);
+    /// sem código, os cadastros que esperam análise. O estado "faltam documentos" não é de quem confere: não existe aqui.
+    /// </summary>
+    internal static Result<VerificationStatus> ParseReviewStatus(string? code)
+        => code switch
+        {
+            null or "" or "in-review" => VerificationStatus.InReview,
+            "approved" => VerificationStatus.Approved,
+            "needs-adjustment" => VerificationStatus.NeedsAdjustment,
+            _ => Result.Failure<VerificationStatus>(MarketplaceErrors.InvalidVerificationStatus),
+        };
 }

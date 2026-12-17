@@ -60,6 +60,9 @@ public sealed class ProfessionalProfile
     /// <summary>Quando a equipe decidiu (aprovou ou pediu ajuste) pela última vez; nulo enquanto não decidiu, e de novo nulo se a pessoa manda outra vez.</summary>
     public DateTimeOffset? ReviewedAt { get; private set; }
 
+    /// <summary>Quem da equipe decidiu (aprovou ou pediu ajuste) pela última vez; nulo enquanto não decidiu, e de novo nulo se a pessoa manda outra vez.</summary>
+    public Guid? ReviewedBy { get; private set; }
+
     /// <summary>Se a pessoa ainda pode enviar, trocar e tirar documentos: antes de mandar para análise e depois de um pedido de ajuste.</summary>
     public bool AcceptsDocumentChanges => Status is VerificationStatus.Incomplete or VerificationStatus.NeedsAdjustment;
 
@@ -125,28 +128,38 @@ public sealed class ProfessionalProfile
         ReviewNote = string.Empty;
         SubmittedAt = now;
         ReviewedAt = null;
+        ReviewedBy = null;
         return Result.Success();
     }
 
-    /// <summary>A equipe aprova os documentos que estão em análise.</summary>
-    public Result Approve(DateTimeOffset now)
+    /// <summary>
+    /// Quem da equipe aprova os documentos que estão em análise. Fica registrado quem decidiu e quando. Ninguém decide
+    /// sobre o próprio cadastro (<see cref="MarketplaceErrors.CannotReviewOwnProfile"/>), nem que tenha o papel de Admin.
+    /// </summary>
+    public Result Approve(Guid reviewerId, DateTimeOffset now)
     {
-        if (Status != VerificationStatus.InReview)
+        var allowed = CheckReviewer(reviewerId);
+        if (allowed.IsFailure)
         {
-            return Result.Failure(MarketplaceErrors.VerificationNotInReview);
+            return allowed;
         }
 
         Status = VerificationStatus.Approved;
         ReviewedAt = now;
+        ReviewedBy = reviewerId;
         return Result.Success();
     }
 
-    /// <summary>A equipe pede um ajuste, com o motivo, nos documentos que estão em análise: a pessoa volta a poder trocá-los.</summary>
-    public Result RequestAdjustment(string? note, DateTimeOffset now)
+    /// <summary>
+    /// Quem da equipe pede um ajuste, com o motivo, nos documentos que estão em análise: a pessoa volta a poder trocá-los.
+    /// Fica registrado quem decidiu e quando. Se algo falhar, nada muda.
+    /// </summary>
+    public Result RequestAdjustment(Guid reviewerId, string? note, DateTimeOffset now)
     {
-        if (Status != VerificationStatus.InReview)
+        var allowed = CheckReviewer(reviewerId);
+        if (allowed.IsFailure)
         {
-            return Result.Failure(MarketplaceErrors.VerificationNotInReview);
+            return allowed;
         }
 
         var reason = ReviewNotes.Normalize(note);
@@ -158,7 +171,26 @@ public sealed class ProfessionalProfile
         Status = VerificationStatus.NeedsAdjustment;
         ReviewNote = reason.Value;
         ReviewedAt = now;
+        ReviewedBy = reviewerId;
         return Result.Success();
+    }
+
+    // O que vale para qualquer decisão: quem decide não é o dono do cadastro e o cadastro está em análise.
+    private Result CheckReviewer(Guid reviewerId)
+    {
+        if (reviewerId == Guid.Empty)
+        {
+            throw new ArgumentException("A decisão precisa de quem decidiu.", nameof(reviewerId));
+        }
+
+        if (reviewerId == UserId)
+        {
+            return Result.Failure(MarketplaceErrors.CannotReviewOwnProfile);
+        }
+
+        return Status == VerificationStatus.InReview
+            ? Result.Success()
+            : Result.Failure(MarketplaceErrors.VerificationNotInReview);
     }
 
     private static Result<Choice> Choose(

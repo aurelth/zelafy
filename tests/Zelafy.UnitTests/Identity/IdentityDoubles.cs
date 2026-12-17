@@ -104,6 +104,15 @@ internal sealed class InMemoryUsers : IUserRepository
     public Task<User?> FindByPhone(PhoneNumber phone, CancellationToken cancellationToken)
         => Task.FromResult(Items.FirstOrDefault(item => item.Phone == phone));
 
+    /// <summary>Quantas vezes o repositório foi perguntado por vários ids de uma vez (uma ida só, não uma por pessoa).</summary>
+    public int ManyReads { get; private set; }
+
+    public Task<IReadOnlyList<User>> FindMany(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        ManyReads++;
+        return Task.FromResult<IReadOnlyList<User>>([.. Items.Where(item => ids.Contains(item.Id))]);
+    }
+
     public Task Add(User user, CancellationToken cancellationToken)
     {
         Items.Add(user);
@@ -167,6 +176,22 @@ internal sealed class RecordingOtpSender : IOtpSender
     public Task<Result> Send(PhoneNumber phone, string code, CancellationToken cancellationToken)
     {
         Sent.Add(new SentCode(phone, code));
+        return Task.FromResult(Outcome);
+    }
+}
+
+internal sealed record SentText(PhoneNumber Phone, string Text);
+
+internal sealed class RecordingTextSender : ITextSender
+{
+    public List<SentText> Sent { get; } = [];
+
+    /// <summary>O que o envio devolve; os testes trocam por uma falha quando precisam.</summary>
+    public Result Outcome { get; set; } = Result.Success();
+
+    public Task<Result> Send(PhoneNumber phone, string text, CancellationToken cancellationToken)
+    {
+        Sent.Add(new SentText(phone, text));
         return Task.FromResult(Outcome);
     }
 }

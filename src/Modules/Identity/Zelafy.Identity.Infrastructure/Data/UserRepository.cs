@@ -32,6 +32,20 @@ internal sealed class UserRepository(IdentityDb access) : IUserRepository
         return await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Phone == phone, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<User>> FindMany(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        await using var db = await access.Open(cancellationToken);
+        var wanted = ids.ToArray();
+        return await db.Users.AsNoTracking().Where(user => wanted.Contains(user.Id)).ToListAsync(cancellationToken);
+    }
+
     public async Task Add(User user, CancellationToken cancellationToken)
     {
         await using var db = await access.Open(cancellationToken);
