@@ -180,11 +180,14 @@ describe('routes', () => {
       expect((await open('/admin', 'incomplete')).url).toBe('/cadastro');
     });
 
-    it('opens the panel for an admin the server lets in, with its own title (still "Em breve")', async () => {
+    it('opens the panel on the Verification screen for an admin the server lets in, with its own title', async () => {
       const { url, page, title } = await open('/admin', 'complete', ['client', 'admin']);
 
       expect(url).toBe('/admin');
-      expect(page.querySelector('h1')?.textContent).toContain('Estamos preparando esta parte');
+      expect(page.querySelector('h1')?.textContent).toBe('Verificação');
+      expect(
+        page.querySelector('aside[aria-label="Menu do painel administrativo"]'),
+      ).not.toBeNull();
       expect(title).toBe('Painel administrativo | Zelafy');
     });
 

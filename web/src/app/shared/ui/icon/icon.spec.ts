@@ -89,6 +89,30 @@ describe('Icon', () => {
     expect(await draw('shield')).not.toEqual(await draw('shield-check'));
   });
 
+  it('draws the icons of the admin boards with the paths of the approved boards', async () => {
+    expect(await draw('pay')).toEqual(['M3 6h18v12H3z', 'M3 10h18']);
+    expect(await draw('warning')).toEqual(['M12 4l9 16H3z', 'M12 10v4', 'M12 17.2v.1']);
+    expect(await draw('layers')).toEqual(['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5']);
+    expect(await draw('menu')).toEqual(['M4 7h16M4 12h16M4 17h16']);
+    expect(await draw('id-back')).toEqual(['M3 6h18v12H3z', 'M3 10h18', 'M6.5 14h6M6.5 16.2h3.5']);
+    expect(await draw('residence')).toEqual(['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-5h4v5']);
+    expect(await draw('expand')).toEqual(['M14 4h6v6', 'M10 20H4v-6', 'M20 4l-7 7', 'M4 20l7-7']);
+    expect(await draw('refresh')).toEqual(['M20 11a8 8 0 1 0-2.3 5.7', 'M20 5v6h-6']);
+  });
+
+  it('draws the four rounded squares of the grid icon, one in each corner', async () => {
+    const starts = (await draw('grid')).map((d) =>
+      /^M([\d.]+) ([\d.]+)/.exec(d ?? '')?.slice(1, 3),
+    );
+
+    expect(starts).toEqual([
+      ['5.5', '4'],
+      ['15', '4'],
+      ['5.5', '13.5'],
+      ['15', '13.5'],
+    ]);
+  });
+
   it('uses the prototype stroke: round ends, current color, 24 viewBox', async () => {
     const svg = (await render()).querySelector('svg')!;
 
@@ -150,6 +174,17 @@ describe('Icon', () => {
     ['x', 2],
     ['pin', 2],
     ['shield', 2],
+    ['grid', 4],
+    ['pay', 2],
+    ['warning', 3],
+    ['layers', 2],
+    ['menu', 1],
+    ['id-front', 4],
+    ['id-back', 3],
+    ['selfie', 2],
+    ['residence', 3],
+    ['expand', 4],
+    ['refresh', 2],
   ])('draws %s with %i path(s)', async (name, count) => {
     const element = await render((host) => {
       host.name = name;
