@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } f
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { Button } from '../button/button';
-import { Logo } from '../logo/logo';
+import { LogoLink } from '../logo-link/logo-link';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { UserMenu } from '../user-menu/user-menu';
 
@@ -17,16 +17,14 @@ import { UserMenu } from '../user-menu/user-menu';
 @Component({
   selector: 'zf-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Logo, RouterLink, RouterLinkActive, Button, ThemeToggle, UserMenu],
+  imports: [LogoLink, RouterLink, RouterLinkActive, Button, ThemeToggle, UserMenu],
   host: { class: 'hidden md:block' },
   template: `
     <header class="border-line bg-surface relative z-10 border-b">
       <div
         class="mx-auto flex max-w-[1228px] flex-wrap items-center justify-between gap-4 px-6 py-4"
       >
-        <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
-          <zf-logo />
-        </a>
+        <zf-logo-link />
         @if (!minimal()) {
           <nav
             aria-label="Principal"

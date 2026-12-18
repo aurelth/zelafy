@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { Button } from '../button/button';
 import { Icon, IconName } from '../icon/icon';
-import { Logo } from '../logo/logo';
+import { LogoLink } from '../logo-link/logo-link';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 interface Highlight {
@@ -20,7 +20,7 @@ interface Highlight {
 @Component({
   selector: 'zf-auth-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, Icon, Logo, ThemeToggle],
+  imports: [RouterLink, Button, Icon, LogoLink, ThemeToggle],
   template: `
     <div class="bg-page text-ink flex min-h-dvh flex-col">
       <header class="bg-surface border-line hidden border-b md:block">
@@ -28,9 +28,7 @@ interface Highlight {
         <div
           class="mx-auto flex max-w-[1228px] flex-wrap items-center justify-between gap-4 px-6 py-4"
         >
-          <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
-            <zf-logo />
-          </a>
+          <zf-logo-link />
           <div class="flex items-center gap-2.5">
             <zf-theme-toggle />
             <a zfButton="outline" routerLink="/">Voltar ao início</a>
@@ -44,7 +42,7 @@ interface Highlight {
             <zf-icon name="arrow-left" />
           </button>
         } @else {
-          <zf-logo style="--zf-logo-ring: var(--zf-page)" />
+          <zf-logo-link style="--zf-logo-ring: var(--zf-page)" />
         }
         <zf-theme-toggle />
       </div>

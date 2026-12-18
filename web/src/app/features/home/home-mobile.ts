@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
-import { Logo } from '../../shared/ui/logo/logo';
+import { LogoLink } from '../../shared/ui/logo-link/logo-link';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
 
@@ -17,11 +17,11 @@ import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-c
 @Component({
   selector: 'zf-home-mobile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, Logo, RouterLink, ThemeToggle],
+  imports: [Button, Icon, LogoLink, RouterLink, ThemeToggle],
   host: { class: 'flex flex-col gap-[18px] px-5 pt-5 md:hidden' },
   template: `
     <div class="flex items-center justify-between">
-      <zf-logo style="--zf-logo-ring: var(--zf-page)" />
+      <zf-logo-link style="--zf-logo-ring: var(--zf-page)" />
       <div class="flex items-center gap-2">
         <zf-theme-toggle />
         @if (auth.status() === 'authenticated') {

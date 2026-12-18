@@ -40,7 +40,7 @@ describe('LegalPage', () => {
     const row = page.querySelector('main > div')!;
 
     expect([...row.children].map((child) => child.tagName.toLowerCase())).toEqual([
-      'a',
+      'zf-logo-link',
       'zf-theme-toggle',
     ]);
     expect(row.classList.contains('justify-between')).toBe(true);

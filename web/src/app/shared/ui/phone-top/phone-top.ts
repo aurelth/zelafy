@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
-import { Logo } from '../logo/logo';
+import { LogoLink } from '../logo-link/logo-link';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 /**
@@ -14,14 +14,12 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
 @Component({
   selector: 'zf-phone-top',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, Logo, RouterLink, ThemeToggle],
+  imports: [Button, Icon, LogoLink, RouterLink, ThemeToggle],
   host: {
     class: 'border-line bg-surface flex items-center justify-between border-b px-5 py-3 md:hidden',
   },
   template: `
-    <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
-      <zf-logo />
-    </a>
+    <zf-logo-link />
     <div class="flex items-center gap-2">
       <zf-theme-toggle />
       @if (auth.status() === 'authenticated') {
