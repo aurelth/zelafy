@@ -231,14 +231,14 @@ describe('HomePage', () => {
       expect(textOf(section)).not.toMatch(/quanto custa|comiss|taxa|\d+\s*(dias|horas|meses)/i);
     });
 
-    it('invites professionals, with a button going to "Em breve"', async () => {
+    it('invites professionals, with a button going to "Atender pelo Zelafy"', async () => {
       const section = web(await render('anonymous')).querySelector('#para-profissionais')!;
       const button = section.querySelector('a')!;
 
       expect(textOf(section.querySelector('h2')!)).toBe(FOR_PROFESSIONALS.title);
       expect(textOf(section)).toContain(FOR_PROFESSIONALS.text);
       expect(textOf(button)).toBe('Quero atender pelo Zelafy');
-      expect(button.getAttribute('href')).toBe('/em-breve');
+      expect(button.getAttribute('href')).toBe('/atender');
     });
 
     it('keeps the sections in order: how it works, quotes, trust, questions, professionals', async () => {
@@ -353,7 +353,7 @@ describe('HomePage', () => {
       const join = [...page.querySelectorAll('a')].find(
         (a) => textOf(a) === FOR_PROFESSIONALS.button,
       );
-      expect(join?.getAttribute('href')).toBe('/em-breve');
+      expect(join?.getAttribute('href')).toBe('/atender');
       expect(textOf(page).indexOf('Pagamento protegido')).toBeLessThan(
         textOf(page).indexOf('Perguntas frequentes'),
       );

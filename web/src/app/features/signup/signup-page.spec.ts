@@ -7,6 +7,7 @@ import {
   PROFILE_COMPLETED,
 } from '../../../testing/auth-fakes';
 import { Harness, renderPage } from '../../../testing/login-harness';
+import { Router } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { SignupPage } from './signup-page';
 
@@ -97,6 +98,51 @@ describe('SignupPage', () => {
     });
     expect(completeProfile).toHaveBeenCalledWith(PROFILE_COMPLETED);
     expect(h.navigate).toHaveBeenCalledWith('/');
+  });
+
+  describe('when the signup page was opened with a place to return to ("voltar")', () => {
+    const openedAt = (url: string): void => {
+      jest.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(url);
+    };
+
+    it('goes there, and not to the home page, when the registration is done', async () => {
+      openedAt('/cadastro?voltar=%2Fatender');
+      h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
+      await h.type(nameInput(), 'Marina Souza');
+
+      await h.submit();
+
+      expect(h.navigate).toHaveBeenCalledTimes(1);
+      expect(h.navigate).toHaveBeenCalledWith('/atender');
+    });
+
+    it('goes there also when the registration was already complete (another tab or device)', async () => {
+      openedAt('/cadastro?voltar=%2Fatender');
+      h.api.completeProfile.mockRejectedValue(
+        apiFailure(409, 'identity.profile.already_completed'),
+      );
+      await h.type(nameInput(), 'Marina Souza');
+
+      await h.submit();
+
+      expect(h.navigate).toHaveBeenCalledWith('/atender');
+    });
+
+    it.each([
+      ['another site', '/cadastro?voltar=https%3A%2F%2Foutro.site'],
+      ['a protocol-relative address', '/cadastro?voltar=%2F%2Foutro.site'],
+      ['nothing', '/cadastro?voltar='],
+      ['another parameter', '/cadastro?destino=%2Fatender'],
+    ])('ignores %s and goes to the home page', async (_name, url) => {
+      openedAt(url);
+      h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
+      await h.type(nameInput(), 'Marina Souza');
+
+      await h.submit();
+
+      expect(h.navigate).toHaveBeenCalledTimes(1);
+      expect(h.navigate).toHaveBeenCalledWith('/');
+    });
   });
 
   it('sends the client role when the person did not change the choice', async () => {

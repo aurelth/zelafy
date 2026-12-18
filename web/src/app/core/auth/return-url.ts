@@ -1,3 +1,5 @@
+import { Router } from '@angular/router';
+
 /** O parâmetro da tela de entrar que diz para onde voltar depois do código ("/entrar?voltar=/admin"). */
 export const RETURN_URL_PARAM = 'voltar';
 
@@ -11,3 +13,7 @@ const INTERNAL_PATH = /^\/(?!\/)[A-Za-z0-9\-_/]{0,100}$/;
  */
 export const safeReturnUrl = (value: unknown): string | null =>
   typeof value === 'string' && INTERNAL_PATH.test(value) ? value : null;
+
+/** O "voltar" da URL em que o navegador está agora, já conferido por `safeReturnUrl`, ou nulo. */
+export const currentReturnUrl = (router: Router): string | null =>
+  safeReturnUrl(router.parseUrl(router.url).queryParams[RETURN_URL_PARAM]);

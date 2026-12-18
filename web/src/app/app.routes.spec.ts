@@ -111,7 +111,7 @@ describe('routes', () => {
   it('sends someone who has not signed in from the profile to the sign-in page', async () => {
     const { url, page } = await open('/perfil');
 
-    expect(url).toBe('/entrar');
+    expect(url).toBe('/entrar?voltar=%2Fperfil');
     expect(page.querySelector('h1')?.textContent).toBe('Entre ou crie sua conta');
   });
 
@@ -128,7 +128,7 @@ describe('routes', () => {
   });
 
   it('sends someone who has not signed in from the edit page to the sign-in page', async () => {
-    expect((await open('/perfil/editar')).url).toBe('/entrar');
+    expect((await open('/perfil/editar')).url).toBe('/entrar?voltar=%2Fperfil%2Feditar');
   });
 
   it('sends someone with an incomplete profile from the edit page to the signup page', async () => {
@@ -145,7 +145,7 @@ describe('routes', () => {
   });
 
   it('sends someone who has not signed in from "Atender" to the sign-in page', async () => {
-    expect((await open('/atender')).url).toBe('/entrar');
+    expect((await open('/atender')).url).toBe('/entrar?voltar=%2Fatender');
   });
 
   it('sends someone with an incomplete profile from "Atender" to the signup page', async () => {
@@ -161,7 +161,7 @@ describe('routes', () => {
   });
 
   it('sends someone who has not signed in from the documents step to the sign-in page', async () => {
-    expect((await open('/atender/documentos')).url).toBe('/entrar');
+    expect((await open('/atender/documentos')).url).toBe('/entrar?voltar=%2Fatender%2Fdocumentos');
   });
 
   it('sends someone with an incomplete profile from the documents step to the signup page', async () => {
@@ -205,7 +205,7 @@ describe('routes', () => {
     });
 
     it('does not show "Sem acesso" to someone who has not signed in', async () => {
-      expect((await open('/admin/sem-acesso')).url).toBe('/entrar');
+      expect((await open('/admin/sem-acesso')).url).toBe('/entrar?voltar=%2Fadmin%2Fsem-acesso');
     });
   });
 
