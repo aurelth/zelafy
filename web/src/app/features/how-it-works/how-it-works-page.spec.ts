@@ -1,36 +1,14 @@
-import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { USER } from '../../../testing/auth-fakes';
-import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
-import { installMatchMedia } from '../../../testing/match-media';
+import { textOf } from '../../../testing/auth-store-fake';
+import { hrefOf, renderPublicPage } from '../../../testing/public-page';
 import { AuthStatus } from '../../core/auth/auth.store';
+import { EXAMPLE_NOTE } from '../../shared/content/example-data';
 import { GUARANTEE } from '../../shared/content/guarantee';
-import {
-  CLIENT,
-  CLIENT_FAQ,
-  EXAMPLE_NOTE,
-  PROFESSIONAL,
-  PROFESSIONAL_FAQ,
-  TRUST,
-} from './how-it-works-content';
+import { CLIENT, CLIENT_FAQ, PROFESSIONAL, PROFESSIONAL_FAQ, TRUST } from './how-it-works-content';
 import { HowItWorksPage } from './how-it-works-page';
 
 describe('HowItWorksPage', () => {
-  const render = async (status: AuthStatus = 'anonymous'): Promise<HTMLElement> => {
-    installMatchMedia(false);
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        fakeAuthStore(status, status === 'authenticated' ? USER : null).provider,
-      ],
-    });
-    const fixture = TestBed.createComponent(HowItWorksPage);
-    await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
-  };
-
-  const hrefOf = (page: HTMLElement, label: string): string | null | undefined =>
-    [...page.querySelectorAll('main a')].find((a) => textOf(a) === label)?.getAttribute('href');
+  const render = (status: AuthStatus = 'anonymous'): Promise<HTMLElement> =>
+    renderPublicPage(HowItWorksPage, status);
 
   it('has the web header, the phone top, the page and the footer with the legal links', async () => {
     const page = await render();

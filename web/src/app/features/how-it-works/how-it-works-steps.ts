@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BenefitCard } from '../../shared/ui/benefit-card/benefit-card';
 import { Button } from '../../shared/ui/button/button';
 import { Chip } from '../../shared/ui/chip/chip';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -131,7 +132,7 @@ export class HowItWorksClient {
 @Component({
   selector: 'zf-how-it-works-professional',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Chip, Icon, RouterLink, StepCard],
+  imports: [BenefitCard, Button, Chip, Icon, RouterLink, StepCard],
   host: { class: 'bg-surface-soft block' },
   template: `
     <section id="profissional" class="mx-auto max-w-[1228px] px-5 py-10 md:px-6 md:py-[72px]">
@@ -247,12 +248,8 @@ export class HowItWorksClient {
         class="m-0 grid list-none grid-cols-1 gap-3.5 p-0 md:grid-cols-2 md:gap-4 lg:grid-cols-4"
       >
         @for (benefit of content.benefits; track benefit.title) {
-          <li class="border-line bg-surface flex flex-col gap-2 rounded-[18px] border p-[22px]">
-            <span aria-hidden="true" class="bg-accent mb-1 block h-[3px] w-8 rounded-sm"></span>
-            <h4 class="m-0 text-[17px] leading-[1.25] font-extrabold tracking-[-0.02em]">
-              {{ benefit.title }}
-            </h4>
-            <p class="text-ink-muted m-0 text-[15px] leading-[1.5]">{{ benefit.text }}</p>
+          <li>
+            <zf-benefit-card [title]="benefit.title" [text]="benefit.text" />
           </li>
         }
       </ul>

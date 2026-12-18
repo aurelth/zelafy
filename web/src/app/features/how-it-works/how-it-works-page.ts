@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { EXAMPLE_NOTE } from '../../shared/content/example-data';
 import { Button } from '../../shared/ui/button/button';
 import { Chip } from '../../shared/ui/chip/chip';
 import { FaqList } from '../../shared/ui/faq-list/faq-list';
@@ -9,7 +10,6 @@ import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import {
   CLIENT_FAQ,
-  EXAMPLE_NOTE,
   EXAMPLE_SERVICE,
   FAQ_TITLE,
   FINAL_CTA,

@@ -9,14 +9,19 @@ const ITEMS: readonly FaqItem[] = [
   { question: 'Terceira?', answer: 'Resposta da terceira.' },
 ];
 
-@Component({ imports: [FaqList], template: `<zf-faq-list [items]="items" />` })
+@Component({
+  imports: [FaqList],
+  template: `<zf-faq-list [items]="items" [openFirst]="openFirst" />`,
+})
 class Host {
   items = ITEMS;
+  openFirst = true;
 }
 
 describe('FaqList', () => {
-  const render = async (): Promise<HTMLElement> => {
+  const render = async (openFirst = true): Promise<HTMLElement> => {
     const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.openFirst = openFirst;
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   };
@@ -40,6 +45,12 @@ describe('FaqList', () => {
       false,
       false,
     ]);
+  });
+
+  it('can keep everything closed, for the second column of a list split in two', async () => {
+    const list = await render(false);
+
+    expect([...list.querySelectorAll('details')].some((details) => details.open)).toBe(false);
   });
 
   it('is made of native details, so the keyboard and the screen reader work as in the browser', async () => {

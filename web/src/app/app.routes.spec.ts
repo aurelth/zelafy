@@ -221,6 +221,18 @@ describe('routes', () => {
     expect((await open('/como-funciona', 'complete')).url).toBe('/como-funciona');
   });
 
+  it('opens "Para profissionais" for anyone, signed in or not, with its own title', async () => {
+    const { url, page, title } = await open('/para-profissionais');
+
+    expect(url).toBe('/para-profissionais');
+    expect(page.querySelector('h1')?.textContent).toContain('Mais clientes de verdade.');
+    expect(title).toBe('Para profissionais | Zelafy');
+  });
+
+  it('keeps "Para profissionais" open for someone who is already signed in', async () => {
+    expect((await open('/para-profissionais', 'complete')).url).toBe('/para-profissionais');
+  });
+
   it('opens "Em breve" for anyone, with its own title', async () => {
     const { url, page, title } = await open('/em-breve');
 

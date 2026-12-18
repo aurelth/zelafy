@@ -11,7 +11,7 @@ import { UserMenu } from '../user-menu/user-menu';
  * botão de tema e a conta. Quem não entrou vê "Entrar" e "Criar conta" (os dois levam à mesma tela, a de
  * entrar ou criar conta); quem entrou, o menu da conta. Enquanto a sessão é lida, a área da conta fica vazia.
  *
- * O atalho "Para profissionais" ainda não tem tela: vai para "Em breve". O atalho da página aberta fica sublinhado.
+ * O atalho da página aberta ("Como funciona", "Para profissionais") fica sublinhado.
  * `minimal` deixa só o logo e o botão de tema (a página "Em breve").
  */
 @Component({
@@ -42,7 +42,14 @@ import { UserMenu } from '../user-menu/user-menu';
             </a>
             <a routerLink="/" fragment="orcamentos" class="hover:text-ink">Orçamentos</a>
             <a routerLink="/" fragment="garantia" class="hover:text-ink">Garantia</a>
-            <a routerLink="/em-breve" class="hover:text-ink">Para profissionais</a>
+            <a
+              routerLink="/para-profissionais"
+              routerLinkActive="text-ink border-brand border-b-2 pb-1"
+              ariaCurrentWhenActive="page"
+              class="hover:text-ink"
+            >
+              Para profissionais
+            </a>
           </nav>
         }
         <div class="flex items-start gap-2.5">

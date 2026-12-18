@@ -1,5 +1,6 @@
 import { FaqItem } from '../../shared/ui/faq-list/faq-list';
 import { GUARANTEE } from '../../shared/content/guarantee';
+import { TitledText } from '../../shared/content/titled-text';
 
 /**
  * Os textos da página "Como funciona" (desenho aprovado em 2026-12-12, com a Garantia de 30 dias aprovada em
@@ -7,8 +8,6 @@ import { GUARANTEE } from '../../shared/content/guarantee';
  * rodapé que são dados de exemplo (como no desenho aprovado). A comissão do Zelafy NÃO aparece com número:
  * o repositório é público (regra 15 do Projeto) e o valor ainda passa por revisão.
  */
-export const EXAMPLE_NOTE = 'Dados de exemplo: nomes, preços e avaliações são fictícios.';
-
 export const HERO = {
   eyebrow: 'Como funciona',
   lines: ['Serviço combinado.', 'Pagamento protegido.', 'Trabalho bem feito.'],
@@ -35,11 +34,6 @@ export const EXAMPLE_SERVICE = {
   ],
 } as const;
 
-export interface Step {
-  readonly title: string;
-  readonly text: string;
-}
-
 export const CLIENT = {
   eyebrow: 'Para quem precisa de um serviço',
   title: 'Peça em minutos. Contrate sem susto.',
@@ -62,7 +56,7 @@ export const CLIENT = {
       text: 'Mensagens e agenda dentro do app, com tudo registrado. Seu telefone só é compartilhado depois do pagamento.',
     },
     { title: 'Confirme, avalie e fique tranquilo', text: GUARANTEE.clientStep },
-  ] as readonly Step[],
+  ] as readonly TitledText[],
   cta: {
     title: 'Pronto para pedir?',
     text: 'Peça orçamentos grátis e compare antes de decidir.',
@@ -71,7 +65,7 @@ export const CLIENT = {
 } as const;
 
 /** Os quatro compromissos da faixa escura; o ícone do quarto é a estrela das avaliações. */
-export const TRUST: readonly { readonly title: string; readonly text: string }[] = [
+export const TRUST: readonly TitledText[] = [
   {
     title: 'Profissionais verificados',
     text: 'A equipe confere documento e endereço antes de o perfil aparecer na busca.',
@@ -112,7 +106,7 @@ export const PROFESSIONAL = {
       title: 'Conclua, receba e cresça',
       text: 'Quando o cliente confirma, o valor é liberado para você, com extrato de cada serviço. Boas avaliações trazem mais pedidos.',
     },
-  ] as readonly Step[],
+  ] as readonly TitledText[],
   cta: {
     title: 'Pronto para crescer?',
     text: 'Crie seu perfil e comece a receber pedidos de clientes perto de você.',
@@ -136,7 +130,7 @@ export const PROFESSIONAL = {
       title: 'Equipe ao seu lado',
       text: 'Se algo sair do combinado, a equipe Zelafy ajuda a resolver, com a conversa e o pedido registrados no app.',
     },
-  ] as readonly Step[],
+  ] as readonly TitledText[],
 } as const;
 
 export const FAQ_TITLE = 'Perguntas frequentes';

@@ -67,6 +67,14 @@ export const routes: Routes = [
       import('./features/how-it-works/how-it-works-page').then((m) => m.HowItWorksPage),
   },
   {
+    path: 'para-profissionais',
+    title: 'Para profissionais | Zelafy',
+    loadComponent: () =>
+      import('./features/for-professionals/for-professionals-page').then(
+        (m) => m.ForProfessionalsPage,
+      ),
+  },
+  {
     path: 'em-breve',
     title: 'Em breve | Zelafy',
     loadComponent: () =>
