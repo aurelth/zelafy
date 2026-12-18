@@ -61,6 +61,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/no-access-page').then((m) => m.NoAccessPage),
   },
   {
+    path: 'como-funciona',
+    title: 'Como funciona | Zelafy',
+    loadComponent: () =>
+      import('./features/how-it-works/how-it-works-page').then((m) => m.HowItWorksPage),
+  },
+  {
     path: 'em-breve',
     title: 'Em breve | Zelafy',
     loadComponent: () =>

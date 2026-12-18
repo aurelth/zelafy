@@ -44,12 +44,12 @@ describe('SiteHeader', () => {
     expect(home.querySelector('zf-logo')).not.toBeNull();
   });
 
-  it('has the four shortcuts, two to "Em breve" and two to places of the home page', async () => {
+  it('has the four shortcuts: "Como funciona", two places of the home page and "Em breve" for what has no page yet', async () => {
     const element = await render('anonymous');
 
     expect(element.querySelector('nav')?.getAttribute('aria-label')).toBe('Principal');
     expect(links(element, 'nav a')).toEqual([
-      ['Como funciona', '/em-breve'],
+      ['Como funciona', '/como-funciona'],
       ['Orçamentos', '/#orcamentos'],
       ['Garantia', '/#garantia'],
       ['Para profissionais', '/em-breve'],

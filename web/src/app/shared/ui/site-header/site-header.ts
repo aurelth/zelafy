@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { Button } from '../button/button';
 import { Logo } from '../logo/logo';
@@ -11,13 +11,13 @@ import { UserMenu } from '../user-menu/user-menu';
  * botão de tema e a conta. Quem não entrou vê "Entrar" e "Criar conta" (os dois levam à mesma tela, a de
  * entrar ou criar conta); quem entrou, o menu da conta. Enquanto a sessão é lida, a área da conta fica vazia.
  *
- * Os atalhos "Como funciona" e "Para profissionais" ainda não têm tela: vão para "Em breve".
+ * O atalho "Para profissionais" ainda não tem tela: vai para "Em breve". O atalho da página aberta fica sublinhado.
  * `minimal` deixa só o logo e o botão de tema (a página "Em breve").
  */
 @Component({
   selector: 'zf-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Logo, RouterLink, Button, ThemeToggle, UserMenu],
+  imports: [Logo, RouterLink, RouterLinkActive, Button, ThemeToggle, UserMenu],
   host: { class: 'hidden md:block' },
   template: `
     <header class="border-line bg-surface relative z-10 border-b">
@@ -32,7 +32,14 @@ import { UserMenu } from '../user-menu/user-menu';
             aria-label="Principal"
             class="text-ink-muted flex flex-wrap gap-x-7 gap-y-2 text-[15px] font-semibold"
           >
-            <a routerLink="/em-breve" class="hover:text-ink">Como funciona</a>
+            <a
+              routerLink="/como-funciona"
+              routerLinkActive="text-ink border-brand border-b-2 pb-1"
+              ariaCurrentWhenActive="page"
+              class="hover:text-ink"
+            >
+              Como funciona
+            </a>
             <a routerLink="/" fragment="orcamentos" class="hover:text-ink">Orçamentos</a>
             <a routerLink="/" fragment="garantia" class="hover:text-ink">Garantia</a>
             <a routerLink="/em-breve" class="hover:text-ink">Para profissionais</a>
