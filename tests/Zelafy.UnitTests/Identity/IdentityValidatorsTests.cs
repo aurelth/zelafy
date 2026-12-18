@@ -102,7 +102,7 @@ public class IdentityValidatorsTests
     [InlineData("  Ana   Clara ", "client")]
     public void CompletingTheProfile_AcceptsANameAndARole(string name, string role)
     {
-        new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, role)).IsValid.Should().BeTrue();
+        new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, role, true)).IsValid.Should().BeTrue();
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public class IdentityValidatorsTests
     [InlineData("<b>")]
     public void CompletingTheProfile_RefusesAnInvalidNameWithAStableCode(string name)
     {
-        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, "client")));
+        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), name, "client", true)));
 
         failure.PropertyName.Should().Be("Name");
         failure.ErrorCode.Should().Be("identity.name.invalid");
@@ -125,7 +125,7 @@ public class IdentityValidatorsTests
     [InlineData("admin")]
     public void CompletingTheProfile_RefusesAnInvalidRoleWithAStableCode(string role)
     {
-        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "Maria Souza", role)));
+        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "Maria Souza", role, true)));
 
         failure.PropertyName.Should().Be("Role");
         failure.ErrorCode.Should().Be("identity.role.invalid");
@@ -157,10 +157,20 @@ public class IdentityValidatorsTests
     }
 
     [Fact]
-    public void CompletingTheProfile_ReportsBothFieldsWhenBothAreWrong()
+    public void CompletingTheProfile_RefusesWithoutTheAcceptedTermsWithAStableCode()
     {
-        var result = new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "", ""));
+        var failure = Single(new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "Maria Souza", "client", false)));
 
-        result.Errors.Select(failure => failure.PropertyName).Should().BeEquivalentTo("Name", "Role");
+        failure.PropertyName.Should().Be("AcceptedTerms");
+        failure.ErrorCode.Should().Be("identity.terms.not_accepted");
+        failure.ErrorMessage.Should().Be("Para continuar, aceite os Termos de Uso e a Política de Privacidade.");
+    }
+
+    [Fact]
+    public void CompletingTheProfile_ReportsEveryFieldThatIsWrong()
+    {
+        var result = new CompleteProfileValidator().Validate(new CompleteProfileCommand(Guid.NewGuid(), "", "", false));
+
+        result.Errors.Select(failure => failure.PropertyName).Should().BeEquivalentTo("Name", "Role", "AcceptedTerms");
     }
 }

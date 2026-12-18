@@ -150,6 +150,36 @@ public class CompleteProfileHandlerTests
     }
 
     [Fact]
+    public async Task WithoutTheAcceptedTerms_IsRefusedBeforeTouchingTheUser_AndNothingIsRecorded()
+    {
+        var world = new IdentityWorld();
+        var session = await world.SignIn();
+
+        var result = await world.CompleteProfile(session.UserId, acceptedTerms: false);
+
+        result.Error.Should().Be(IdentityErrors.TermsNotAccepted);
+        world.Users.LockedReads.Should().Be(0);
+        world.Users.ProfilesUpdated.Should().BeEmpty();
+        var user = world.Users.Items.Single();
+        user.IsProfileComplete.Should().BeFalse();
+        user.TermsVersion.Should().BeNull();
+        user.TermsAcceptedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheProfile_CanBeCompletedAfterARefusedAcceptance()
+    {
+        var world = new IdentityWorld();
+        var session = await world.SignIn();
+        await world.CompleteProfile(session.UserId, acceptedTerms: false);
+
+        var result = await world.CompleteProfile(session.UserId);
+
+        result.IsSuccess.Should().BeTrue();
+        world.Users.Items.Single().TermsVersion.Should().Be("teste-1");
+    }
+
+    [Fact]
     public async Task TheLoginRecord_IsNotTheWayTheProfileIsSaved()
     {
         var world = new IdentityWorld();

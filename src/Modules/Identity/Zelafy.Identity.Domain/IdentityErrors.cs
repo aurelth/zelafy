@@ -14,6 +14,9 @@ public static class IdentityErrors
     public static readonly Error InvalidRole =
         Error.Validation("identity.role.invalid", "Escolha como você quer começar.");
 
+    public static readonly Error TermsNotAccepted =
+        Error.Validation("identity.terms.not_accepted", "Para continuar, aceite os Termos de Uso e a Política de Privacidade.");
+
     public static readonly Error ProfileAlreadyCompleted =
         Error.Conflict("identity.profile.already_completed", "O cadastro já foi concluído.");
 
