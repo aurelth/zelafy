@@ -19,8 +19,15 @@ describe('SignupPage', () => {
   const nameInput = () => h.$<HTMLInputElement>('input[autocomplete="name"]')!;
   const radios = () => h.$$<HTMLButtonElement>('button[role="radio"]');
   const cta = () => h.$<HTMLButtonElement>('button[type="submit"]')!;
+  const acceptBox = () => h.$<HTMLInputElement>('zf-consent-check input[type="checkbox"]')!;
   const alerts = () =>
     h.$$('[role="alert"]').map((alert) => alert.textContent.replace(/\s+/g, ' ').trim());
+
+  /** Preenche o nome e marca a caixa de aceite: o que a pessoa faz antes de "Continuar". */
+  const fillIn = async (name: string): Promise<void> => {
+    await h.type(nameInput(), name);
+    await h.click(acceptBox());
+  };
 
   beforeEach(async () => {
     completeProfile = jest.fn<(completed: unknown) => void>();
@@ -66,6 +73,8 @@ describe('SignupPage', () => {
   });
 
   it('asks for the name when it is empty or has a single letter, without calling the API', async () => {
+    await h.click(acceptBox());
+
     await h.submit();
     expect(alerts()).toEqual(['Digite seu nome para continuar.']);
     expect(nameInput().getAttribute('aria-invalid')).toBe('true');
@@ -78,6 +87,7 @@ describe('SignupPage', () => {
   });
 
   it('takes the name error away when the name is edited', async () => {
+    await h.click(acceptBox());
     await h.submit();
 
     await h.type(nameInput(), 'M');
@@ -87,7 +97,7 @@ describe('SignupPage', () => {
 
   it('sends the trimmed name and the chosen role, then goes to the home page', async () => {
     h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
-    await h.type(nameInput(), '  Marina Souza ');
+    await fillIn('  Marina Souza ');
     await h.click(radios()[1]);
 
     await h.submit();
@@ -95,9 +105,73 @@ describe('SignupPage', () => {
     expect(h.api.completeProfile).toHaveBeenCalledWith({
       name: 'Marina Souza',
       role: 'professional',
+      acceptedTerms: true,
     });
     expect(completeProfile).toHaveBeenCalledWith(PROFILE_COMPLETED);
     expect(h.navigate).toHaveBeenCalledWith('/');
+  });
+
+  describe('the acceptance of the terms and the privacy policy', () => {
+    it('shows the box unticked, with the sentence, the two links and what is kept', () => {
+      const box = h.$('zf-consent-check')!;
+
+      expect(acceptBox().checked).toBe(false);
+      expect(box.querySelector('label')?.textContent.replace(/\s+/g, ' ').trim()).toBe(
+        'Li e aceito os Termos de Uso e a Política de Privacidade.',
+      );
+      expect(box.textContent).toContain('Guardamos a versão que você aceitou e a data.');
+      expect([...box.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
+        '/termos-de-uso',
+        '/politica-de-privacidade',
+      ]);
+    });
+
+    it('does not disable "Continuar": without the box, the error shows when the person taps it', async () => {
+      await h.type(nameInput(), 'Marina Souza');
+
+      expect(cta().disabled).toBe(false);
+      await h.submit();
+
+      expect(alerts()).toEqual(['Marque a caixa para continuar.']);
+      expect(acceptBox().getAttribute('aria-invalid')).toBe('true');
+      expect(acceptBox().getAttribute('aria-describedby')).toContain(h.$('[role="alert"]')!.id);
+      expect(h.api.completeProfile).not.toHaveBeenCalled();
+      expect(h.navigate).not.toHaveBeenCalled();
+    });
+
+    it('shows the name error and the box error together when both are missing', async () => {
+      await h.submit();
+
+      expect(alerts()).toEqual([
+        'Digite seu nome para continuar.',
+        'Marque a caixa para continuar.',
+      ]);
+    });
+
+    it('takes the box error away as soon as the box is ticked, and lets the registration go on', async () => {
+      h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
+      await h.type(nameInput(), 'Marina Souza');
+      await h.submit();
+
+      await h.click(acceptBox());
+      expect(alerts()).toHaveLength(0);
+      expect(acceptBox().getAttribute('aria-invalid')).toBeNull();
+      await h.submit();
+
+      expect(h.api.completeProfile).toHaveBeenCalledTimes(1);
+      expect(h.navigate).toHaveBeenCalledWith('/');
+    });
+
+    it('asks again when the box is ticked and then unticked', async () => {
+      await h.type(nameInput(), 'Marina Souza');
+      await h.click(acceptBox());
+      await h.click(acceptBox());
+
+      await h.submit();
+
+      expect(alerts()).toEqual(['Marque a caixa para continuar.']);
+      expect(h.api.completeProfile).not.toHaveBeenCalled();
+    });
   });
 
   describe('when the signup page was opened with a place to return to ("voltar")', () => {
@@ -108,7 +182,7 @@ describe('SignupPage', () => {
     it('goes there, and not to the home page, when the registration is done', async () => {
       openedAt('/cadastro?voltar=%2Fatender');
       h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
-      await h.type(nameInput(), 'Marina Souza');
+      await fillIn('Marina Souza');
 
       await h.submit();
 
@@ -121,7 +195,7 @@ describe('SignupPage', () => {
       h.api.completeProfile.mockRejectedValue(
         apiFailure(409, 'identity.profile.already_completed'),
       );
-      await h.type(nameInput(), 'Marina Souza');
+      await fillIn('Marina Souza');
 
       await h.submit();
 
@@ -136,7 +210,7 @@ describe('SignupPage', () => {
     ])('ignores %s and goes to the home page', async (_name, url) => {
       openedAt(url);
       h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
-      await h.type(nameInput(), 'Marina Souza');
+      await fillIn('Marina Souza');
 
       await h.submit();
 
@@ -147,17 +221,21 @@ describe('SignupPage', () => {
 
   it('sends the client role when the person did not change the choice', async () => {
     h.api.completeProfile.mockResolvedValue(PROFILE_COMPLETED);
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.click(cta());
 
-    expect(h.api.completeProfile).toHaveBeenCalledWith({ name: 'Marina Souza', role: 'client' });
+    expect(h.api.completeProfile).toHaveBeenCalledWith({
+      name: 'Marina Souza',
+      role: 'client',
+      acceptedTerms: true,
+    });
   });
 
   it('does not send twice while the first request runs, and marks the button as busy', async () => {
     const pending = deferred<typeof PROFILE_COMPLETED>();
     h.api.completeProfile.mockReturnValue(pending.promise);
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.submit();
     await h.submit();
@@ -172,7 +250,7 @@ describe('SignupPage', () => {
     h.api.completeProfile.mockRejectedValue(
       apiFailure(400, 'validation.failed', { errors: { Name: ['x'] } }),
     );
-    await h.type(nameInput(), 'Marina 123');
+    await fillIn('Marina 123');
 
     await h.submit();
 
@@ -182,7 +260,7 @@ describe('SignupPage', () => {
 
   it('says the registration could not be finished on a connection failure, and lets the person try again', async () => {
     h.api.completeProfile.mockRejectedValueOnce(networkFailure());
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.submit();
     expect(alerts()).toEqual([
@@ -198,7 +276,7 @@ describe('SignupPage', () => {
 
   it('also says it on a server error', async () => {
     h.api.completeProfile.mockRejectedValue(apiFailure(500, 'internal.error'));
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.submit();
 
@@ -208,7 +286,7 @@ describe('SignupPage', () => {
 
   it('just goes on when the registration was already complete (another tab or device)', async () => {
     h.api.completeProfile.mockRejectedValue(apiFailure(409, 'identity.profile.already_completed'));
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.submit();
 
@@ -219,7 +297,7 @@ describe('SignupPage', () => {
 
   it('does not blame the name when the API refuses the role', async () => {
     h.api.completeProfile.mockRejectedValue(apiFailure(400, 'identity.role.invalid'));
-    await h.type(nameInput(), 'Marina Souza');
+    await fillIn('Marina Souza');
 
     await h.submit();
 

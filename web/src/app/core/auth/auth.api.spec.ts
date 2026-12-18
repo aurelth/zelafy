@@ -87,12 +87,20 @@ describe('AuthApi', () => {
     await expect(user).resolves.toMatchObject({ name: 'Marina Souza' });
   });
 
-  it('sends the name and the role to complete the profile', async () => {
-    const done = api.completeProfile({ name: 'Marina Souza', role: 'professional' });
+  it('sends the name, the role and the acceptance of the terms to complete the profile', async () => {
+    const done = api.completeProfile({
+      name: 'Marina Souza',
+      role: 'professional',
+      acceptedTerms: true,
+    });
 
     const request = http.expectOne('/api/auth/profile');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ name: 'Marina Souza', role: 'professional' });
+    expect(request.request.body).toEqual({
+      name: 'Marina Souza',
+      role: 'professional',
+      acceptedTerms: true,
+    });
     request.flush({ user: { id: 'u1' }, accessToken: 't2', accessTokenExpiresAt: 'x' });
 
     await expect(done).resolves.toMatchObject({ accessToken: 't2' });
