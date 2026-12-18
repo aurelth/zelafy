@@ -9,7 +9,8 @@ export interface FaqItem {
 /**
  * As perguntas frequentes das páginas "Como funciona" e "Para profissionais" (desenhos aprovados em 2026-12-12
  * e 2026-12-18): cada pergunta abre e fecha, com o teclado e o leitor de tela do próprio navegador, porque é
- * um `<details>`. A primeira vem aberta, para a lista não parecer só uma coluna de títulos.
+ * um `<details>`. A primeira vem aberta, para a lista não parecer só uma coluna de títulos (`openFirst` falso
+ * deixa tudo fechado, para a segunda coluna de uma lista dividida em duas).
  */
 @Component({
   selector: 'zf-faq-list',
@@ -18,7 +19,10 @@ export interface FaqItem {
   host: { class: 'flex flex-col gap-2.5' },
   template: `
     @for (item of items(); track item.question; let first = $first) {
-      <details class="group border-line bg-surface rounded-[14px] border" [open]="first">
+      <details
+        class="group border-line bg-surface rounded-[14px] border"
+        [open]="first && openFirst()"
+      >
         <summary
           class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-[18px] py-3.5 text-[15px] leading-[1.3] font-bold [&::-webkit-details-marker]:hidden"
         >
@@ -38,4 +42,5 @@ export interface FaqItem {
 })
 export class FaqList {
   readonly items = input.required<readonly FaqItem[]>();
+  readonly openFirst = input(true);
 }
