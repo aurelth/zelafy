@@ -75,6 +75,15 @@ describe('AuthShell', () => {
     expect(top.querySelector('button[aria-label="Voltar"]')).toBeNull();
   });
 
+  it('links the logo at the top of the mobile page to the home page', async () => {
+    const { root } = await render();
+    const top = root.querySelector('div.md\\:hidden')!;
+
+    expect(
+      top.querySelector('a[aria-label="Zelafy, voltar ao início"]')?.getAttribute('href'),
+    ).toBe('/');
+  });
+
   it('swaps the logo for the back button on mobile and tells the page when it is pressed', async () => {
     const { fixture, host, root } = await render();
     host.showBack.set(true);
@@ -106,7 +115,7 @@ describe('AuthShell', () => {
     const top = root.querySelector('div.md\\:hidden')!;
 
     expect([...top.children].map((child) => child.tagName.toLowerCase())).toEqual([
-      'zf-logo',
+      'zf-logo-link',
       'zf-theme-toggle',
     ]);
     expect(top.classList.contains('justify-between')).toBe(true);

@@ -287,6 +287,15 @@ describe('HomePage', () => {
       expect(search.getAttribute('placeholder')).toBe('Ex.: trocar chuveiro, pintar sala');
     });
 
+    it('links the logo of the top to the home page', async () => {
+      const logo = mobile(await render('anonymous')).querySelector(
+        'a[aria-label="Zelafy, voltar ao início"]',
+      );
+
+      expect(logo?.getAttribute('href')).toBe('/');
+      expect(logo?.querySelector('zf-logo')).not.toBeNull();
+    });
+
     it('sends the search to "Em breve" without keeping what was typed', async () => {
       const page = await render('anonymous');
       const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');

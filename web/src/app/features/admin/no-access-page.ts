@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SUPPORT_MAILTO } from '../../shared/util/support';
 import { Button } from '../../shared/ui/button/button';
-import { Logo } from '../../shared/ui/logo/logo';
+import { LogoLink } from '../../shared/ui/logo-link/logo-link';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 
@@ -14,7 +14,7 @@ import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
 @Component({
   selector: 'zf-no-access-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Logo, RouterLink, SiteHeader, ThemeToggle],
+  imports: [Button, LogoLink, RouterLink, SiteHeader, ThemeToggle],
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
     <zf-site-header minimal />
@@ -22,9 +22,7 @@ import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
       class="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-start gap-[18px] px-5 pt-5 pb-5 md:gap-5 md:px-6 md:pt-[120px] md:pb-40"
     >
       <div class="flex w-full items-center justify-between md:hidden">
-        <a routerLink="/" aria-label="Zelafy, voltar ao início" class="inline-flex">
-          <zf-logo style="--zf-logo-ring: var(--zf-page)" />
-        </a>
+        <zf-logo-link style="--zf-logo-ring: var(--zf-page)" />
         <zf-theme-toggle />
       </div>
       <div class="h-3 md:hidden"></div>
