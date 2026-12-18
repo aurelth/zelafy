@@ -134,10 +134,28 @@ describe('DocumentsPage', () => {
     it('says the documents are only to check who the person is and are not shown to clients', () => {
       const note = [...h.$$('form > div')].find((div) => textOf(div).startsWith('Usamos'))!;
 
-      expect(textOf(note)).toBe(
+      expect(textOf(note.querySelector('p')!)).toBe(
         'Usamos seus documentos só para conferir quem você é. Eles não aparecem no seu perfil para os clientes.',
       );
       expect(note.querySelector('zf-icon')).not.toBeNull();
+    });
+
+    it('says a person on the team checks the documents, with no automatic face comparison', () => {
+      const note = [...h.$$('form > div')].find((div) => textOf(div).startsWith('Usamos'))!;
+
+      expect(textOf(note.querySelectorAll('p')[1])).toBe(
+        'Quem confere é uma pessoa da nossa equipe. Não fazemos comparação facial automática.',
+      );
+    });
+
+    it('links to how the data is treated, in a new tab so the photos already sent are not lost', () => {
+      const note = [...h.$$('form > div')].find((div) => textOf(div).startsWith('Usamos'))!;
+      const link = note.querySelector('a')!;
+
+      expect(textOf(link)).toBe('Veja como tratamos seus dados');
+      expect(link.getAttribute('href')).toBe('/politica-de-privacidade');
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toContain('noopener');
     });
 
     it('asks for the four documents of the design, in order, each with its hint', () => {
@@ -161,7 +179,7 @@ describe('DocumentsPage', () => {
     });
 
     it('has "Enviar para análise" for both sizes and "Voltar" only on the web, back to step 1', () => {
-      const back = h.$<HTMLAnchorElement>('form a')!;
+      const back = h.$$<HTMLAnchorElement>('form a').find((link) => textOf(link) === 'Voltar')!;
 
       expect(textOf(submitButton())).toBe('Enviar para análise');
       expect(textOf(back)).toBe('Voltar');

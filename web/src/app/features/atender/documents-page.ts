@@ -95,10 +95,24 @@ function withEntry<V>(
                 class="bg-surface-soft flex items-start gap-3 rounded-[14px] px-4 py-3.5 text-sm leading-normal"
               >
                 <zf-icon name="lock" class="text-link mt-px" />
-                <p class="m-0">
-                  Usamos seus documentos só para conferir quem você é. Eles não aparecem no seu
-                  perfil para os clientes.
-                </p>
+                <div class="flex min-w-0 flex-col gap-2">
+                  <p class="m-0">
+                    Usamos seus documentos só para conferir quem você é. Eles não aparecem no seu
+                    perfil para os clientes.
+                  </p>
+                  <p class="m-0">
+                    Quem confere é uma pessoa da nossa equipe. Não fazemos comparação facial
+                    automática.
+                  </p>
+                  <a
+                    routerLink="/politica-de-privacidade"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-link relative self-start font-bold underline before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-['']"
+                  >
+                    Veja como tratamos seus dados
+                  </a>
+                </div>
               </div>
 
               @for (slot of slots; track slot.type) {

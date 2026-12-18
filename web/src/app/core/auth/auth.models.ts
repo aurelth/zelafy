@@ -45,9 +45,14 @@ export interface ProfileCompleted {
   readonly accessTokenExpiresAt: string;
 }
 
+/**
+ * O corpo de POST /api/auth/profile. `acceptedTerms` só pode ser `true`: o servidor recusa o cadastro sem o aceite dos
+ * Termos de Uso e da Política de Privacidade (`identity.terms.not_accepted`) e grava a versão em vigor com a data.
+ */
 export interface ProfileInput {
   readonly name: string;
   readonly role: RoleCode;
+  readonly acceptedTerms: true;
 }
 
 /** PATCH /api/auth/me: o que a pessoa pode trocar no próprio perfil (por ora, só o nome). */

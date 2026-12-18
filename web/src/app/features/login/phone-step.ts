@@ -1,24 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AuthStep, STEP_HOST_CLASS } from '../../shared/ui/auth-shell/auth-step';
 import { StepHeading } from '../../shared/ui/auth-shell/step-heading';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { LegalLinks } from '../../shared/ui/legal-links/legal-links';
 import { Notice } from '../../shared/ui/notice/notice';
 import { TextField } from '../../shared/ui/text-field/text-field';
 import { formatPhone } from '../../shared/util/phone';
 import { SMS_UNAVAILABLE_TEXT } from './login-texts';
 import { LoginStore } from './login.store';
 
-/** A área de toque dos links do texto legal chega a 44 px sem mexer no visual (o texto tem 12 px). */
-const LEGAL_LINK =
-  "text-link relative font-bold before:absolute before:-inset-x-1 before:-inset-y-3.5 before:content-['']";
-
 @Component({
   selector: 'zf-phone-step',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: STEP_HOST_CLASS },
-  imports: [AuthStep, StepHeading, TextField, Notice, Button, Icon, RouterLink],
+  imports: [AuthStep, StepHeading, TextField, Notice, Button, Icon, LegalLinks],
   template: `
     <zf-auth-step (submitted)="store.submitPhone()">
       <zf-step-heading class="mt-2.5 md:mt-0" density="compact" title="Entre ou crie sua conta">
@@ -61,14 +57,7 @@ const LEGAL_LINK =
       </div>
 
       <p class="text-ink-muted m-0 text-[12px] leading-normal">
-        Ao continuar, você aceita os
-        <a [class]="legalLink" routerLink="/termos-de-uso" target="_blank" rel="noopener"
-          >Termos de Uso</a
-        >
-        e a
-        <a [class]="legalLink" routerLink="/politica-de-privacidade" target="_blank" rel="noopener"
-          >Política de Privacidade</a
-        >.
+        Ao continuar, você aceita os <zf-legal-links />.
       </p>
 
       <div class="bg-brand flex items-start gap-3 rounded-[18px] p-4 text-white md:hidden">
@@ -90,7 +79,6 @@ const LEGAL_LINK =
 export class PhoneStep {
   protected readonly store = inject(LoginStore);
   protected readonly format = formatPhone;
-  protected readonly legalLink = LEGAL_LINK;
   protected readonly smsUnavailable = SMS_UNAVAILABLE_TEXT;
 
   protected readonly label = computed(() =>
