@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { AuthApi } from '../../core/auth/auth.api';
 import { RoleCode } from '../../core/auth/auth.models';
+import { currentReturnUrl } from '../../core/auth/return-url';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
 import { AuthShell } from '../../shared/ui/auth-shell/auth-shell';
 import { AuthStep } from '../../shared/ui/auth-shell/auth-step';
@@ -124,6 +125,11 @@ export class SignupPage {
     }
   }
 
+  /** Para onde seguir ao terminar: o lugar de onde a pessoa veio (o "voltar" da URL, já conferido) ou o início. */
+  private destination(): string {
+    return currentReturnUrl(this.router) ?? '/';
+  }
+
   protected async submit(): Promise<void> {
     if (this.busy()) {
       return;
@@ -133,18 +139,19 @@ export class SignupPage {
       this.nameProblem.set('empty');
       return;
     }
+    const destination = this.destination();
 
     this.busy.set(true);
     this.failed.set(false);
     try {
       this.auth.completeProfile(await this.api.completeProfile({ name, role: this.role() }));
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(destination);
     } catch (error: unknown) {
       const problem = toProblem(error);
       if (problem.code === ProblemCodes.profileAlreadyCompleted) {
         // O cadastro já estava completo (outra aba, outro aparelho): é só seguir.
         await this.auth.loadUser();
-        await this.router.navigateByUrl('/');
+        await this.router.navigateByUrl(destination);
       } else if (problem.status === 400 && problem.code !== ProblemCodes.roleInvalid) {
         this.nameProblem.set('invalid');
       } else {

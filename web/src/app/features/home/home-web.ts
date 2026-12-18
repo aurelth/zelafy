@@ -302,7 +302,7 @@ import {
         </div>
         <a
           zfButton="compact"
-          routerLink="/em-breve"
+          routerLink="/atender"
           class="bg-accent text-on-accent h-14 flex-none rounded-[14px] px-8 text-base font-extrabold"
         >
           {{ forProfessionals.button }}

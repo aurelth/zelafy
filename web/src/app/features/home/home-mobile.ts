@@ -167,7 +167,7 @@ import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-c
       <p class="text-on-brand/90 m-0 text-sm leading-normal">{{ forProfessionals.text }}</p>
       <a
         zfButton="compact"
-        routerLink="/em-breve"
+        routerLink="/atender"
         class="bg-accent text-on-accent mt-1 h-[52px] w-full rounded-[14px] text-[15px] font-extrabold"
       >
         {{ forProfessionals.button }}

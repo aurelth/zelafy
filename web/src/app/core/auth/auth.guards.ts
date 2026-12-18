@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { toProblem } from '../http/problem';
 import { AdminAccessApi } from './admin-access.api';
 import { AuthStore } from './auth.store';
-import { RETURN_URL_PARAM } from './return-url';
+import { RETURN_URL_PARAM, safeReturnUrl } from './return-url';
 import { isAdmin } from './roles';
 
 /**
@@ -15,6 +15,18 @@ const settled = async (): Promise<{ auth: InstanceType<typeof AuthStore>; router
   const router = inject(Router);
   await auth.ready;
   return { auth, router };
+};
+
+/**
+ * A tela de entrar com o destino pedido, para a pessoa voltar a ele depois do código. Só um caminho interno e
+ * simples (ver `safeReturnUrl`) vira "voltar"; com consulta ou âncora a pessoa entra e cai no início.
+ */
+const toSignIn = (router: Router, destination: string): UrlTree => {
+  const returnTo = safeReturnUrl(destination);
+  return router.createUrlTree(
+    ['/entrar'],
+    returnTo ? { queryParams: { [RETURN_URL_PARAM]: returnTo } } : {},
+  );
 };
 
 /** A tela de entrar é para quem ainda não entrou: quem já entrou segue para o que falta ou para o início. */
@@ -45,13 +57,13 @@ export const homeAccess: CanActivateFn = async () => {
 };
 
 /**
- * As páginas de quem tem conta (o perfil, por exemplo): quem não entrou vai para a tela de entrar e quem
- * entrou e não completou o cadastro vai terminá-lo antes.
+ * As páginas de quem tem conta (o perfil, por exemplo): quem não entrou vai para a tela de entrar e volta à
+ * página pedida depois do código; quem entrou e não completou o cadastro vai terminá-lo antes.
  */
-export const memberOnly: CanActivateFn = async () => {
+export const memberOnly: CanActivateFn = async (_route, state) => {
   const { auth, router } = await settled();
   if (auth.status() !== 'authenticated') {
-    return router.createUrlTree(['/entrar']);
+    return toSignIn(router, state.url);
   }
   return auth.profileComplete() ? true : router.createUrlTree(['/cadastro']);
 };
@@ -82,11 +94,10 @@ const askAdminAccess = async (api: AdminAccessApi): Promise<AdminAnswer> => {
 export const adminOnly: CanActivateFn = async () => {
   const adminAccess = inject(AdminAccessApi);
   const { auth, router } = await settled();
-  const toSignIn = () =>
-    router.createUrlTree(['/entrar'], { queryParams: { [RETURN_URL_PARAM]: '/admin' } });
+  const signIn = () => toSignIn(router, '/admin');
 
   if (auth.status() !== 'authenticated') {
-    return toSignIn();
+    return signIn();
   }
   if (!auth.profileComplete()) {
     return router.createUrlTree(['/cadastro']);
@@ -104,5 +115,5 @@ export const adminOnly: CanActivateFn = async () => {
   if (answer === 'allowed') {
     return true;
   }
-  return answer === 'signed-out' ? toSignIn() : router.createUrlTree(['/admin/sem-acesso']);
+  return answer === 'signed-out' ? signIn() : router.createUrlTree(['/admin/sem-acesso']);
 };

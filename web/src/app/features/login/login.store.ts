@@ -11,7 +11,7 @@ import {
 import { AuthApi } from '../../core/auth/auth.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
-import { RETURN_URL_PARAM, safeReturnUrl } from '../../core/auth/return-url';
+import { RETURN_URL_PARAM, currentReturnUrl } from '../../core/auth/return-url';
 import { CODE_LENGTH, CodeFieldStatus } from '../../shared/ui/code-field/code-field';
 import { Countdown } from '../../shared/util/countdown';
 import { isMobilePhone, maskPhone, phoneDigits } from '../../shared/util/phone';
@@ -194,9 +194,13 @@ export const LoginStore = signalStore(
       try {
         const login = await api.verifyCode(store.digits(), code);
         await auth.signIn(login);
-        // Quem veio de uma página que pede conta (o painel, por exemplo) volta a ela; o cadastro vem antes de tudo.
-        const returnTo = safeReturnUrl(router.parseUrl(router.url).queryParams[RETURN_URL_PARAM]);
-        await router.navigateByUrl(login.profileComplete ? (returnTo ?? '/') : '/cadastro');
+        // Quem veio de uma página que pede conta (o painel, "Atender pelo Zelafy") volta a ela; o cadastro vem antes
+        // de tudo, e o destino segue na URL dele para a pessoa chegar lá quando o terminar.
+        const returnTo = currentReturnUrl(router);
+        const signup = returnTo
+          ? `/cadastro?${RETURN_URL_PARAM}=${encodeURIComponent(returnTo)}`
+          : '/cadastro';
+        await router.navigateByUrl(login.profileComplete ? (returnTo ?? '/') : signup);
       } catch (error: unknown) {
         const problem = toProblem(error);
         if (handleBlock(problem.code, problem.retryAfterSeconds)) {

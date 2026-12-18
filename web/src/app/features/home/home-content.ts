@@ -189,7 +189,7 @@ export const FAQ: readonly { readonly question: string; readonly answer: string 
   },
 ];
 
-/** O bloco que chama quem presta o serviço. O cadastro de profissional ainda não existe: o botão leva a "Em breve". */
+/** O bloco que chama quem presta o serviço. O botão leva a "Atender pelo Zelafy" (`/atender`); quem ainda não entrou passa pela tela de entrar e volta para lá. */
 export const FOR_PROFESSIONALS = {
   eyebrow: 'Para profissionais',
   title: 'Tem um ofício? Receba pedidos de clientes perto de você.',

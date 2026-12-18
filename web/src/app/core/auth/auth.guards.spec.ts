@@ -91,24 +91,37 @@ describe('route guards', () => {
   });
 
   describe('the pages of members (memberOnly)', () => {
-    /** O que a guarda decide sozinha, sem a segunda guarda da rota para onde ela manda. */
+    /** O que a guarda decide sozinha, sem a segunda guarda da rota para onde ela manda, para quem pede `/perfil`. */
     const decide = async (who: Who): Promise<string> => {
       await open(who, '/entrar');
       const state = TestBed.inject(Router).routerState.snapshot;
+      Object.defineProperty(state, 'url', { value: '/perfil' });
       const result = await TestBed.runInInjectionContext(() => memberOnly(state.root, state));
       return result === true ? 'open' : TestBed.inject(Router).serializeUrl(result as UrlTree);
     };
 
     it('decides by itself: the sign-in page, the signup page, or open', async () => {
-      await expect(decide('anonymous')).resolves.toBe('/entrar');
+      await expect(decide('anonymous')).resolves.toBe('/entrar?voltar=%2Fperfil');
       TestBed.resetTestingModule();
       await expect(decide('incomplete')).resolves.toBe('/cadastro');
       TestBed.resetTestingModule();
       await expect(decide('complete')).resolves.toBe('open');
     });
 
-    it('sends someone who has not signed in to the sign-in page', async () => {
-      await expect(open('anonymous', '/perfil')).resolves.toBe('/entrar');
+    it('sends someone who has not signed in to the sign-in page, and back to the page asked for after the code', async () => {
+      await expect(open('anonymous', '/perfil')).resolves.toBe('/entrar?voltar=%2Fperfil');
+    });
+
+    it('keeps the hyphens and bars of the page asked for', async () => {
+      await expect(open('anonymous', '/admin/sem-acesso')).resolves.toBe(
+        '/entrar?voltar=%2Fadmin%2Fsem-acesso',
+      );
+    });
+
+    it('does not carry a page that has a query string or an anchor: the person signs in and goes to the home page', async () => {
+      await expect(open('anonymous', '/perfil?aba=1')).resolves.toBe('/entrar');
+      TestBed.resetTestingModule();
+      await expect(open('anonymous', '/perfil#topo')).resolves.toBe('/entrar');
     });
 
     it('sends someone who still has to complete the profile to the signup page', async () => {

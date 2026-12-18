@@ -304,13 +304,25 @@ describe('LoginStore', () => {
         expect(navigate).toHaveBeenCalledWith('/admin');
       });
 
-      it('still goes to the signup page first when the profile is not complete', async () => {
-        openedAt('/entrar?voltar=%2Fadmin');
+      it('still goes to the signup page first when the profile is not complete, and keeps the place to return to', async () => {
+        openedAt('/entrar?voltar=%2Fatender');
         api.verifyCode.mockResolvedValue(LOGIN_NEW);
 
         store.setCode('123456');
         await settle();
 
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate).toHaveBeenCalledWith('/cadastro?voltar=%2Fatender');
+      });
+
+      it('does not pass on a place to return to that is not from here when the profile is not complete', async () => {
+        openedAt('/entrar?voltar=https%3A%2F%2Foutro.site');
+        api.verifyCode.mockResolvedValue(LOGIN_NEW);
+
+        store.setCode('123456');
+        await settle();
+
+        expect(navigate).toHaveBeenCalledTimes(1);
         expect(navigate).toHaveBeenCalledWith('/cadastro');
       });
 
