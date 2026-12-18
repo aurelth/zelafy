@@ -209,6 +209,18 @@ describe('routes', () => {
     });
   });
 
+  it('opens "Como funciona" for anyone, signed in or not, with its own title', async () => {
+    const { url, page, title } = await open('/como-funciona');
+
+    expect(url).toBe('/como-funciona');
+    expect(page.querySelector('h1')?.textContent).toContain('Serviço combinado.');
+    expect(title).toBe('Como funciona | Zelafy');
+  });
+
+  it('keeps "Como funciona" open for someone who is already signed in', async () => {
+    expect((await open('/como-funciona', 'complete')).url).toBe('/como-funciona');
+  });
+
   it('opens "Em breve" for anyone, with its own title', async () => {
     const { url, page, title } = await open('/em-breve');
 

@@ -1,10 +1,14 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { textOf } from '../../../../testing/auth-store-fake';
 import { SiteFooter } from './site-footer';
 
 describe('SiteFooter', () => {
-  const render = async (): Promise<HTMLElement> => {
+  const render = async (inputs: { links?: boolean; note?: string } = {}): Promise<HTMLElement> => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(SiteFooter);
+    fixture.componentRef.setInput('links', inputs.links ?? false);
+    fixture.componentRef.setInput('note', inputs.note ?? '');
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   };
@@ -22,5 +26,46 @@ describe('SiteFooter', () => {
     expect(footer.classList.contains('hidden')).toBe(true);
     expect(footer.classList.contains('md:block')).toBe(true);
     expect(footer.querySelector('footer')).not.toBeNull();
+  });
+
+  describe('with the links, as on the presentation pages', () => {
+    it('shows the Termos de Uso and the Política de Privacidade as links', async () => {
+      const footer = await render({ links: true });
+      const links = [...footer.querySelectorAll('nav a')].map((a) => [
+        textOf(a),
+        a.getAttribute('href'),
+      ]);
+
+      expect(footer.querySelector('nav')?.getAttribute('aria-label')).toBe('Documentos');
+      expect(links).toEqual([
+        ['Termos de Uso', '/termos-de-uso'],
+        ['Política de Privacidade', '/politica-de-privacidade'],
+      ]);
+    });
+
+    it('also shows on the phone, where the plain footer does not', async () => {
+      const footer = await render({ links: true });
+
+      expect(footer.classList.contains('block')).toBe(true);
+      expect(footer.classList.contains('hidden')).toBe(false);
+    });
+
+    it('shows the notice when there is one', async () => {
+      const note = 'Dados de exemplo: nomes, preços e avaliações são fictícios.';
+
+      expect(textOf(await render({ links: true, note }))).toContain(note);
+    });
+
+    it('shows no notice when there is none', async () => {
+      expect(textOf(await render({ links: true }))).not.toContain('Dados de exemplo');
+    });
+
+    it('keeps the links at least 44 px tall to touch', async () => {
+      const footer = await render({ links: true });
+
+      for (const link of footer.querySelectorAll('nav a')) {
+        expect(link.classList.contains('min-h-11')).toBe(true);
+      }
+    });
   });
 });

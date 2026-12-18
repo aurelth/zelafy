@@ -6,6 +6,7 @@ import { USER } from '../../../testing/auth-fakes';
 import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { installMatchMedia } from '../../../testing/match-media';
 import { AuthStatus } from '../../core/auth/auth.store';
+import { GUARANTEE } from '../../shared/content/guarantee';
 import { SEARCH_FROM } from '../../shared/ui/select/select';
 import { HomePage } from './home-page';
 import { FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
@@ -152,17 +153,17 @@ describe('HomePage', () => {
       expect(steps[1]).toContain('O profissional só recebe depois que o serviço é concluído.');
     });
 
-    it('has the trust band with the three commitments, and no deadline for the guarantee', async () => {
+    it('has the trust band with the three commitments, and the 30-day guarantee', async () => {
       const band = web(await render('anonymous')).querySelector('#garantia')!;
 
       expect(textOf(band)).toContain('Profissional verificado');
       expect(textOf(band)).toContain('Pagamento protegido');
       expect(textOf(band)).toContain('Garantia Zelafy');
+      // O prazo de 30 dias foi decidido em 2026-12-18; o texto mora em um lugar só (shared/content/guarantee.ts).
       expect(textOf(band)).toContain(
-        'Se o serviço tiver defeito de execução, o profissional refaz sem custo.',
+        'Defeito de execução em até 30 dias depois do serviço? O profissional refaz sem custo.',
       );
-      // Prazo e condições da garantia ainda são só proposta: a página não pode revelá-los.
-      expect(textOf(band)).not.toMatch(/\d+\s*(dias|horas|meses)/);
+      expect(textOf(band)).toContain(GUARANTEE.card);
     });
 
     it('shows how the quotes arrive: three answers to the same request, each with price and deadline', async () => {
@@ -226,9 +227,12 @@ describe('HomePage', () => {
       expect(textOf(section)).toContain(
         'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
       );
-      expect(textOf(section)).toContain('o profissional refaz sem custo');
-      // A cobrança ainda não foi decidida, e o prazo da garantia também não: a página não os revela.
-      expect(textOf(section)).not.toMatch(/quanto custa|comiss|taxa|\d+\s*(dias|horas|meses)/i);
+      expect(textOf(section)).toContain(
+        'Se houver defeito de execução em até 30 dias depois do serviço, o profissional refaz sem custo. É a Garantia Zelafy.',
+      );
+      expect(textOf(section)).toContain(GUARANTEE.homeFaq);
+      // A cobrança ainda não foi decidida: a página não fala de custo, comissão nem taxa.
+      expect(textOf(section)).not.toMatch(/quanto custa|comiss|taxa/i);
     });
 
     it('invites professionals, with a button going to "Atender pelo Zelafy"', async () => {

@@ -1,3 +1,4 @@
+import { GUARANTEE } from '../../shared/content/guarantee';
 import { IconName } from '../../shared/ui/icon/icon';
 
 /**
@@ -102,9 +103,9 @@ export const HOW_IT_WORKS: readonly { readonly title: string; readonly text: str
 ];
 
 /**
- * Os três compromissos da faixa escura. A "Garantia Zelafy" e o "Pagamento protegido" dependem das regras de
- * garantia e de disputa, que ainda são só proposta: o texto não diz prazo nem condição, e deve passar pelo
- * advogado antes do Production.
+ * Os três compromissos da faixa escura. A "Garantia Zelafy" diz o prazo de 30 dias (decidido em 2026-12-18;
+ * o texto mora em `shared/content/guarantee.ts`). O prazo e as condições valem como texto de lançamento até
+ * a revisão do advogado, antes do Production.
  */
 export const TRUST: readonly { readonly title: string; readonly text: string }[] = [
   {
@@ -117,7 +118,7 @@ export const TRUST: readonly { readonly title: string; readonly text: string }[]
   },
   {
     title: 'Garantia Zelafy',
-    text: 'Se o serviço tiver defeito de execução, o profissional refaz sem custo.',
+    text: GUARANTEE.card,
   },
 ];
 
@@ -180,7 +181,7 @@ export const FAQ: readonly { readonly question: string; readonly answer: string 
   },
   {
     question: 'E se o serviço tiver defeito?',
-    answer: 'Se houver defeito de execução, o profissional refaz sem custo. É a Garantia Zelafy.',
+    answer: GUARANTEE.homeFaq,
   },
   {
     question: 'Em quais cidades o Zelafy funciona?',
