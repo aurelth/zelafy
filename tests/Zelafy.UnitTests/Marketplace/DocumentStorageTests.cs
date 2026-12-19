@@ -153,7 +153,7 @@ public class DocumentStorageTests
     }
 
     [Theory]
-    [InlineData("S3", "Dev")]
+    [InlineData("Blob", "Dev")]
     [InlineData("Disk", "Production")]
     [InlineData(" ", "Dev")]
     public void AnUnknownStorage_IsRefusedEverywhere_AndTheFailureNamesTheSetting(string storage, string environment)

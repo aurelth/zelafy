@@ -52,14 +52,14 @@ public class IdentityApiFixture : IAsyncLifetime
     /// <summary>Configuração que a classe de testes troca (por exemplo, os tetos de SMS); nula deixa valer a de teste padrão.</summary>
     protected virtual IReadOnlyDictionary<string, string?>? Settings => null;
 
-    public async Task InitializeAsync()
+    public virtual async Task InitializeAsync()
     {
         Database = await TestDatabase.Create();
         Factory = new IdentityApiFactory(Database.ConnectionString, Settings);
         _ = Factory.Server; // sobe a API e roda a migration da partida
     }
 
-    public async Task DisposeAsync()
+    public virtual async Task DisposeAsync()
     {
         await Factory.DisposeAsync();
         await Database.DisposeAsync();

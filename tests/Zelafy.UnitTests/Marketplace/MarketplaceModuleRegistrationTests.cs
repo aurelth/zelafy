@@ -31,6 +31,12 @@ public class MarketplaceModuleRegistrationTests
             settings["Marketplace:Documents:Storage"] = storage;
         }
 
+        return Build(settings, environment);
+    }
+
+    /// <summary>O módulo registrado sobre uma configuração em memória, como a API faz na partida.</summary>
+    internal static ServiceProvider Build(Dictionary<string, string?> settings, string environment = "Dev")
+    {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IHostEnvironment>(new FakeHostEnvironment(environment));
@@ -74,7 +80,7 @@ public class MarketplaceModuleRegistrationTests
     [Fact]
     public void AnUnknownStorage_FailsTheStartupValidation()
     {
-        using var provider = Build("S3");
+        using var provider = Build("Disk");
 
         var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
 

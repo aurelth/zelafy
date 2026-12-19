@@ -205,6 +205,14 @@ jobs:
           # Sem elas valem os padroes do compose, que sao os do codigo.
           OTP_MAX_SMS_PER_HOUR: ${{ vars.OTP_MAX_SMS_PER_HOUR }}
           OTP_MAX_SMS_PER_DAY: ${{ vars.OTP_MAX_SMS_PER_DAY }}
+          # Onde ficam as fotos dos documentos: Memory (padrao) ou S3. Com S3 o bucket e privado e as chaves sao as de um
+          # usuario que so alcanca esse bucket (gh variable set DOCUMENT_STORAGE --env development --body S3; o bucket e a
+          # regiao tambem sao variaveis; as chaves sao segredos, digitados no terminal, nunca no chat nem no repositorio).
+          DOCUMENT_STORAGE: ${{ vars.DOCUMENT_STORAGE }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_REGION: ${{ vars.S3_REGION }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           postgres_password="$(printf '%s' "$POSTGRES_PASSWORD" | tr -d '\r\n')"
@@ -231,9 +239,29 @@ jobs:
           if [ -n "$max_sms_per_hour" ] && [ -n "$max_sms_per_day" ] && [ "$max_sms_per_hour" -gt "$max_sms_per_day" ]; then
             echo "::error::OTP_MAX_SMS_PER_DAY nao pode ser menor que OTP_MAX_SMS_PER_HOUR"; exit 1
           fi
+          document_storage="$(printf '%s' "$DOCUMENT_STORAGE" | tr -d '\r\n')"
+          document_storage="${document_storage:-Memory}"
+          [[ $document_storage =~ ^(Memory|S3)$ ]] || { echo "::error::DOCUMENT_STORAGE fora do formato esperado (Memory ou S3)"; exit 1; }
+          # O bucket, a regiao e as chaves do S3 so vao para o servidor quando o armazenamento e S3: com Memory nem saem do GitHub.
+          s3_bucket=""
+          s3_region=""
+          s3_access_key_id=""
+          s3_secret_access_key=""
+          if [ "$document_storage" = "S3" ]; then
+            s3_bucket="$(printf '%s' "$S3_BUCKET" | tr -d '\r\n')"
+            s3_region="$(printf '%s' "$S3_REGION" | tr -d '\r\n')"
+            s3_region="${s3_region:-sa-east-1}"
+            s3_access_key_id="$(printf '%s' "$S3_ACCESS_KEY_ID" | tr -d '\r\n')"
+            s3_secret_access_key="$(printf '%s' "$S3_SECRET_ACCESS_KEY" | tr -d '\r\n')"
+            [[ $s3_bucket =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || { echo "::error::S3_BUCKET ausente ou fora do formato esperado (nome de bucket: de 3 a 63 letras minusculas, numeros, pontos e hifens)"; exit 1; }
+            [[ $s3_region =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]] || { echo "::error::S3_REGION fora do formato esperado (por exemplo sa-east-1)"; exit 1; }
+            [[ $s3_access_key_id =~ ^[A-Z0-9]{16,128}$ ]] || { echo "::error::S3_ACCESS_KEY_ID ausente ou fora do formato esperado (16 a 128 letras maiusculas e numeros)"; exit 1; }
+            [[ $s3_secret_access_key =~ ^[A-Za-z0-9/+=]{30,}$ ]] || { echo "::error::S3_SECRET_ACCESS_KEY ausente ou fora do formato esperado (30 ou mais letras, numeros, barra, mais ou igual)"; exit 1; }
+          fi
           # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
-          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\nBREVO_SENDER_NAME=%s\n' \
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\nBREVO_SENDER_NAME=%s\nDOCUMENT_STORAGE=%s\nS3_BUCKET=%s\nS3_REGION=%s\nS3_ACCESS_KEY_ID=%s\nS3_SECRET_ACCESS_KEY=%s\n' \
             "$postgres_password" "$jwt_signing_key" "$otp_hash_key" "$otp_sender" "$brevo_api_key" "$max_sms_per_hour" "$max_sms_per_day" "$brevo_sender_name" \
+            "$document_storage" "$s3_bucket" "$s3_region" "$s3_access_key_id" "$s3_secret_access_key" \
             | ssh zelafy-vps "umask 077 && cat > '$REMOTE_DIR/.env.new' && mv -f '$REMOTE_DIR/.env.new' '$REMOTE_DIR/.env'"
 
       - name: Executar o deploy no servidor
