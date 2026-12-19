@@ -33,7 +33,8 @@ public static class MarketplaceModuleExtensions
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<DocumentStorageOptions>, DocumentStorageOptionsValidator>());
 
-        // Um só para o processo: as fotos guardadas na memória precisam sobreviver de um pedido para o outro.
+        // Um só para o processo: as fotos guardadas na memória precisam sobreviver de um pedido para o outro, e o
+        // cliente do S3 é feito para ser compartilhado.
         services.TryAddSingleton<InMemoryDocumentStorage>();
         services.TryAddSingleton<IDocumentStorage>(ChooseDocumentStorage);
 
@@ -56,7 +57,17 @@ public static class MarketplaceModuleExtensions
     }
 
     private static IDocumentStorage ChooseDocumentStorage(IServiceProvider provider)
-        => DocumentStorageOptionsValidator.IsMemory(provider.GetRequiredService<IOptions<DocumentStorageOptions>>().Value.Storage)
-            ? provider.GetRequiredService<InMemoryDocumentStorage>()
+    {
+        var options = provider.GetRequiredService<IOptions<DocumentStorageOptions>>().Value;
+
+        if (DocumentStorageOptionsValidator.IsMemory(options.Storage))
+        {
+            return provider.GetRequiredService<InMemoryDocumentStorage>();
+        }
+
+        // O contêiner descarta o armazenamento (e o cliente do S3 dentro dele) quando a API para.
+        return DocumentStorageOptionsValidator.IsS3(options.Storage)
+            ? new S3DocumentStorage(S3ClientFactory.Create(options.S3), options.S3.BucketName)
             : new UnconfiguredDocumentStorage();
+    }
 }
