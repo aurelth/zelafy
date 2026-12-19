@@ -50,7 +50,7 @@ public class AdminDecisionSmsThroughBrevoTests(BrevoApiFixture fixture) : IClass
         (await client.RequestCode(phone.Formatted)).StatusCode.Should().Be(HttpStatusCode.OK);
         var verified = await client.Verify(phone.Formatted, Brevo.LastCodeSentTo(phone.E164));
         var token = (await Json(verified)).GetProperty("accessToken").GetString()!;
-        var completed = await client.Profile(token, new { name = "Carlos Dias de Souza", role = "professional" });
+        var completed = await client.Profile(token, new { name = "Carlos Dias de Souza", role = "professional", acceptedTerms = true });
         completed.StatusCode.Should().Be(HttpStatusCode.OK);
         token = (await Json(completed)).GetProperty("accessToken").GetString()!;
         var userId = Guid.Parse(new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(token).Subject);

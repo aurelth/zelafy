@@ -122,7 +122,8 @@ internal sealed class AuthEndpoints : IEndpointModule
             return AuthProblems.ForSessionInvalid();
         }
 
-        var command = new CompleteProfileCommand(userId, body.Name ?? string.Empty, body.Role ?? string.Empty);
+        // Sem "acceptedTerms": true no corpo, o cadastro não conclui. A versão gravada é a da configuração do servidor.
+        var command = new CompleteProfileCommand(userId, body.Name ?? string.Empty, body.Role ?? string.Empty, body.AcceptedTerms == true);
         var result = await commands.Dispatch(command, cancellationToken);
         return result.ToHttpResult(AuthResponses.ForCompletedProfile);
     }
@@ -146,7 +147,7 @@ internal sealed class AuthEndpoints : IEndpointModule
 
     internal sealed record VerifyCodeBody(string? Phone, string? Code);
 
-    internal sealed record ProfileBody(string? Name, string? Role);
+    internal sealed record ProfileBody(string? Name, string? Role, bool? AcceptedTerms);
 
     internal sealed record UpdateProfileBody(string? Name);
 }

@@ -73,7 +73,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var session = await SignIn();
 
-        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional" });
+        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional", acceptedTerms = true });
         var body = await Json(response);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -98,7 +98,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     public async Task TheNewToken_ShowsTheProfileOnTheMeEndpoint()
     {
         var session = await SignIn();
-        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client" }));
+        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = true }));
 
         var me = await Json(await session.Client.Me(completed.GetProperty("accessToken").GetString()));
 
@@ -113,7 +113,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         var session = await SignIn();
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
 
-        var response = await session.Client.Profile(session.AccessToken, new { name = "  Maria   da   José  ", role = "professional" });
+        var response = await session.Client.Profile(session.AccessToken, new { name = "  Maria   da   José  ", role = "professional", acceptedTerms = true });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = await Stored(session.Phone.E164);
@@ -127,7 +127,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     public async Task ARefreshAfterTheSignUp_ReturnsATokenThatStillCarriesTheRole()
     {
         var session = await SignIn();
-        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional" });
+        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional", acceptedTerms = true });
 
         var refreshed = await Json(await session.Client.Refresh());
 
@@ -147,7 +147,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     public async Task LoggingInAgainAfterTheSignUp_SaysTheProfileIsComplete()
     {
         var session = await SignIn();
-        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client" });
+        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = true });
 
         var login = await LogInAgain(session);
 
@@ -171,9 +171,9 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     public async Task CompletingTwice_Answers409_AndKeepsTheFirstAnswer()
     {
         var session = await SignIn();
-        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client" });
+        await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = true });
 
-        var second = await session.Client.Profile(session.AccessToken, new { name = "Outra Pessoa", role = "professional" });
+        var second = await session.Client.Profile(session.AccessToken, new { name = "Outra Pessoa", role = "professional", acceptedTerms = true });
         var body = await Json(second);
 
         second.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -194,7 +194,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         {
             gate.Wait();
             var role = index % 2 == 0 ? "client" : "professional";
-            return await session.Client.Profile(session.AccessToken, new { name = $"Pessoa {(char)('A' + index)}", role });
+            return await session.Client.Profile(session.AccessToken, new { name = $"Pessoa {(char)('A' + index)}", role, acceptedTerms = true });
         })).ToArray();
         gate.Set();
         var responses = await Task.WhenAll(tasks);
@@ -255,7 +255,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var client = LoginClient.For(Factory);
 
-        var response = await client.Profile(null, new { name = "Maria Souza", role = "client" });
+        var response = await client.Profile(null, new { name = "Maria Souza", role = "client", acceptedTerms = true });
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -265,7 +265,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var client = LoginClient.For(Factory);
 
-        var response = await client.Profile("isto.nao.e-um-token", new { name = "Maria Souza", role = "client" });
+        var response = await client.Profile("isto.nao.e-um-token", new { name = "Maria Souza", role = "client", acceptedTerms = true });
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -276,7 +276,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
         var session = await SignIn();
         await fixture.Database.Execute($"DELETE FROM identity.users WHERE phone = '{session.Phone.E164}'");
 
-        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client" });
+        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = true });
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         Code(await Json(response)).Should().Be("identity.session.invalid");
@@ -287,7 +287,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var session = await SignIn();
 
-        var response = await session.Client.Profile(session.AccessToken, new { name = "A", role = "client" });
+        var response = await session.Client.Profile(session.AccessToken, new { name = "A", role = "client", acceptedTerms = true });
         var body = await Json(response);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -302,7 +302,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var session = await SignIn();
 
-        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "admin" });
+        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "admin", acceptedTerms = true });
         var body = await Json(response);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -314,7 +314,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     }
 
     [Fact]
-    public async Task AnEmptyObject_ReportsBothFields()
+    public async Task AnEmptyObject_ReportsEveryField()
     {
         var session = await SignIn();
 
@@ -323,7 +323,46 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         body.GetProperty("errors").EnumerateObject().Select(field => field.Name.ToLowerInvariant()).Should()
-            .BeEquivalentTo("name", "role");
+            .BeEquivalentTo("name", "role", "acceptedterms");
+    }
+
+    [Fact]
+    public async Task WithoutTheAcceptedTerms_Answers400_NamesTheFieldAndSavesNothing()
+    {
+        var session = await SignIn();
+
+        var response = await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "client" });
+        var body = await Json(response);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Code(body).Should().Be("validation.failed");
+        body.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo("AcceptedTerms");
+        var stored = await Stored(session.Phone.E164);
+        stored.Name.Should().BeNull();
+        stored.Roles.Should().BeEmpty();
+        stored.TermsVersion.Should().BeNull();
+        stored.AcceptedAt.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task ARefusedOrEmptyAcceptance_Answers400_AndTheProfileCanStillBeCompletedLater(bool? accepted)
+    {
+        var session = await SignIn();
+
+        var refused = await session.Client.Profile(
+            session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = accepted });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Stored(session.Phone.E164)).TermsVersion.Should().BeNull();
+
+        var completed = await session.Client.Profile(
+            session.AccessToken, new { name = "Maria Souza", role = "client", acceptedTerms = true });
+
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Stored(session.Phone.E164)).TermsVersion.Should().NotBeNull();
     }
 
     [Fact]
@@ -339,7 +378,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     private async Task<SignedIn> SignedUp(string role = "client", string name = "Maria Souza")
     {
         var session = await SignIn();
-        (await session.Client.Profile(session.AccessToken, new { name, role })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await session.Client.Profile(session.AccessToken, new { name, role, acceptedTerms = true })).StatusCode.Should().Be(HttpStatusCode.OK);
         return session;
     }
 
@@ -492,7 +531,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
 
         (await Status("/test/professional-only", session.AccessToken)).Should().Be(HttpStatusCode.Forbidden, "antes do cadastro não há papel");
 
-        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional" }));
+        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Maria Souza", role = "professional", acceptedTerms = true }));
         var token = completed.GetProperty("accessToken").GetString()!;
 
         (await Status("/test/professional-only", token)).Should().Be(HttpStatusCode.OK);
@@ -504,7 +543,7 @@ public class ProfileFlowTests(IdentityApiFixture fixture) : IClassFixture<Identi
     {
         var session = await SignIn();
 
-        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Zuleica Nomeunico", role = "client" }));
+        var completed = await Json(await session.Client.Profile(session.AccessToken, new { name = "Zuleica Nomeunico", role = "client", acceptedTerms = true }));
         var newToken = completed.GetProperty("accessToken").GetString()!;
 
         var logs = string.Join('\n', Factory.Logs.Events.Select(LogEventExtensions.Json));

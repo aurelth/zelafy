@@ -15,8 +15,8 @@ internal sealed class CompleteProfileHandler(
 {
     public async Task<Result<CompletedProfile>> Handle(CompleteProfileCommand command, CancellationToken cancellationToken)
     {
-        // O validador já recusou nome e papel inválidos; aqui eles só são convertidos. O segundo teste é para o handler
-        // não depender de quem o chama.
+        // O validador já recusou nome, papel e aceite inválidos; aqui o nome e o papel só são convertidos. Os testes
+        // repetidos são para o handler não depender de quem o chama: sem o aceite, nada é gravado.
         var name = PersonName.Create(command.Name);
         if (name.IsFailure)
         {
@@ -26,6 +26,11 @@ internal sealed class CompleteProfileHandler(
         if (!UserRoles.TryParse(command.Role, out var role))
         {
             return Result.Failure<CompletedProfile>(IdentityErrors.InvalidRole);
+        }
+
+        if (!command.AcceptedTerms)
+        {
+            return Result.Failure<CompletedProfile>(IdentityErrors.TermsNotAccepted);
         }
 
         // Trava o usuário até o fim da transação: dois envios ao mesmo tempo passam um de cada vez, e o segundo já

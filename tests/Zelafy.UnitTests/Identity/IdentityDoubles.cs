@@ -279,8 +279,9 @@ internal sealed class IdentityWorld
     public CompleteProfileHandler ProfileHandler()
         => new(Users, AccessTokens, Options.Create(Terms), Clock);
 
-    public async Task<Result<CompletedProfile>> CompleteProfile(Guid userId, string name = "Maria Souza", string role = "client")
-        => await ProfileHandler().Handle(new CompleteProfileCommand(userId, name, role), default);
+    public async Task<Result<CompletedProfile>> CompleteProfile(
+        Guid userId, string name = "Maria Souza", string role = "client", bool acceptedTerms = true)
+        => await ProfileHandler().Handle(new CompleteProfileCommand(userId, name, role, acceptedTerms), default);
 
     public UpdateProfileHandler RenameHandler() => new(Users);
 

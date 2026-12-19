@@ -19,7 +19,7 @@ internal static class MarketplaceSignIn
 
         if (startingRole is not null)
         {
-            var completed = await client.Profile(token, new { name = "Maria Souza", role = startingRole });
+            var completed = await client.Profile(token, new { name = "Maria Souza", role = startingRole, acceptedTerms = true });
             completed.StatusCode.Should().Be(HttpStatusCode.OK);
             token = (await ApiJson.Json(completed)).GetProperty("accessToken").GetString()!;
         }
