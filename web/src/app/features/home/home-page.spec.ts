@@ -9,7 +9,7 @@ import { AuthStatus } from '../../core/auth/auth.store';
 import { GUARANTEE } from '../../shared/content/guarantee';
 import { SEARCH_FROM } from '../../shared/ui/select/select';
 import { HomePage } from './home-page';
-import { FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
+import { DISCOVER, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
 
 @Component({ template: '' })
 class Page {}
@@ -32,6 +32,20 @@ describe('HomePage', () => {
   const mobile = (page: HTMLElement): HTMLElement => page.querySelector('zf-home-mobile')!;
   const hrefs = (element: Element, selector: string): (string | null)[] =>
     [...element.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+
+  /** Um rodapé com o nome e os dois documentos legais, na ordem e com os destinos certos. */
+  const expectNameAndLegalLinks = (footer: Element): void => {
+    expect(textOf(footer.querySelector('span')!)).toBe('zelafy');
+    expect(
+      [...footer.querySelectorAll('nav[aria-label="Documentos"] a')].map((a) => [
+        textOf(a),
+        a.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Termos de Uso', '/termos-de-uso'],
+      ['Política de Privacidade', '/politica-de-privacidade'],
+    ]);
+  };
 
   /** Os três orçamentos de exemplo aparecem na ilustração, cada um com nome, prazo e preço. */
   const expectQuotes = (illustration: Element): void => {
@@ -362,6 +376,7 @@ describe('HomePage', () => {
         'Assim chega o seu orçamento',
         'Perguntas frequentes',
         FOR_PROFESSIONALS.title,
+        DISCOVER.eyebrow,
       ]);
       const join = [...page.querySelectorAll('a')].find(
         (a) => textOf(a) === FOR_PROFESSIONALS.button,
@@ -372,13 +387,59 @@ describe('HomePage', () => {
       );
     });
 
-    it('ends with the name in a footer for someone who has not signed in, and without it for a member', async () => {
+    it('ends with the name and the legal links in a footer for someone who has not signed in, and without it for a member', async () => {
       const guest = mobile(await render('anonymous'));
-      expect(textOf(guest.querySelector('footer')!)).toBe('zelafy');
-      expect(guest.lastElementChild?.tagName).toBe('FOOTER');
+      expectNameAndLegalLinks(guest.querySelector('footer')!);
+      expect(guest.lastElementChild?.tagName).toBe('ZF-SITE-FOOTER');
 
       TestBed.resetTestingModule();
       expect(mobile(await render('authenticated')).querySelector('footer')).toBeNull();
+    });
+
+    it('invites someone who has not signed in to know the site, with one card for each presentation page', async () => {
+      const guest = mobile(await render('anonymous'));
+      const section = [...guest.querySelectorAll('section')].find(
+        (candidate) => textOf(candidate.querySelector('h2') ?? candidate) === DISCOVER.eyebrow,
+      )!;
+      const cards = [...section.querySelectorAll('a')];
+
+      expect(cards.map((card) => card.getAttribute('href'))).toEqual([
+        '/como-funciona',
+        '/para-profissionais',
+      ]);
+      expect(cards.map((card) => textOf(card))).toEqual(
+        DISCOVER.links.map((link) => `${link.title}${link.text}`),
+      );
+      expect(cards.every((card) => card.querySelectorAll('zf-icon').length === 2)).toBe(true);
+      expect(cards.every((card) => card.classList.contains('min-h-21'))).toBe(true);
+    });
+
+    it('puts the invitation after the invitation to professionals and before the footer', async () => {
+      const guest = mobile(await render('anonymous'));
+      const order = [...guest.children].map((child) => child.tagName.toLowerCase());
+
+      expect(order.slice(-3)).toEqual(['section', 'section', 'zf-site-footer']);
+      expect(textOf(guest.children[guest.children.length - 2].querySelector('h2')!)).toBe(
+        DISCOVER.eyebrow,
+      );
+    });
+
+    it('colors the square of each card: blue for how it works, yellow for professionals', async () => {
+      const guest = mobile(await render('anonymous'));
+      const tiles = [...guest.querySelectorAll('section a > span:first-child')];
+
+      expect(tiles.map((tile) => tile.classList.contains('bg-surface-soft'))).toEqual([
+        true,
+        false,
+      ]);
+      expect(tiles.map((tile) => tile.classList.contains('bg-accent-soft'))).toEqual([false, true]);
+    });
+
+    it('does not show the invitation to someone who signed in, who has the tab bar', async () => {
+      const member = mobile(await render('authenticated'));
+
+      expect(textOf(member)).not.toContain(DISCOVER.eyebrow);
+      expect(member.querySelector('a[href="/como-funciona"]')).toBeNull();
     });
 
     it('offers "Entrar" in the top, and no tab bar, to someone who has not signed in', async () => {
@@ -432,10 +493,32 @@ describe('HomePage', () => {
     });
   });
 
+  describe('the web footer', () => {
+    const footerOf = (page: HTMLElement): HTMLElement =>
+      page.querySelector('main + zf-site-footer')!;
+
+    it.each<AuthStatus>(['anonymous', 'authenticated'])(
+      'has the name and the Termos de Uso and Política de Privacidade links for someone who is %s',
+      async (status) => {
+        expectNameAndLegalLinks(footerOf(await render(status)));
+      },
+    );
+
+    it('is only for the web, so the phone never shows two footers', async () => {
+      const page = await render('anonymous');
+      const footer = footerOf(page);
+
+      expect(footer.classList.contains('hidden')).toBe(true);
+      expect(footer.classList.contains('md:block')).toBe(true);
+      expect(page.querySelectorAll('zf-site-footer')).toHaveLength(2);
+      expect(mobile(page).querySelectorAll('zf-site-footer')).toHaveLength(1);
+    });
+  });
+
   it('does not tell anywhere that the names, prices and ratings are examples: it is a page that persuades', async () => {
     const page = await render('anonymous');
 
-    expect(textOf(page.querySelector('zf-site-footer')!)).toBe('zelafy');
+    expect(textOf(page.querySelector('main + zf-site-footer')!)).not.toMatch(/exemplo|fictíci/i);
     expect(textOf(page)).not.toMatch(/fictíci|dados de exemplo/i);
     expect(textOf(page)).not.toMatch(/estão na (nossa )?plataforma/i);
   });

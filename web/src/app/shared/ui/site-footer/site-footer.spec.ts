@@ -4,10 +4,13 @@ import { textOf } from '../../../../testing/auth-store-fake';
 import { SiteFooter } from './site-footer';
 
 describe('SiteFooter', () => {
-  const render = async (inputs: { links?: boolean; note?: string } = {}): Promise<HTMLElement> => {
+  const render = async (
+    inputs: { links?: boolean; webOnly?: boolean; note?: string } = {},
+  ): Promise<HTMLElement> => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(SiteFooter);
     fixture.componentRef.setInput('links', inputs.links ?? false);
+    fixture.componentRef.setInput('webOnly', inputs.webOnly ?? false);
     fixture.componentRef.setInput('note', inputs.note ?? '');
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -48,6 +51,18 @@ describe('SiteFooter', () => {
 
       expect(footer.classList.contains('block')).toBe(true);
       expect(footer.classList.contains('hidden')).toBe(false);
+    });
+
+    it('can keep the links and still be only for the web, as on the Home that has its own on the phone', async () => {
+      const footer = await render({ links: true, webOnly: true });
+
+      expect(footer.classList.contains('hidden')).toBe(true);
+      expect(footer.classList.contains('md:block')).toBe(true);
+      expect(footer.classList.contains('block')).toBe(false);
+      expect([...footer.querySelectorAll('nav a')].map(textOf)).toEqual([
+        'Termos de Uso',
+        'Política de Privacidade',
+      ]);
     });
 
     it('shows the notice when there is one', async () => {

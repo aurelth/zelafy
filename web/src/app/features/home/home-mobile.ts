@@ -4,20 +4,28 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { LogoLink } from '../../shared/ui/logo-link/logo-link';
+import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
-import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
+import { AVATAR_TONES, DISCOVER, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
+
+/** O quadrado do ícone de cada atalho do "Conheça o Zelafy". */
+const TILE_TONES = {
+  brand: 'bg-surface-soft text-link',
+  accent: 'bg-accent-soft text-on-accent',
+} as const;
 
 /**
  * O miolo da Home no celular (abaixo de 768 px): topo com logo, tema e o sino (quem entrou) ou "Entrar" (quem
  * não entrou), a busca, os seis serviços, "Assim chega o seu orçamento" (uma ilustração, não clicável), o
  * cartão de pagamento protegido, as perguntas frequentes, o convite aos profissionais e, só para quem não
- * entrou, o rodapé com o nome. Os destinos ainda não construídos (serviços, busca, sino, pedir orçamentos,
+ * entrou, o "Conheça o Zelafy" (atalhos para "Como funciona" e "Para profissionais") e o rodapé com o nome e os
+ * Termos de Uso e a Política de Privacidade. Os destinos ainda não construídos (serviços, busca, sino, pedir orçamentos,
  * cadastro de profissional) levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-mobile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, LogoLink, RouterLink, ThemeToggle],
+  imports: [Button, Icon, LogoLink, RouterLink, SiteFooter, ThemeToggle],
   host: { class: 'flex flex-col gap-[18px] px-5 pt-5 md:hidden' },
   template: `
     <div class="flex items-center justify-between">
@@ -175,9 +183,30 @@ import { AVATAR_TONES, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-c
     </section>
 
     @if (auth.status() === 'anonymous') {
-      <footer class="border-line bg-surface -mx-5 mt-2.5 border-t px-5 py-[22px]">
-        <span class="text-ink text-lg font-extrabold tracking-[-0.03em]">zelafy</span>
-      </footer>
+      <section class="mt-3.5 flex flex-col gap-3">
+        <h2 class="text-link m-0 text-[11px] font-extrabold tracking-[0.08em] uppercase">
+          {{ discover.eyebrow }}
+        </h2>
+        @for (link of discover.links; track link.href) {
+          <a
+            [routerLink]="link.href"
+            class="border-line bg-surface flex min-h-21 items-center gap-3.5 rounded-[18px] border p-4"
+          >
+            <span
+              class="flex size-12 flex-none items-center justify-center rounded-[14px]"
+              [class]="tileTones[link.tone]"
+            >
+              <zf-icon [name]="link.icon" [size]="24" />
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <span class="text-ink text-base leading-tight font-bold">{{ link.title }}</span>
+              <span class="text-ink-muted text-[13px] leading-[1.4]">{{ link.text }}</span>
+            </span>
+            <zf-icon name="chevron-right" class="text-field-line" [size]="22" />
+          </a>
+        }
+      </section>
+      <zf-site-footer links class="-mx-5 mt-2.5" />
     }
   `,
 })
@@ -189,6 +218,8 @@ export class HomeMobile {
   protected readonly quotes = QUOTES;
   protected readonly faq = FAQ;
   protected readonly forProfessionals = FOR_PROFESSIONALS;
+  protected readonly discover = DISCOVER;
+  protected readonly tileTones = TILE_TONES;
   protected readonly tones = AVATAR_TONES;
 
   /** A busca ainda não existe: enviar leva a "Em breve" e não guarda o que foi digitado. */
