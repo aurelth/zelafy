@@ -190,6 +190,40 @@ export const FAQ: readonly { readonly question: string; readonly answer: string 
   },
 ];
 
+/** Um atalho do fim da Home no celular: um cartão que leva a uma das páginas de apresentação. */
+export interface DiscoverLink {
+  readonly href: string;
+  readonly icon: IconName;
+  /** A cor do quadrado do ícone: azul claro ("brand") ou o amarelo do botão do convite aos profissionais ("accent"). */
+  readonly tone: 'brand' | 'accent';
+  readonly title: string;
+  readonly text: string;
+}
+
+/**
+ * "Conheça o Zelafy", o fim da Home no celular para quem ainda não entrou (proposta A aprovada pelo Aurel em
+ * 2026-12-18): o menu do topo, que leva a estas páginas, só existe no computador.
+ */
+export const DISCOVER: { readonly eyebrow: string; readonly links: readonly DiscoverLink[] } = {
+  eyebrow: 'Conheça o Zelafy',
+  links: [
+    {
+      href: '/como-funciona',
+      icon: 'orders',
+      tone: 'brand',
+      title: 'Como funciona',
+      text: 'Do pedido ao serviço, com a Garantia Zelafy.',
+    },
+    {
+      href: '/para-profissionais',
+      icon: 'toolbox',
+      tone: 'accent',
+      title: 'Para profissionais',
+      text: 'Receba pedidos de clientes perto de você.',
+    },
+  ],
+};
+
 /** O bloco que chama quem presta o serviço. O botão leva a "Atender pelo Zelafy" (`/atender`); quem ainda não entrou passa pela tela de entrar e volta para lá. */
 export const FOR_PROFESSIONALS = {
   eyebrow: 'Para profissionais',
