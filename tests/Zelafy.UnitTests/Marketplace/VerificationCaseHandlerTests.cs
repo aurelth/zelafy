@@ -8,13 +8,15 @@ public class VerificationCaseHandlerTests
 {
     private static readonly Guid ReviewerCardId = VerificationWorld.ReviewerId;
 
+    private static readonly Guid PhotoId = Guid.Parse("99999999-8888-7777-6666-555555555555");
+
     private readonly VerificationWorld _world = new();
 
     private void KnowThePeople()
     {
         _world.Directory.Cards[VerificationWorld.UserId] =
-            new UserCard(VerificationWorld.UserId, "Carlos Dias Martins", "Carlos M.", "(47) 9****-3318");
-        _world.Directory.Cards[ReviewerCardId] = new UserCard(ReviewerCardId, "Ana Beatriz Admin", "Ana A.", "(47) 9****-0001");
+            new UserCard(VerificationWorld.UserId, "Carlos Dias Martins", "Carlos M.", "(47) 9****-3318", PhotoId);
+        _world.Directory.Cards[ReviewerCardId] = new UserCard(ReviewerCardId, "Ana Beatriz Admin", "Ana A.", "(47) 9****-0001", null);
     }
 
     [Fact]
@@ -32,6 +34,7 @@ public class VerificationCaseHandlerTests
         view.FullName.Should().Be("Carlos Dias Martins");
         view.ShortName.Should().Be("Carlos M.");
         view.MaskedPhone.Should().Be("(47) 9****-3318");
+        view.PhotoId.Should().Be(PhotoId);
         view.Services.Should().Equal("cleaning");
         view.Cities.Should().Equal("blumenau");
         view.Note.Should().BeEmpty();

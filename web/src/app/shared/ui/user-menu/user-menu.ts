@@ -9,11 +9,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth.store';
-import { firstName, initials } from '../../util/person';
+import { firstName } from '../../util/person';
+import { OwnAvatar } from '../avatar/avatar';
 import { Icon } from '../icon/icon';
 
 /**
- * O menu da conta do cabeçalho da web (desenho aprovado em 2026-12-14): o avatar com as iniciais, o
+ * O menu da conta do cabeçalho da web (desenho aprovado em 2026-12-14): o avatar (a foto ou as iniciais), o
  * primeiro nome e uma seta; aberto, mostra quem entrou, "Meu perfil" e "Sair".
  *
  * Fecha com Esc (e devolve o foco ao botão), ao clicar fora, ao tirar o foco de dentro dele e ao escolher
@@ -22,7 +23,7 @@ import { Icon } from '../icon/icon';
 @Component({
   selector: 'zf-user-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink],
+  imports: [Icon, OwnAvatar, RouterLink],
   host: {
     class: 'relative block',
     '(document:click)': 'closeOnOutsideClick($event)',
@@ -39,15 +40,7 @@ import { Icon } from '../icon/icon';
       [attr.aria-label]="buttonLabel()"
       (click)="open.set(!open())"
     >
-      <span
-        class="bg-surface-soft text-ink flex size-8 items-center justify-center rounded-full text-[13px] font-bold"
-      >
-        @if (letters(); as text) {
-          {{ text }}
-        } @else {
-          <zf-icon name="user" [size]="18" [strokeWidth]="1.8" />
-        }
-      </span>
+      <zf-own-avatar class="size-8 text-[13px]" />
       {{ label() }}
       <zf-icon [name]="open() ? 'chevron-up' : 'chevron-down'" [size]="18" />
     </button>
@@ -89,7 +82,6 @@ export class UserMenu {
 
   private readonly first = computed(() => firstName(this.auth.user()?.name));
   protected readonly label = computed(() => this.first() ?? 'Minha conta');
-  protected readonly letters = computed(() => initials(this.auth.user()?.name));
   protected readonly buttonLabel = computed(() => {
     const first = this.first();
     return first ? `Menu da conta de ${first}` : 'Menu da conta';

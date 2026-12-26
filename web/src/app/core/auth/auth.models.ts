@@ -41,6 +41,10 @@ export interface CurrentUser {
   readonly roles: readonly RoleCode[];
   readonly profileComplete: boolean;
   readonly createdAt: string;
+  /** Qual é a foto de perfil (muda a cada troca), ou nulo sem foto: aí valem as iniciais. */
+  readonly photoId: string | null;
+  /** A equipe tirou a última foto; volta a falso quando a pessoa envia outra. */
+  readonly photoRemovedByTeam: boolean;
 }
 
 /** POST /api/auth/profile: o cadastro concluído, já com um token de acesso que leva o papel. */

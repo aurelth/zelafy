@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Zelafy.IntegrationTests.Identity;
 using Zelafy.Marketplace.Application.Abstractions;
-using Zelafy.Marketplace.Infrastructure.Storage;
 using Zelafy.SharedKernel.Persistence;
+using Zelafy.Storage;
 using Zelafy.TestSupport;
 using static Zelafy.IntegrationTests.Identity.ApiJson;
 
@@ -26,7 +26,7 @@ public class VerificationFlowTests(IdentityApiFixture fixture) : IClassFixture<I
 
     private IdentityApiFactory Factory => fixture.Factory;
 
-    private InMemoryDocumentStorage Storage => Factory.Services.GetRequiredService<InMemoryDocumentStorage>();
+    private InMemoryFileStorage Storage => Factory.Services.GetRequiredService<InMemoryFileStorage>();
 
     private sealed record StoredDocument(string Type, string Key, string ContentType, long SizeBytes, string FileName);
 

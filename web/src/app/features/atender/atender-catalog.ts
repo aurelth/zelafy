@@ -57,7 +57,3 @@ export const DOCUMENT_SLOTS: readonly DocumentSlot[] = [
     hint: 'Conta de luz, água, telefone ou internet recente, no seu nome.',
   },
 ];
-
-/** O que a API aceita de foto: JPG ou PNG, até 10 MB (a API confere o conteúdo; a tela só avisa antes). */
-export const DOCUMENT_TYPES_ACCEPTED = ['image/jpeg', 'image/png'] as const;
-export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;

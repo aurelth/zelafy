@@ -43,6 +43,8 @@ export const USER: CurrentUser = {
   roles: ['client'],
   profileComplete: true,
   createdAt: '2026-12-13T12:00:00Z',
+  photoId: null,
+  photoRemovedByTeam: false,
 };
 
 export const PROFILE_COMPLETED: ProfileCompleted = {

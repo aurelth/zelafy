@@ -42,6 +42,7 @@ internal sealed class GetVerificationCaseHandler(
             profile.SubmittedAt,
             profile.ReviewedAt,
             profile.ReviewedBy is null ? null : reviewer?.ShortName ?? ListVerificationQueueHandler.UnknownName,
+            person?.PhotoId,
             [.. sent
                 .OrderBy(document => DocumentTypes.All.ToList().IndexOf(document.Type))
                 .Select(document => new VerificationCaseDocument(

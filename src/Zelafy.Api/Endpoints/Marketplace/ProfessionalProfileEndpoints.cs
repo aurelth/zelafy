@@ -9,7 +9,6 @@ using Zelafy.Marketplace.Application.Features.SaveProfessionalProfile;
 using Zelafy.Marketplace.Application.Features.SubmitVerification;
 using Zelafy.Marketplace.Application.Features.UploadVerificationDocument;
 using Zelafy.SharedKernel.Cqrs;
-using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Api.Endpoints.Marketplace;
 
@@ -90,7 +89,7 @@ internal sealed class ProfessionalProfileEndpoints : IEndpointModule
         await using var content = file?.OpenReadStream() ?? Stream.Null;
         var result = await commands.Dispatch(new UploadVerificationDocumentCommand(userId, type, file?.FileName, content), cancellationToken);
 
-        await PurgeAfter(result, commands, logger);
+        await commands.PurgeAfter(result, new PurgeDiscardedDocumentsCommand(), logger);
         return result.ToHttpResult();
     }
 
@@ -108,7 +107,7 @@ internal sealed class ProfessionalProfileEndpoints : IEndpointModule
 
         var result = await commands.Dispatch(new RemoveVerificationDocumentCommand(userId, type), cancellationToken);
 
-        await PurgeAfter(result, commands, logger);
+        await commands.PurgeAfter(result, new PurgeDiscardedDocumentsCommand(), logger);
         return result.ToHttpResult();
     }
 
@@ -124,29 +123,6 @@ internal sealed class ProfessionalProfileEndpoints : IEndpointModule
 
         var result = await commands.Dispatch(new SubmitVerificationCommand(userId), cancellationToken);
         return result.ToHttpResult();
-    }
-
-    // O arquivo trocado ou removido só pode ser apagado depois que a transação confirmou (se ela fosse desfeita, o
-    // documento ainda apontaria para ele): por isso a limpeza é um segundo comando, depois do primeiro. Ela nunca
-    // muda a resposta: se falhar, o que sobrou é apagado na próxima vez. O token do pedido não vale aqui: se a pessoa
-    // desistir da conexão agora, a limpeza do que já foi confirmado ainda assim acontece.
-    private static async Task PurgeAfter<T>(Result<T> confirmed, ICommandDispatcher commands, ILogger logger)
-    {
-        if (confirmed.IsFailure)
-        {
-            return;
-        }
-
-        try
-        {
-            await commands.Dispatch(new PurgeDiscardedDocumentsCommand(), CancellationToken.None);
-        }
-#pragma warning disable CA1031 // A limpeza é no melhor esforço: a falha dela não pode derrubar um envio que já deu certo.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            MarketplaceLog.PurgeFailed(logger, exception.GetType().Name);
-        }
     }
 
     internal sealed record ProfessionalProfileBody(string?[]? Services, string?[]? Cities, string? About);

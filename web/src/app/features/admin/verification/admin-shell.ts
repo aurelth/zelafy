@@ -88,7 +88,7 @@ const BOTTOM: readonly Section[] = [
       @if (topBar()) {
         <header class="flex items-center justify-between gap-2.5 px-5 pt-5 md:hidden">
           <a routerLink="/admin" aria-label="Zelafy"><zf-logo /></a>
-          <zf-admin-who [initials]="initials()" [compact]="true" />
+          <zf-admin-who [compact]="true" />
         </header>
       }
       <main
@@ -128,8 +128,6 @@ const BOTTOM: readonly Section[] = [
 export class AdminShell {
   /** Quantos cadastros esperam conferência (nulo ou zero: sem número). */
   readonly inReview = input<number | null>(null);
-  /** As iniciais de quem entrou, para o círculo do alto. */
-  readonly initials = input('');
   /** A barra de cima do celular (logo e círculo). O cadastro aberto, nos quadros aprovados, começa direto na seta de voltar. */
   readonly topBar = input(true);
 

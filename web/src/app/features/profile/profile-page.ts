@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { isAdmin, isProfessional } from '../../core/auth/roles';
 import { toProblem } from '../../core/http/problem';
+import { OwnAvatar } from '../../shared/ui/avatar/avatar';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
@@ -19,7 +20,6 @@ import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
-import { initials } from '../../shared/util/person';
 import { SUPPORT_MAILTO } from '../../shared/util/support';
 import { ProfessionalProfileApi } from '../atender/professional-profile.api';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
@@ -53,6 +53,7 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
     Icon,
     NgTemplateOutlet,
     Notice,
+    OwnAvatar,
     ProfessionalCard,
     RoleChips,
     RouterLink,
@@ -79,15 +80,7 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
         aria-label="Seus dados"
         class="border-line bg-surface flex items-center gap-4 rounded-[18px] border p-4 md:p-5"
       >
-        <div
-          class="bg-surface-soft text-ink flex size-16 flex-none items-center justify-center rounded-full text-[22px] font-bold md:size-[72px] md:text-2xl"
-        >
-          @if (letters(); as text) {
-            {{ text }}
-          } @else {
-            <zf-icon name="user" [size]="28" [strokeWidth]="1.8" />
-          }
-        </div>
+        <zf-own-avatar class="size-16 text-[22px] md:size-[72px] md:text-2xl" [iconSize]="28" />
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <span class="text-[19px] font-extrabold tracking-[-0.02em] md:text-[22px]">
             {{ auth.user()?.name ?? 'Sua conta' }}
@@ -216,7 +209,6 @@ export class ProfilePage {
     'hover:bg-surface-soft flex h-14 items-center justify-between px-4 text-[15px] font-semibold';
   protected readonly dividedRow = `${this.row} border-line border-t`;
 
-  protected readonly letters = computed(() => initials(this.auth.user()?.name));
   protected readonly isAdminUser = computed(() => isAdmin(this.auth.user()?.roles));
   protected readonly professional = signal<ProfessionalPhase>('idle');
   protected readonly profile = signal<ProfessionalProfile | null>(null);

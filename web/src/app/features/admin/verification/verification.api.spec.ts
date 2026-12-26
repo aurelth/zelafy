@@ -53,6 +53,23 @@ describe('AdminVerificationApi', () => {
     await expect(result).resolves.toBe(photo);
   });
 
+  it('reads the profile photo of someone as bytes, and takes it down with a DELETE', async () => {
+    const photo = new Blob(['x'], { type: 'image/jpeg' });
+
+    const read = api.personPhoto('u-1');
+    const reading = http.expectOne('/api/admin/people/u-1/photo');
+    expect(reading.request.method).toBe('GET');
+    expect(reading.request.responseType).toBe('blob');
+    reading.flush(photo);
+    await expect(read).resolves.toBe(photo);
+
+    const removed = api.takeDownPhoto('u-1');
+    const removing = http.expectOne('/api/admin/people/u-1/photo');
+    expect(removing.request.method).toBe('DELETE');
+    removing.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(removed).resolves.toBeUndefined();
+  });
+
   it('approves with an empty POST', async () => {
     const result = api.approve('u-1');
 

@@ -34,10 +34,11 @@ internal sealed class ListVerificationQueueHandler(IProfessionalProfileRepositor
                 counts.GetValueOrDefault(VerificationStatus.NeedsAdjustment)),
             [.. listed.Select(profile => new VerificationQueueItem(
                 profile.UserId,
-                cards.TryGetValue(profile.UserId, out var card) ? card.ShortName : UnknownName,
+                cards.GetValueOrDefault(profile.UserId)?.ShortName ?? UnknownName,
                 profile.Services,
                 profile.Cities,
                 profile.SubmittedAt,
-                profile.ReviewedAt))]);
+                profile.ReviewedAt,
+                cards.GetValueOrDefault(profile.UserId)?.PhotoId))]);
     }
 }

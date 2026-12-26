@@ -13,12 +13,12 @@ public class VerificationQueueHandlerTests
 
     private readonly DateTimeOffset _start = new(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
 
-    private ProfessionalProfile Person(string name, string short_, string service = "cleaning")
+    private ProfessionalProfile Person(string name, string short_, string service = "cleaning", Guid? photoId = null)
     {
         var id = Guid.NewGuid();
         var profile = ProfessionalProfile.Create(id, [service], ["blumenau", "itajai"], "Sobre.", _start).Value;
         _world.Profiles.Items.Add(profile);
-        _world.Directory.Cards[id] = new UserCard(id, name, short_, "(47) 9****-1234");
+        _world.Directory.Cards[id] = new UserCard(id, name, short_, "(47) 9****-1234", photoId);
         return profile;
     }
 
@@ -41,6 +41,26 @@ public class VerificationQueueHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Select(item => item.UserId).Should().Equal(oldest.UserId, middle.UserId, newest.UserId);
         result.Value.Items.Select(item => item.ShortName).Should().Equal("Carlos D.", "Thiago A.", "Rafael P.");
+    }
+
+    [Fact]
+    public async Task EachRow_SaysWhichPhotoToShow_OrNoneWhenThePersonHasNoPhotoOrIsUnknown()
+    {
+        var photoId = Guid.NewGuid();
+        var withPhoto = Person("Carlos Dias", "Carlos D.", photoId: photoId);
+        var without = Person("Thiago Alves", "Thiago A.");
+        var unknown = Person("Quem Sumiu", "Quem S.");
+        _world.Directory.Cards.Remove(unknown.UserId);
+        foreach (var profile in new[] { withPhoto, without, unknown })
+        {
+            profile.Submit(AllFour, _start).IsSuccess.Should().BeTrue();
+        }
+
+        var items = (await _world.Queue()).Value.Items.ToDictionary(item => item.UserId, item => item.PhotoId);
+
+        items[withPhoto.UserId].Should().Be(photoId);
+        items[without.UserId].Should().BeNull();
+        items[unknown.UserId].Should().BeNull();
     }
 
     [Fact]

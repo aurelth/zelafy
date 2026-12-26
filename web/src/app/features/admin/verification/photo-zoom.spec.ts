@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { allowPointerCapture, firePointer } from '../../../../testing/pointer';
 import { DocumentType } from '../../atender/professional-profile.models';
 import { PhotoZoom, ZoomPhoto } from './photo-zoom';
 
@@ -13,6 +14,9 @@ const PHOTOS: readonly ZoomPhoto[] = [
 function ready(name: string): ZoomPhoto['photo'] {
   return { state: 'ready', url: `blob:${name}` };
 }
+
+/** Os argumentos depois do primeiro. */
+type Tail<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
 
 @Component({
   imports: [PhotoZoom],
@@ -79,24 +83,8 @@ describe('PhotoZoom', () => {
     return event;
   };
 
-  const pointer = async (
-    type: 'down' | 'move' | 'up' | 'cancel',
-    x: number,
-    y: number,
-    { id = 1, at = 0, button: which = 0 } = {},
-  ): Promise<void> => {
-    const event = new MouseEvent(`pointer${type}`, {
-      bubbles: true,
-      clientX: x,
-      clientY: y,
-      button: which,
-    });
-    Object.defineProperties(event, {
-      pointerId: { value: id },
-      isPrimary: { value: id === 1 },
-      timeStamp: { value: at },
-    });
-    stage().dispatchEvent(event);
+  const pointer = async (...args: Tail<Parameters<typeof firePointer>>): Promise<void> => {
+    firePointer(stage(), ...args);
     await settle();
   };
 
@@ -126,11 +114,9 @@ describe('PhotoZoom', () => {
         }
       });
     }
-    captured = [];
-    HTMLElement.prototype.setPointerCapture = (id) => captured.push(id);
-    restore.push(() => {
-      Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
-    });
+    const capture = allowPointerCapture();
+    captured = capture.captured;
+    restore.push(capture.undo);
 
     fixture = TestBed.createComponent(Host);
     host = fixture.componentInstance;

@@ -8,6 +8,7 @@ using Zelafy.IntegrationTests.Persistence;
 using Zelafy.Persistence;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Results;
+using Zelafy.Storage;
 using Zelafy.TestSupport;
 
 namespace Zelafy.IntegrationTests.Identity;
@@ -70,6 +71,7 @@ internal sealed class IdentityHost : IAsyncDisposable
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment());
         services.AddScoped<IOtpSender>(_ => sender);
         services.AddPersistence(configuration);
+        services.AddFileStorage(configuration);
         services.AddIdentityModule(configuration);
 
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

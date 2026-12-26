@@ -1,4 +1,5 @@
 using Zelafy.Marketplace.Domain;
+using Zelafy.SharedKernel.Storage;
 
 namespace Zelafy.Marketplace.Application.Abstractions;
 
@@ -51,41 +52,8 @@ public interface IVerificationDocumentRepository
     Task Remove(Guid userId, string type, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// Onde ficam as fotos dos documentos. Não faz parte da transação do banco: quem a usa grava o arquivo antes da linha
-/// e apaga o arquivo antigo depois dela, e um arquivo que sobra é preferível a uma linha que aponta para o nada.
-/// </summary>
-public interface IDocumentStorage
-{
-    /// <summary>Guarda o arquivo sob a chave (lida a partir da posição atual do fluxo até o fim). Uma chave nova nunca existe antes.</summary>
-    Task Put(string key, Stream content, string contentType, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Abre o arquivo para leitura, ou devolve nulo se ele não existe. Quem chama descarta o fluxo. A foto de um documento
-    /// só é aberta por quem confere o cadastro (o painel do Admin).
-    /// </summary>
-    Task<Stream?> Open(string key, CancellationToken cancellationToken);
-
-    /// <summary>Apaga o arquivo; não faz nada se ele não existe.</summary>
-    Task Delete(string key, CancellationToken cancellationToken);
-}
-
-/// <summary>
-/// Os arquivos que deixaram de valer (o documento trocado ou removido) e ainda precisam ser apagados do armazenamento.
-/// A linha entra na mesma transação que tira o documento do banco; o arquivo só é apagado depois que a transação
-/// confirmou. Assim uma transação desfeita nunca deixa um documento apontando para um arquivo que já não existe, e um
-/// arquivo que sobra por uma queda no meio do caminho é apagado na próxima limpeza.
-/// </summary>
-public interface IDiscardedDocumentRepository
-{
-    Task Add(string storageKey, DateTimeOffset now, CancellationToken cancellationToken);
-
-    /// <summary>As chaves ainda por apagar, as mais antigas primeiro, até o limite.</summary>
-    Task<IReadOnlyList<string>> ListPending(int limit, CancellationToken cancellationToken);
-
-    /// <summary>Dá a chave por apagada; não faz nada se ela não está na lista.</summary>
-    Task Complete(string storageKey, CancellationToken cancellationToken);
-}
+/// <summary>Os arquivos de documentos trocados ou removidos que ainda precisam ser apagados do armazenamento (ver <see cref="IDiscardedFiles"/>).</summary>
+public interface IDiscardedDocumentRepository : IDiscardedFiles;
 
 /// <summary>
 /// Os avisos por SMS das decisões sobre os documentos. O aviso entra na mesma transação da decisão; o envio acontece

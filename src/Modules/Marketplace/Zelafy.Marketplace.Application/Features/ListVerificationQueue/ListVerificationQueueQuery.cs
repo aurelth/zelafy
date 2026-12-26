@@ -19,7 +19,8 @@ public sealed record VerificationCountsView(int InReview, int Approved, int Need
 
 /// <summary>
 /// Uma linha da lista: o nome curto ("Carlos D."), os códigos dos serviços e das cidades (o texto que se lê é do
-/// front-end) e quando o cadastro foi enviado e decidido (nulo enquanto não aconteceu). Nada de celular nem de documento.
+/// front-end) e quando o cadastro foi enviado e decidido (nulo enquanto não aconteceu), e qual é a
+/// foto de perfil (nulo se não tem). Nada de celular nem de documento.
 /// </summary>
 public sealed record VerificationQueueItem(
     Guid UserId,
@@ -27,4 +28,5 @@ public sealed record VerificationQueueItem(
     IReadOnlyList<string> Services,
     IReadOnlyList<string> Cities,
     DateTimeOffset? SubmittedAt,
-    DateTimeOffset? ReviewedAt);
+    DateTimeOffset? ReviewedAt,
+    Guid? PhotoId);

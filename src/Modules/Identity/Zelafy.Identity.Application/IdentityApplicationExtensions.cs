@@ -27,6 +27,7 @@ public static class IdentityApplicationExtensions
 
         services.TryAddScoped<SessionIssuer>();
         services.TryAddScoped<LoginSessions>();
+        services.TryAddScoped<ProfilePhotoRemoval>();
         services.TryAddScoped<IUserRoleGrants, UserRoleGrants>();
         services.TryAddScoped<IUserDirectory, UserDirectory>();
         services.TryAddScoped<IUserTextMessages, UserTextMessages>();

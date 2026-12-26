@@ -21,6 +21,6 @@ internal sealed class UserDirectory(IUserRepository users) : IUserDirectory
             .Where(user => user.Name is not null)
             .ToDictionary(
                 user => user.Id,
-                user => new UserCard(user.Id, user.Name!.Value, user.Name.ShortName(), user.Phone.Masked));
+                user => new UserCard(user.Id, user.Name!.Value, user.Name.ShortName(), user.Phone.Masked, user.PhotoId));
     }
 }

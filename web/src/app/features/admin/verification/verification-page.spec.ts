@@ -27,6 +27,7 @@ const ITEMS: Record<string, QueueItem> = {
     cities: ['blumenau', 'itajai'],
     submittedAt: '2026-12-15T14:08:00Z',
     reviewedAt: null,
+    photoId: null,
   },
   [ID_LUCIANO]: {
     userId: ID_LUCIANO,
@@ -35,6 +36,7 @@ const ITEMS: Record<string, QueueItem> = {
     cities: ['blumenau'],
     submittedAt: '2026-12-16T13:00:00Z',
     reviewedAt: null,
+    photoId: null,
   },
   [ID_THIAGO]: {
     userId: ID_THIAGO,
@@ -43,6 +45,7 @@ const ITEMS: Record<string, QueueItem> = {
     cities: ['joinville'],
     submittedAt: '2026-12-17T10:00:00Z',
     reviewedAt: null,
+    photoId: null,
   },
 };
 
@@ -64,6 +67,7 @@ const caseOf = (id: string, extra: Partial<VerificationCase> = {}): Verification
   submittedAt: ITEMS[id].submittedAt,
   reviewedAt: null,
   reviewedBy: null,
+  photoId: null,
   documents: TYPES.map((type, index) => ({
     type,
     fileName: `IMG_204${index + 1}.jpg`,
@@ -105,6 +109,8 @@ describe('VerificationPage', () => {
     [K in keyof AdminVerificationApi]: jest.Mock<AdminVerificationApi[K]>;
   };
   let auth: AuthStoreFake;
+  let objectUrls: jest.Mock<() => string>;
+  let released: jest.Mock<(url: string) => void>;
   let media: MatchMediaController;
   let harness: RouterTestingHarness;
   let page: HTMLElement;
@@ -172,10 +178,16 @@ describe('VerificationPage', () => {
       requestAdjustment: jest
         .fn<AdminVerificationApi['requestAdjustment']>()
         .mockResolvedValue(undefined),
+      personPhoto: jest
+        .fn<AdminVerificationApi['personPhoto']>()
+        .mockImplementation((id) => Promise.resolve(new Blob([id], { type: 'image/jpeg' }))),
+      takeDownPhoto: jest.fn<AdminVerificationApi['takeDownPhoto']>().mockResolvedValue(undefined),
     };
     let n = 0;
-    URL.createObjectURL = jest.fn(() => `blob:photo-${++n}`);
-    URL.revokeObjectURL = jest.fn();
+    objectUrls = jest.fn(() => `blob:photo-${++n}`);
+    released = jest.fn();
+    URL.createObjectURL = objectUrls;
+    URL.revokeObjectURL = released;
   });
 
   afterEach(() => {
@@ -651,9 +663,9 @@ describe('VerificationPage', () => {
         true,
       );
       expect(textOf(detail().querySelector('div.bg-verified')!)).toContain('Cadastro aprovado');
-      expect(detail().querySelector('zf-person-avatar')?.classList.contains('bg-verified')).toBe(
-        true,
-      );
+      expect(
+        detail().querySelector('zf-person-avatar zf-avatar')?.classList.contains('bg-verified'),
+      ).toBe(true);
       expect(text).not.toContain('Conferência');
       expect(byText('button', 'Aprovar cadastro')).toBeNull();
       expect(byText('button', 'Pedir ajuste')).toBeNull();
@@ -984,7 +996,7 @@ describe('VerificationPage', () => {
       expect($('header')).toBeNull();
       expect($('button[aria-label="Voltar para a fila"]')).not.toBeNull();
 
-      $<HTMLButtonElement>('button[aria-label="Voltar para a fila"]')!.click();
+      $('button[aria-label="Voltar para a fila"]')!.click();
       await settle();
 
       expect($('header zf-logo')).not.toBeNull();
@@ -1030,5 +1042,160 @@ describe('VerificationPage', () => {
       const who = $$('zf-admin-who').find((el) => !el.closest('header'))!;
       expect(textOf(who)).toBe('Administração AD');
     });
+  });
+
+  describe('the profile photo', () => {
+    const removeButton = (): HTMLButtonElement | undefined =>
+      ($$('zf-case-view button') as HTMLButtonElement[]).find((b) => textOf(b) === 'Remover foto');
+    const confirm = (): HTMLElement | null => $('zf-remove-photo [role="dialog"]');
+    const inConfirm = (label: string): HTMLButtonElement =>
+      [...confirm()!.querySelectorAll('button')].find((b) => textOf(b) === label)!;
+    const press = async (button: HTMLButtonElement): Promise<void> => {
+      button.click();
+      await settle();
+    };
+
+    beforeEach(() => {
+      const withPhoto = { ...ITEMS[ID_CARLOS], photoId: 'p-carlos' };
+      api.list.mockResolvedValue({ ...queue(ID_LUCIANO), items: [withPhoto, ITEMS[ID_LUCIANO]] });
+      api.get.mockImplementation((id) =>
+        Promise.resolve(caseOf(id, { photoId: id === ID_CARLOS ? 'p-carlos' : null })),
+      );
+    });
+
+    it('is shown on the row and on the case, read once, with the initials for who has none', async () => {
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+
+      const [carlos, luciano] = $$('zf-queue-list zf-person-avatar');
+      const inCase = $('zf-case-view zf-person-avatar img') as HTMLImageElement;
+      expect(carlos.querySelector('img')!.src).toMatch(/^blob:/);
+      expect(inCase.src).toBe(carlos.querySelector('img')!.src);
+      expect(luciano.querySelector('img')).toBeNull();
+      expect(textOf(luciano)).toBe('LC');
+      expect(api.personPhoto.mock.calls).toEqual([[ID_CARLOS]]);
+    });
+
+    it('leaves the initials when the photo does not load', async () => {
+      api.personPhoto.mockImplementation(() => failing(apiFailure(500, 'x')));
+
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+
+      expect($('zf-person-avatar img')).toBeNull();
+      expect(textOf($('zf-case-view zf-person-avatar')!)).toBe('CD');
+    });
+
+    it('is let go when the screen closes', async () => {
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+      const url = ($('zf-case-view zf-person-avatar img') as HTMLImageElement).src;
+
+      await harness.navigateByUrl('/em-breve');
+
+      expect(released).toHaveBeenCalledWith(url);
+    });
+
+    it('is not kept when it arrives after the screen closed', async () => {
+      let arrive!: (photo: Blob) => void;
+      api.personPhoto.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+      await harness.navigateByUrl('/em-breve');
+      const made = objectUrls.mock.calls.length;
+
+      arrive(new Blob(['x']));
+      await settle();
+
+      expect(objectUrls).toHaveBeenCalledTimes(made);
+    });
+
+    it('has its own section with the reason to remove it, only for who has a photo', async () => {
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+      expect(textOf($('section[aria-labelledby="case-photo"]')!)).toBe(
+        'Foto de perfil Os clientes veem esta foto. Remova se for imprópria ou se não mostrar a pessoa. Remover foto',
+      );
+
+      await harness.navigateByUrl(`/admin?cadastro=${ID_LUCIANO}`);
+      await settle();
+      expect($('section[aria-labelledby="case-photo"]')).toBeNull();
+    });
+
+    it('asks before removing, and "Manter foto" changes nothing', async () => {
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+
+      await press(removeButton()!);
+      expect(textOf(confirm()!)).toContain('Remover a foto de Carlos D.?');
+      expect(textOf(confirm()!)).toContain('A pessoa vê o aviso em “Editar perfil”');
+      await press(inConfirm('Manter foto'));
+
+      expect(confirm()).toBeNull();
+      expect(api.takeDownPhoto).not.toHaveBeenCalled();
+      expect(removeButton()).toBeDefined();
+    });
+
+    it('removes it from the row and from the case, says so, and keeps the conference', async () => {
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+      checks()[0].click();
+      await settle();
+
+      await press(removeButton()!);
+      await press(inConfirm('Remover'));
+
+      expect(api.takeDownPhoto.mock.calls).toEqual([[ID_CARLOS]]);
+      expect(confirm()).toBeNull();
+      expect($('zf-person-avatar img')).toBeNull();
+      expect($('section[aria-labelledby="case-photo"]')).toBeNull();
+      expect(textOf($('zf-notice')!)).toBe('A foto de perfil de Carlos D. foi removida.');
+      expect(checks()[0].checked).toBe(true);
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends it once however many times it is pressed, and says when it fails', async () => {
+      let refuse!: (reason: Error) => void;
+      api.takeDownPhoto.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+      await render(`/admin?cadastro=${ID_CARLOS}`);
+      await press(removeButton()!);
+
+      await press(inConfirm('Remover'));
+      expect(inConfirm('Remover').getAttribute('aria-busy')).toBe('true');
+      await press(inConfirm('Remover'));
+      expect(api.takeDownPhoto).toHaveBeenCalledTimes(1);
+      refuse(apiFailure(500, 'x'));
+      await settle();
+
+      expect(textOf(confirm()!)).toContain('Não conseguimos remover a foto agora.');
+      expect(inConfirm('Remover').getAttribute('aria-busy')).toBeNull();
+      await press(inConfirm('Remover'));
+      expect(confirm()).toBeNull();
+      expect($('zf-person-avatar img')).toBeNull();
+    });
+
+    it.each(['ok', 'fail'])(
+      'does not touch the next case when the answer (%s) comes late',
+      async (answer) => {
+        let finish!: () => void;
+        api.takeDownPhoto.mockReturnValue(
+          new Promise((resolve, reject) => {
+            finish = () => {
+              if (answer === 'ok') {
+                resolve();
+              } else {
+                reject(new Error('sem rede'));
+              }
+            };
+          }),
+        );
+        await render(`/admin?cadastro=${ID_CARLOS}`);
+        await press(removeButton()!);
+        await press(inConfirm('Remover'));
+
+        await harness.navigateByUrl(`/admin?cadastro=${ID_LUCIANO}`);
+        await settle();
+        finish();
+        await settle();
+
+        expect(textOf(detail())).toContain('Luciano C.');
+        expect($('zf-notice')).toBeNull();
+        expect(confirm()).toBeNull();
+        expect($$('zf-queue-list zf-person-avatar img')).toHaveLength(answer === 'ok' ? 0 : 1);
+      },
+    );
   });
 });

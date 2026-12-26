@@ -193,7 +193,7 @@ public class AuthResponsesTests
     {
         var userId = Guid.NewGuid();
         var user = new CurrentUser(
-            userId, "(47) 9****-4567", "Maria Souza", ["professional"], true, new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
+            userId, "(47) 9****-4567", "Maria Souza", ["professional"], true, new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero), null, false);
         var completed = new CompletedProfile(user, "access-new", AccessExpiry);
 
         var (context, body) = await Run(_ => AuthResponses.ForCompletedProfile(completed));

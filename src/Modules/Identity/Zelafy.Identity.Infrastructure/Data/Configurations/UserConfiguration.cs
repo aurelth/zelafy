@@ -23,6 +23,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         // Os papéis são um conjunto: uma coluna de lista (text[]), cada papel gravado pelo nome, como as demais enums.
         user.PrimitiveCollection(u => u.Roles).HasField("_roles").ElementType().HasConversion<string>();
 
+        // A foto de perfil: só o id dela. Onde o arquivo está é o domínio que diz, a partir do id.
+        user.Property(u => u.PhotoId);
+        user.Property(u => u.PhotoRemovedByTeam).HasDefaultValue(false);
+        user.Ignore(u => u.PhotoKey);
+
         // Propriedades só com get não entram no modelo por convenção: o construtor privado precisa delas mapeadas.
         user.Property(u => u.CreatedAt);
         user.HasIndex(u => u.Phone).IsUnique();

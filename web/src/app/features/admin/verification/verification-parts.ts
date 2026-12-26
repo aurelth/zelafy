@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { initials } from '../../../shared/util/person';
+import { Avatar, OwnAvatar } from '../../../shared/ui/avatar/avatar';
+import { PeoplePhotos } from './people-photos';
 import { CaseStatus, QueueStatus } from './verification.models';
 
 export type ChipKind = 'wait' | 'late' | 'ok' | 'adjust';
@@ -50,39 +51,49 @@ const AVATAR_COLORS: Readonly<Record<CaseStatus, string>> = {
   'needs-adjustment': 'bg-surface-soft text-ink',
 };
 
-/** O círculo com as iniciais de quem enviou o cadastro (o nome vem escrito ao lado, por isso fica escondido do leitor de tela). */
+/** O círculo de quem enviou o cadastro: a foto de perfil ou as iniciais, na cor do estado. */
 @Component({
   selector: 'zf-person-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    'aria-hidden': 'true',
-    '[class]': 'classes()',
-    '[style.width.px]': 'size()',
-    '[style.height.px]': 'size()',
-  },
-  template: '{{ letters() }}',
+  imports: [Avatar],
+  host: { class: 'flex-none', '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
+  template: `<zf-avatar [class]="classes()" [name]="name()" [photo]="url()" />`,
 })
 export class PersonAvatar {
+  readonly userId = input.required<string>();
+  readonly photoId = input.required<string | null>();
   readonly name = input.required<string>();
   readonly status = input.required<CaseStatus>();
   readonly size = input(48);
 
-  protected readonly letters = computed(() => initials(this.name()));
+  private readonly photos = inject(PeoplePhotos);
 
+  protected readonly url = computed(() => {
+    const photoId = this.photoId();
+    return photoId === null ? null : (this.photos.urls()[photoId] ?? null);
+  });
   protected readonly classes = computed(
-    () =>
-      `flex flex-none items-center justify-center rounded-full text-base font-bold ${AVATAR_COLORS[this.status()]}`,
+    () => `size-full text-base ${AVATAR_COLORS[this.status()]}`,
   );
+
+  constructor() {
+    effect(() => {
+      const photoId = this.photoId();
+      if (photoId !== null) {
+        void this.photos.load(this.userId(), photoId);
+      }
+    });
+  }
 }
 
 /**
- * O selo "Administração" e o círculo de quem está no painel (as iniciais do próprio nome; "AD" se a conta não tem
+ * O selo "Administração" e o círculo de quem está no painel (a própria foto ou as iniciais; "AD" se a conta não tem
  * nome). O círculo leva ao Perfil, de onde se sai da conta.
  */
 @Component({
   selector: 'zf-admin-who',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [OwnAvatar, RouterLink],
   host: { class: 'flex items-center' },
   template: `
     <span
@@ -93,17 +104,13 @@ export class PersonAvatar {
     <a
       routerLink="/perfil"
       aria-label="Meu perfil"
-      class="bg-surface-soft text-ink flex flex-none items-center justify-center rounded-full font-bold"
+      class="flex-none rounded-full"
       [class]="compact() ? 'ml-2 size-10 text-sm' : 'ml-3 size-12 text-base'"
-      >{{ letters() }}</a
-    >
+      ><zf-own-avatar class="size-full" fallback="AD"
+    /></a>
   `,
 })
 export class AdminWho {
-  /** As iniciais de quem entrou; vazio vira "AD". */
-  readonly initials = input('');
   /** O tamanho da barra do celular (selo e círculo menores). */
   readonly compact = input(false);
-
-  protected readonly letters = computed(() => this.initials() || 'AD');
 }

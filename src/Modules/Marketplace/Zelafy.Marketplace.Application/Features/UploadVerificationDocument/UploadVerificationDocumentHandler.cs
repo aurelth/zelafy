@@ -3,6 +3,7 @@ using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Results;
+using Zelafy.SharedKernel.Storage;
 
 namespace Zelafy.Marketplace.Application.Features.UploadVerificationDocument;
 
@@ -10,13 +11,11 @@ internal sealed class UploadVerificationDocumentHandler(
     IProfessionalProfileRepository profiles,
     IVerificationDocumentRepository documents,
     IDiscardedDocumentRepository discards,
-    IDocumentStorage storage,
+    IFileStorage storage,
     TimeProvider time,
     ILogger<UploadVerificationDocumentHandler> logger)
     : ICommandHandler<UploadVerificationDocumentCommand, VerificationView>
 {
-    private const int CopyBufferSize = 81920;
-
     public async Task<Result<VerificationView>> Handle(UploadVerificationDocumentCommand command, CancellationToken cancellationToken)
     {
         // O validador já recusou o tipo inválido; o domínio confere de novo para o handler não depender de quem o chama.
@@ -75,7 +74,9 @@ internal sealed class UploadVerificationDocumentHandler(
         catch (Exception)
 #pragma warning restore CA1031
         {
-            await DeleteQuietly(key);
+            await storage.DeleteQuietly(
+                key,
+                exception => MarketplaceLog.UploadedDocumentNotDeleted(logger, exception.GetType().Name));
             throw;
         }
     }
@@ -83,28 +84,9 @@ internal sealed class UploadVerificationDocumentHandler(
     /// <summary>Lê o arquivo para a memória, até o limite, e devolve o tipo real dele (ou o erro de tamanho ou de formato).</summary>
     private static async Task<Result<string>> ReadAndCheck(Stream source, MemoryStream destination, CancellationToken cancellationToken)
     {
-        // Quem sabe o tamanho de antemão recusa o que passa do limite sem ler um byte.
-        if (source.CanSeek)
+        if (!await source.ReadWithin(DocumentImage.MaxBytes, destination, cancellationToken))
         {
-            var declared = DocumentImage.CheckSize(source.Length - source.Position);
-            if (declared.IsFailure)
-            {
-                return Result.Failure<string>(declared.Error);
-            }
-        }
-
-        // Lê no máximo um byte além do limite: o suficiente para saber que passou, sem guardar um arquivo enorme.
-        var buffer = new byte[CopyBufferSize];
-        while (destination.Length <= DocumentImage.MaxBytes)
-        {
-            var wanted = (int)Math.Min(buffer.Length, DocumentImage.MaxBytes + 1 - destination.Length);
-            var read = await source.ReadAsync(buffer.AsMemory(0, wanted), cancellationToken);
-            if (read == 0)
-            {
-                break;
-            }
-
-            destination.Write(buffer, 0, read);
+            return Result.Failure<string>(MarketplaceErrors.DocumentTooLarge);
         }
 
         var size = DocumentImage.CheckSize(destination.Length);
@@ -115,19 +97,5 @@ internal sealed class UploadVerificationDocumentHandler(
 
         var header = destination.GetBuffer().AsSpan(0, (int)Math.Min(DocumentImage.HeaderLength, destination.Length));
         return DocumentImage.ContentTypeOf(header);
-    }
-
-    private async Task DeleteQuietly(string key)
-    {
-        try
-        {
-            await storage.Delete(key, CancellationToken.None);
-        }
-#pragma warning disable CA1031 // Caminho de erro: a limpeza é no melhor esforço e só deixa rastro de que falhou.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            MarketplaceLog.UploadedDocumentNotDeleted(logger, exception.GetType().Name);
-        }
     }
 }

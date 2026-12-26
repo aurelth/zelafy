@@ -46,6 +46,33 @@ public class IdentityRepositoriesTests(IdentityDatabase fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task TheDiscardedPhotos_ComeOldestFirst_UpToTheLimit_AndAFinishedOneLeavesTheList()
+    {
+        var prefix = $"profile-photos/{Guid.NewGuid():N}/";
+        var inThePast = T0.AddYears(-20);
+        await Using(Host, async services =>
+        {
+            var discards = services.GetRequiredService<IDiscardedPhotoRepository>();
+            await discards.Add(prefix + "3", inThePast.AddMinutes(2), default);
+            await discards.Add(prefix + "1", inThePast, default);
+            await discards.Add(prefix + "2", inThePast.AddMinutes(1), default);
+            return 0;
+        });
+
+        var firstTwo = await Using(Host, services => services.GetRequiredService<IDiscardedPhotoRepository>().ListPending(2, default));
+        await Using(Host, async services =>
+        {
+            await services.GetRequiredService<IDiscardedPhotoRepository>().Complete(prefix + "1", default);
+            await services.GetRequiredService<IDiscardedPhotoRepository>().Complete(prefix + "nao-existe", default);
+            return 0;
+        });
+        var rest = await Using(Host, services => services.GetRequiredService<IDiscardedPhotoRepository>().ListPending(2, default));
+
+        firstTwo.Should().Equal(prefix + "1", prefix + "2");
+        rest.Should().Equal(prefix + "2", prefix + "3");
+    }
+
+    [Fact]
     public async Task AnUnknownUser_IsNull()
     {
         var repository = await Using(Host, services => services.GetRequiredService<IUserRepository>().Find(Guid.NewGuid(), default));

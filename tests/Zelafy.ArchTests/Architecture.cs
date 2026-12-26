@@ -7,6 +7,7 @@ using Zelafy.Marketplace.Domain;
 using Zelafy.Marketplace.Infrastructure;
 using Zelafy.Persistence;
 using Zelafy.SharedKernel.Results;
+using Zelafy.Storage;
 
 namespace Zelafy.ArchTests;
 
@@ -18,6 +19,7 @@ internal static class Architecture
         typeof(Result).Assembly,
         typeof(Program).Assembly,
         typeof(PersistenceServiceCollectionExtensions).Assembly,
+        typeof(StorageServiceCollectionExtensions).Assembly,
         typeof(User).Assembly,
         typeof(IdentityApplicationExtensions).Assembly,
         typeof(IdentityModuleExtensions).Assembly,

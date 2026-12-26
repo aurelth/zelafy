@@ -16,7 +16,8 @@ public static class IdentityModuleExtensions
 {
     /// <summary>
     /// Registra o módulo Identity inteiro: o que ele faz (comandos, consultas, regras do código e da sessão) e como
-    /// faz (banco, tokens, remetente do código). Precisa da persistência registrada antes (<c>AddPersistence</c>).
+    /// faz (banco, tokens, remetente do código). Precisa da persistência (<c>AddPersistence</c>) e, para a foto de perfil,
+    /// do armazenamento de arquivos (<c>AddFileStorage</c>).
     /// Toda configuração inválida ou ausente (chaves, seção do JWT) derruba a partida.
     /// </summary>
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -55,6 +56,7 @@ public static class IdentityModuleExtensions
         services.TryAddScoped<ILoginChallengeRepository, LoginChallengeRepository>();
         services.TryAddScoped<IUserRepository, UserRepository>();
         services.TryAddScoped<ISessionRepository, SessionRepository>();
+        services.TryAddScoped<IDiscardedPhotoRepository, DiscardedPhotoRepository>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, IdentityMigrator>());
 
         return services;

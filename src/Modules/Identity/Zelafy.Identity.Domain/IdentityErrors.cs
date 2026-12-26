@@ -35,6 +35,15 @@ public static class IdentityErrors
     public static readonly Error UserNotFound =
         Error.NotFound("identity.user.not_found", "Não encontramos essa pessoa.");
 
+    public static readonly Error PhotoFormatInvalid =
+        Error.Validation("identity.photo.format_invalid", "Essa foto não serve. Escolha outra, em JPG ou PNG.");
+
+    public static readonly Error PhotoTooLarge =
+        Error.Validation("identity.photo.too_large", "A foto ficou grande demais. Escolha outra.");
+
+    public static readonly Error PhotoUnavailable =
+        Error.NotFound("identity.photo.unavailable", "Não há foto de perfil para mostrar.");
+
     public static readonly Error SessionInvalid =
         Error.Unauthorized("identity.session.invalid", "A sessão não é mais válida. Entre de novo.");
 }

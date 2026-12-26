@@ -13,5 +13,7 @@ internal static class CurrentUsers
             user.Name?.Value,
             [.. user.Roles.Select(UserRoles.Code)],
             user.IsProfileComplete,
-            user.CreatedAt);
+            user.CreatedAt,
+            user.PhotoId,
+            user.PhotoRemovedByTeam);
 }

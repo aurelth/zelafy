@@ -122,6 +122,10 @@ export class VerificationDesk {
   /** Só cadastro em análise pode ser decidido (a API recusa o resto com 409). */
   readonly canDecide = computed(() => this.caseState()?.status === 'in-review');
 
+  /** A janela que confirma antes de tirar a foto de perfil, e se a última tentativa falhou. */
+  readonly takingDown = signal(false);
+  readonly takeDownFailed = signal(false);
+
   readonly confirming = signal(false);
   readonly adjusting = signal(false);
   readonly note = signal('');
@@ -266,6 +270,7 @@ export class VerificationDesk {
   private resetWork(): void {
     this.checkedState.set(CONFERENCE_ITEMS.map(() => false));
     this.enlarged.set(null);
+    this.takingDown.set(false);
     this.confirming.set(false);
     this.adjusting.set(false);
     this.note.set('');
@@ -335,6 +340,48 @@ export class VerificationDesk {
 
   closePhoto(): void {
     this.enlarged.set(null);
+  }
+
+  // ---- A foto de perfil ---------------------------------------------------------------------------------------
+
+  askTakeDown(): void {
+    this.takeDownFailed.set(false);
+    this.takingDown.set(true);
+  }
+
+  /** Tira a foto de perfil e troca o que está na tela, sem ler tudo de novo (a conferência marcada continua). */
+  async takeDownPhoto(): Promise<void> {
+    const data = this.caseState();
+    if (data === null || this.busy()) {
+      return;
+    }
+    const seq = this.caseSeq;
+    this.busy.set(true);
+    this.takeDownFailed.set(false);
+    try {
+      await this.api.takeDownPhoto(data.userId);
+    } catch {
+      if (seq === this.caseSeq) {
+        this.busy.set(false);
+        this.takeDownFailed.set(true);
+      }
+      return;
+    }
+    this.queueState.update(
+      (queue) =>
+        queue && {
+          ...queue,
+          items: queue.items.map((item) =>
+            item.userId === data.userId ? { ...item, photoId: null } : item,
+          ),
+        },
+    );
+    if (seq === this.caseSeq) {
+      this.caseState.set({ ...data, photoId: null });
+      this.busy.set(false);
+      this.takingDown.set(false);
+      this.notice.set(`A foto de perfil de ${data.shortName} foi removida.`);
+    }
   }
 
   // ---- A conferência ------------------------------------------------------------------------------------------

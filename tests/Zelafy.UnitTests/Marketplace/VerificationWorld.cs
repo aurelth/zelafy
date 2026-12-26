@@ -13,6 +13,7 @@ using Zelafy.Marketplace.Domain;
 using Zelafy.SharedKernel.Results;
 using Zelafy.TestSupport;
 using Zelafy.UnitTests.SharedKernel.Cqrs.Behaviors;
+using Zelafy.UnitTests.Storage;
 
 namespace Zelafy.UnitTests.Marketplace;
 

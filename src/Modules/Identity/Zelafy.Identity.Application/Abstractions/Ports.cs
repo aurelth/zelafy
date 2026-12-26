@@ -1,5 +1,6 @@
 using Zelafy.Identity.Domain;
 using Zelafy.SharedKernel.Results;
+using Zelafy.SharedKernel.Storage;
 
 namespace Zelafy.Identity.Application.Abstractions;
 
@@ -57,7 +58,13 @@ public interface IUserRepository
 
     /// <summary>Grava só o que o perfil muda: nome, papéis e aceite dos termos.</summary>
     Task UpdateProfile(User user, CancellationToken cancellationToken);
+
+    /// <summary>Grava só o que diz respeito à foto de perfil: qual é e se a equipe a tirou.</summary>
+    Task UpdatePhoto(User user, CancellationToken cancellationToken);
 }
+
+/// <summary>As fotos de perfil trocadas ou removidas que ainda precisam ser apagadas do armazenamento (ver <see cref="IDiscardedFiles"/>).</summary>
+public interface IDiscardedPhotoRepository : IDiscardedFiles;
 
 public interface ISessionRepository
 {
