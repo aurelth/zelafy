@@ -3,11 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import {
   apiFailure,
   CODE_SENT,
+  deferred,
   LOGIN_KNOWN,
   LOGIN_NEW,
   networkFailure,
 } from '../../../testing/auth-fakes';
 import { fakeCountdownClock, Harness, renderPage } from '../../../testing/login-harness';
+import { LoginMode } from '../../core/auth/login-mode';
 import { LoginPage } from './login-page';
 
 const PHONE_DIGITS = '47988887766';
@@ -49,6 +51,7 @@ describe('LoginPage', () => {
       expect(h.$('label')?.textContent).toBe('Celular');
       expect(h.text()).toContain('Só números, com DDD.');
       expect(cta().textContent.trim()).toBe('Receber código');
+      expect(cta().disabled).toBe(false);
     });
 
     it('starts with the cursor in the phone field', () => {
@@ -155,6 +158,125 @@ describe('LoginPage', () => {
       finish(CODE_SENT);
       await h.settle();
       expect(h.$('h1')?.textContent).toBe('Digite o código');
+    });
+  });
+
+  describe('where the phone is enough (only in development)', () => {
+    beforeEach(async () => {
+      h.api.loginMode.mockResolvedValue({ codeRequired: false });
+      await TestBed.inject(LoginMode).load();
+      await h.settle();
+    });
+
+    it('offers "Entrar", without a word about codes', () => {
+      expect(h.$('h1')?.textContent).toBe('Entre ou crie sua conta');
+      expect(h.text()).toContain('Digite seu celular para entrar ou criar sua conta.');
+      expect(h.text()).not.toContain('código');
+      expect(cta().textContent.trim()).toBe('Entrar');
+    });
+
+    it('keeps "Entrar" off until the whole phone is typed', async () => {
+      expect(cta().disabled).toBe(true);
+
+      await h.type(phoneInput(), '4798888776');
+      expect(cta().disabled).toBe(true);
+      expect(alerts()).toHaveLength(0);
+
+      await h.type(phoneInput(), PHONE_DIGITS);
+      expect(cta().disabled).toBe(false);
+
+      await h.type(phoneInput(), '4798');
+      expect(cta().disabled).toBe(true);
+    });
+
+    it('says what is wrong with a complete number that is not a mobile, since the button stays off', async () => {
+      await h.type(phoneInput(), '47333345555');
+
+      expect(alerts()).toEqual(['Confira o número: digite o DDD e os 9 dígitos do celular.']);
+      expect(cta().disabled).toBe(true);
+      expect(cta().textContent.trim()).toBe('Entrar');
+    });
+
+    it('enters at once: no code is asked for and the person lands on the home page', async () => {
+      h.api.enterDirectly.mockResolvedValueOnce(LOGIN_KNOWN);
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.click(cta());
+
+      expect(h.api.enterDirectly).toHaveBeenCalledWith(PHONE_DIGITS);
+      expect(h.api.requestCode).not.toHaveBeenCalled();
+      expect(h.signIn).toHaveBeenCalledWith(LOGIN_KNOWN);
+      expect(h.navigate).toHaveBeenCalledWith('/');
+    });
+
+    it('takes a new phone to the signup page', async () => {
+      h.api.enterDirectly.mockResolvedValueOnce(LOGIN_NEW);
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+
+      expect(h.navigate).toHaveBeenCalledWith('/cadastro');
+    });
+
+    it('sends the code to an Admin, who goes on to the code step', async () => {
+      h.api.enterDirectly.mockRejectedValueOnce(apiFailure(409, 'identity.login.code_required'));
+      h.api.requestCode.mockResolvedValueOnce(CODE_SENT);
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+
+      expect(h.api.requestCode).toHaveBeenCalledWith(PHONE_DIGITS);
+      expect(h.$('h1')?.textContent).toBe('Digite o código');
+      expect(h.signIn).not.toHaveBeenCalled();
+    });
+
+    it('says it could not enter, and offers "Tentar de novo"', async () => {
+      h.api.enterDirectly.mockRejectedValueOnce(networkFailure());
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+
+      expect(alerts()).toEqual([
+        'Não conseguimos entrar agora. Confira sua conexão e tente de novo.',
+      ]);
+      expect(cta().textContent.trim()).toBe('Tentar de novo');
+      expect(cta().disabled).toBe(false);
+      expect(phoneInput().value).toBe('(47) 98888-7766');
+    });
+
+    it('points at the number when the server refuses it', async () => {
+      h.api.enterDirectly.mockRejectedValueOnce(apiFailure(400, 'validation'));
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+
+      expect(alerts()).toEqual(['Confira o número: digite o DDD e os 9 dígitos do celular.']);
+    });
+
+    it('shows the pause when there were too many tries from this address', async () => {
+      h.api.enterDirectly.mockRejectedValueOnce(
+        apiFailure(429, 'http.rate_limited', { retryAfterSeconds: 30 }),
+      );
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+
+      expect(h.$('h1')?.textContent).toBe('Muitas tentativas');
+      expect(h.text()).toContain('0:30');
+    });
+
+    it('enters only once when the button is pressed twice', async () => {
+      const entering = deferred<typeof LOGIN_KNOWN>();
+      h.api.enterDirectly.mockReturnValue(entering.promise);
+      await h.type(phoneInput(), PHONE_DIGITS);
+
+      await h.submit();
+      expect(cta().getAttribute('aria-busy')).toBe('true');
+      await h.submit();
+      entering.resolve(LOGIN_KNOWN);
+      await h.settle();
+
+      expect(h.api.enterDirectly).toHaveBeenCalledTimes(1);
     });
   });
 

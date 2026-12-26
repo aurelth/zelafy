@@ -4,6 +4,11 @@
  */
 export type RoleCode = 'client' | 'professional' | 'admin';
 
+/** GET /api/auth/mode: como se entra neste ambiente. Falso só no desenvolvimento, onde o celular basta. */
+export interface LoginModeAnswer {
+  readonly codeRequired: boolean;
+}
+
 /** POST /api/auth/code: o código foi enviado. */
 export interface CodeSent {
   readonly maskedPhone: string;
@@ -12,7 +17,7 @@ export interface CodeSent {
   readonly requestsLeft: number;
 }
 
-/** POST /api/auth/code/verify: o código valeu e a sessão abriu (o refresh token vai só no cookie). */
+/** POST /api/auth/code/verify e /api/auth/direct: a sessão abriu (o refresh token vai só no cookie). */
 export interface LoginResult {
   readonly userId: string;
   readonly isNewUser: boolean;

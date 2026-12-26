@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CodeSent,
   CurrentUser,
+  LoginModeAnswer,
   LoginResult,
   ProfileChanges,
   ProfileCompleted,
@@ -15,6 +16,15 @@ import {
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
   private readonly http = inject(HttpClient);
+
+  loginMode(): Promise<LoginModeAnswer> {
+    return firstValueFrom(this.http.get<LoginModeAnswer>('/api/auth/mode'));
+  }
+
+  /** Entra só com o celular. A rota só existe no desenvolvimento, e o Admin recebe de volta que precisa do código. */
+  enterDirectly(phone: string): Promise<LoginResult> {
+    return firstValueFrom(this.http.post<LoginResult>('/api/auth/direct', { phone }));
+  }
 
   requestCode(phone: string): Promise<CodeSent> {
     return firstValueFrom(this.http.post<CodeSent>('/api/auth/code', { phone }));

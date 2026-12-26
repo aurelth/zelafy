@@ -8,6 +8,8 @@ export type ApiMock = { [K in keyof AuthApi]: jest.Mock<AuthApi[K]> };
 
 export function createApiMock(): ApiMock {
   return {
+    loginMode: jest.fn<AuthApi['loginMode']>(),
+    enterDirectly: jest.fn<AuthApi['enterDirectly']>(),
     requestCode: jest.fn<AuthApi['requestCode']>(),
     verifyCode: jest.fn<AuthApi['verifyCode']>(),
     refresh: jest.fn<AuthApi['refresh']>(),

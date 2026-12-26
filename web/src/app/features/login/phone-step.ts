@@ -18,7 +18,11 @@ import { LoginStore } from './login.store';
   template: `
     <zf-auth-step (submitted)="store.submitPhone()">
       <zf-step-heading class="mt-2.5 md:mt-0" density="compact" title="Entre ou crie sua conta">
-        Digite seu celular. Enviaremos um código de 6 dígitos para confirmar que é você.
+        {{
+          store.directly()
+            ? 'Digite seu celular para entrar ou criar sua conta.'
+            : 'Digite seu celular. Enviaremos um código de 6 dígitos para confirmar que é você.'
+        }}
       </zf-step-heading>
 
       <div class="flex flex-col gap-1.5">
@@ -47,6 +51,11 @@ import { LoginStore } from './login.store';
               Não conseguimos enviar o SMS agora. Confira sua conexão e tente de novo.
             </zf-notice>
           }
+          @case ('enter-failed') {
+            <zf-notice id="phone-problem" kind="error">
+              Não conseguimos entrar agora. Confira sua conexão e tente de novo.
+            </zf-notice>
+          }
           @case ('sms-unavailable') {
             <zf-notice id="phone-problem" kind="error">{{ smsUnavailable }}</zf-notice>
           }
@@ -70,7 +79,13 @@ import { LoginStore } from './login.store';
         </div>
       </div>
 
-      <button zfActions zfButton type="submit" [attr.aria-busy]="store.busy() || null">
+      <button
+        zfActions
+        zfButton
+        type="submit"
+        [disabled]="store.directly() && !store.phoneReady()"
+        [attr.aria-busy]="store.busy() || null"
+      >
         {{ label() }}
       </button>
     </zf-auth-step>
@@ -81,9 +96,11 @@ export class PhoneStep {
   protected readonly format = formatPhone;
   protected readonly smsUnavailable = SMS_UNAVAILABLE_TEXT;
 
-  protected readonly label = computed(() =>
-    this.store.phoneProblem() === 'send-failed' || this.store.phoneProblem() === 'sms-unavailable'
-      ? 'Tentar de novo'
-      : 'Receber código',
-  );
+  protected readonly label = computed(() => {
+    const problem = this.store.phoneProblem();
+    if (problem !== null && problem !== 'invalid') {
+      return 'Tentar de novo';
+    }
+    return this.store.directly() ? 'Entrar' : 'Receber código';
+  });
 }

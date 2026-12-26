@@ -9,19 +9,21 @@ import {
   withState,
 } from '@ngrx/signals';
 import { AuthApi } from '../../core/auth/auth.api';
+import { LoginResult } from '../../core/auth/auth.models';
 import { AuthStore } from '../../core/auth/auth.store';
+import { LoginMode } from '../../core/auth/login-mode';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
 import { RETURN_URL_PARAM, currentReturnUrl } from '../../core/auth/return-url';
 import { CODE_LENGTH, CodeFieldStatus } from '../../shared/ui/code-field/code-field';
 import { Countdown } from '../../shared/util/countdown';
-import { isMobilePhone, maskPhone, phoneDigits } from '../../shared/util/phone';
+import { PHONE_DIGITS, isMobilePhone, maskPhone, phoneDigits } from '../../shared/util/phone';
 
 export type LoginStep = 'phone' | 'code' | 'blocked';
 
 /** attempts: códigos errados ou pedidos demais para este celular; address: pedidos demais deste endereço de internet. */
 export type BlockReason = 'attempts' | 'address';
 
-export type PhoneProblem = 'invalid' | 'send-failed' | 'sms-unavailable';
+export type PhoneProblem = 'invalid' | 'send-failed' | 'sms-unavailable' | 'enter-failed';
 
 export type CodeProblem =
   | { readonly kind: 'rejected'; readonly attemptsLeft: number }
@@ -92,7 +94,11 @@ export const LoginStore = signalStore(
   }),
   withComputed((store) => {
     const expired = computed(() => store.codeProblem()?.kind === 'expired');
+    const { codeRequired } = inject(LoginMode);
     return {
+      /** Neste ambiente o celular basta (só no desenvolvimento): o botão é "Entrar" e não sai SMS. */
+      directly: computed(() => !codeRequired()),
+      phoneReady: computed(() => isMobilePhone(store.phone())),
       digits: computed(() => phoneDigits(store.phone())),
       expired,
       confirmReady: computed(() => store.code().length === CODE_LENGTH || expired()),
@@ -185,6 +191,41 @@ export const LoginStore = signalStore(
       }
     };
 
+    /** A sessão abriu: guarda quem entrou e sai da tela. */
+    const finish = async (login: LoginResult): Promise<void> => {
+      await auth.signIn(login);
+      // Quem veio de uma página que pede conta (o painel, "Atender pelo Zelafy") volta a ela; o cadastro vem antes
+      // de tudo, e o destino segue na URL dele para a pessoa chegar lá quando o terminar.
+      const returnTo = currentReturnUrl(router);
+      const signup = returnTo
+        ? `/cadastro?${RETURN_URL_PARAM}=${encodeURIComponent(returnTo)}`
+        : '/cadastro';
+      await router.navigateByUrl(login.profileComplete ? (returnTo ?? '/') : signup);
+    };
+
+    /** Entra só com o celular. A conta de Admin o servidor recusa: aí segue o caminho do código, como sempre. */
+    const enterDirectly = async (): Promise<void> => {
+      if (store.busy()) {
+        return;
+      }
+      patchState(store, { busy: true, phoneProblem: null });
+      let needsCode = false;
+      try {
+        await finish(await api.enterDirectly(store.digits()));
+      } catch (error: unknown) {
+        const problem = toProblem(error);
+        needsCode = problem.code === ProblemCodes.loginCodeRequired;
+        if (!needsCode && !handleBlock(problem.code, problem.retryAfterSeconds)) {
+          patchState(store, { phoneProblem: problem.status === 400 ? 'invalid' : 'enter-failed' });
+        }
+      } finally {
+        patchState(store, { busy: false });
+      }
+      if (needsCode) {
+        await requestCode(false);
+      }
+    };
+
     const verify = async (): Promise<void> => {
       if (store.busy() || store.step() !== 'code' || store.code().length !== CODE_LENGTH) {
         return;
@@ -192,15 +233,7 @@ export const LoginStore = signalStore(
       const code = store.code();
       patchState(store, { busy: true });
       try {
-        const login = await api.verifyCode(store.digits(), code);
-        await auth.signIn(login);
-        // Quem veio de uma página que pede conta (o painel, "Atender pelo Zelafy") volta a ela; o cadastro vem antes
-        // de tudo, e o destino segue na URL dele para a pessoa chegar lá quando o terminar.
-        const returnTo = currentReturnUrl(router);
-        const signup = returnTo
-          ? `/cadastro?${RETURN_URL_PARAM}=${encodeURIComponent(returnTo)}`
-          : '/cadastro';
-        await router.navigateByUrl(login.profileComplete ? (returnTo ?? '/') : signup);
+        await finish(await api.verifyCode(store.digits(), code));
       } catch (error: unknown) {
         const problem = toProblem(error);
         if (handleBlock(problem.code, problem.retryAfterSeconds)) {
@@ -223,15 +256,18 @@ export const LoginStore = signalStore(
 
     return {
       setPhone(phone: string): void {
-        patchState(store, { phone, phoneProblem: null });
+        // Com o botão "Entrar" desabilitado, o número completo sem o 9 precisa dizer por quê: ninguém consegue tocar nele.
+        const stuck =
+          store.directly() && phoneDigits(phone).length === PHONE_DIGITS && !isMobilePhone(phone);
+        patchState(store, { phone, phoneProblem: stuck ? 'invalid' : null });
       },
 
       submitPhone(): Promise<void> {
-        if (!isMobilePhone(store.phone())) {
+        if (!store.phoneReady()) {
           patchState(store, { phoneProblem: 'invalid' });
           return Promise.resolve();
         }
-        return requestCode(false);
+        return store.directly() ? enterDirectly() : requestCode(false);
       },
 
       /** Digitou (ou colou) um código: o erro anterior some, e com os 6 dígitos a confirmação sai sozinha. */

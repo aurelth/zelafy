@@ -13,6 +13,7 @@ internal static class AuthProblems
     public const string Locked = "identity.login.locked";
     public const string CodeRejected = "identity.code.rejected";
     public const string CodeExpired = "identity.code.expired";
+    public const string CodeRequired = "identity.login.code_required";
     public const string SessionInvalid = "identity.session.invalid";
     public const string SmsLimitReached = "identity.sms.limit_reached";
     public const string SmsBusy = "identity.sms.busy";
@@ -66,6 +67,12 @@ internal static class AuthProblems
             StatusCodes.Status400BadRequest,
             CodeExpired,
             "O código expirou. Peça um novo.");
+
+    public static IResult ForCodeRequired()
+        => new ProblemHttpResult(
+            StatusCodes.Status409Conflict,
+            CodeRequired,
+            "Esta conta entra com o código enviado por SMS.");
 
     public static IResult ForSessionInvalid()
         => new ProblemHttpResult(

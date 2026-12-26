@@ -88,6 +88,14 @@ internal sealed class LoginClient(HttpClient http)
         return response;
     }
 
+    /// <summary>Entra só com o celular, sem código (a rota só existe onde a configuração a liga).</summary>
+    public async Task<HttpResponseMessage> EnterDirectly(string phone)
+    {
+        var response = await Post("/api/auth/direct", new { phone });
+        Remember(response);
+        return response;
+    }
+
     public async Task<HttpResponseMessage> Refresh()
     {
         var response = await Post("/api/auth/refresh", body: null);

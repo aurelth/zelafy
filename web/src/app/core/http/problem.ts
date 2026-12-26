@@ -83,6 +83,8 @@ export const ProblemCodes = {
   waitToResend: 'identity.code.wait_to_resend',
   tooManyRequests: 'identity.code.too_many_requests',
   loginLocked: 'identity.login.locked',
+  /** Entrar sem código não vale para esta conta (a do Admin): a tela pede o código por SMS. */
+  loginCodeRequired: 'identity.login.code_required',
   sessionInvalid: 'identity.session.invalid',
   profileAlreadyCompleted: 'identity.profile.already_completed',
   nameInvalid: 'identity.name.invalid',

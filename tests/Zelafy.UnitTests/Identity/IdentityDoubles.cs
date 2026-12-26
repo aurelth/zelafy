@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Abstractions;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.DirectLogin;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
@@ -259,6 +260,9 @@ internal sealed class IdentityWorld
 
     public OtpOptions Otp { get; } = new();
 
+    /// <summary>Entrar sem código: desligado, como o padrão; o teste liga.</summary>
+    public DirectLoginOptions DirectLogin { get; } = new();
+
     public TermsOptions Terms { get; } = new() { Version = "teste-1" };
 
     public SessionOptions SessionPolicy { get; } = new();
@@ -269,7 +273,10 @@ internal sealed class IdentityWorld
         => new(Challenges, Codes, Sender, Options.Create(Otp), Clock);
 
     public VerifyLoginCodeHandler VerifyHandler()
-        => new(Challenges, Users, Codes, Issuer(), Options.Create(Otp), Clock);
+        => new(Challenges, Users, Codes, Logins(), Options.Create(Otp), Clock);
+
+    public DirectLoginHandler DirectHandler()
+        => new(Challenges, Users, Logins(), Options.Create(DirectLogin), Clock);
 
     public RefreshSessionHandler RefreshHandler()
         => new(Sessions, Users, RefreshTokens, Issuer(), Clock);
@@ -304,6 +311,11 @@ internal sealed class IdentityWorld
         var verification = await Confirm(LastSentCode, phone);
         return verification.Session!;
     }
+
+    public async Task<Result<DirectLoginResult>> EnterDirectly(string phone = Phone)
+        => await DirectHandler().Handle(new DirectLoginCommand(phone), default);
+
+    private LoginSessions Logins() => new(Users, Issuer());
 
     private SessionIssuer Issuer() => new(Sessions, RefreshTokens, AccessTokens, Options.Create(SessionPolicy));
 }

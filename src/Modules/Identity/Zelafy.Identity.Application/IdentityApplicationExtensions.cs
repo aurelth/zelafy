@@ -26,6 +26,7 @@ public static class IdentityApplicationExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<TermsOptions>, TermsOptionsValidator>());
 
         services.TryAddScoped<SessionIssuer>();
+        services.TryAddScoped<LoginSessions>();
         services.TryAddScoped<IUserRoleGrants, UserRoleGrants>();
         services.TryAddScoped<IUserDirectory, UserDirectory>();
         services.TryAddScoped<IUserTextMessages, UserTextMessages>();

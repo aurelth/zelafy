@@ -33,6 +33,11 @@ public static class IdentityModuleExtensions
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<OtpInfrastructureOptions>, OtpInfrastructureOptionsValidator>());
 
+        services.AddOptions<DirectLoginOptions>()
+            .Bind(configuration.GetSection(DirectLoginOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<DirectLoginOptions>, DirectLoginOptionsValidator>());
+
         services.TryAddSingleton<IOtpCodes, HmacOtpCodes>();
         services.TryAddSingleton<IRefreshTokens, RandomRefreshTokens>();
         services.TryAddSingleton<IAccessTokens, JwtAccessTokens>();
@@ -59,7 +64,10 @@ public static class IdentityModuleExtensions
     {
         var sender = provider.GetRequiredService<IOptions<OtpInfrastructureOptions>>().Value.Sender;
 
-        if (OtpInfrastructureOptionsValidator.IsLogSender(sender))
+        // Onde se entra sem código, ninguém provou que o celular é seu: um aviso por SMS poderia chegar a um desconhecido.
+        var phonesAreUnproven = provider.GetRequiredService<IOptions<DirectLoginOptions>>().Value.Enabled;
+
+        if (phonesAreUnproven || OtpInfrastructureOptionsValidator.IsLogSender(sender))
         {
             return ActivatorUtilities.CreateInstance<LoggingTextSender>(provider);
         }
