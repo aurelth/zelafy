@@ -29,6 +29,9 @@ public static class IdentityErrors
     public static readonly Error TextSendFailed =
         Error.Failure("identity.text.send_failed", "Não foi possível enviar a mensagem agora. Tente de novo em instantes.");
 
+    public static readonly Error DirectLoginUnavailable =
+        Error.NotFound("identity.direct_login.unavailable", "Entrar sem código não está disponível aqui.");
+
     public static readonly Error UserNotFound =
         Error.NotFound("identity.user.not_found", "Não encontramos essa pessoa.");
 

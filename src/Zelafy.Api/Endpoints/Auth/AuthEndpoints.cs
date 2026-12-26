@@ -1,7 +1,10 @@
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
 using Zelafy.Api.Hosting;
 using Zelafy.Api.Http;
+using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.DirectLogin;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
@@ -29,11 +32,32 @@ internal sealed class AuthEndpoints : IEndpointModule
 
         auth.MapPost("/code", RequestCode).RequireRateLimiting(RateLimitPolicies.AuthCode);
         auth.MapPost("/code/verify", VerifyCode).RequireRateLimiting(RateLimitPolicies.AuthVerify);
+        auth.MapGet("/mode", Mode);
         auth.MapPost("/refresh", Refresh);
         auth.MapPost("/logout", Logout);
         auth.MapGet("/me", CurrentUser).RequireAuthorization();
         auth.MapPatch("/me", UpdateProfile).RequireAuthorization();
         auth.MapPost("/profile", CompleteProfile).RequireAuthorization();
+
+        // Entrar sem código: a rota só existe onde a configuração a liga (o ambiente de desenvolvimento).
+        if (endpoints.ServiceProvider.GetRequiredService<IOptions<DirectLoginOptions>>().Value.Enabled)
+        {
+            auth.MapPost("/direct", EnterDirectly).RequireRateLimiting(RateLimitPolicies.AuthVerify);
+        }
+    }
+
+    /// <summary>Como se entra neste ambiente: a tela de login pergunta antes de aparecer.</summary>
+    private static IResult Mode(IOptions<DirectLoginOptions> directLogin)
+        => Results.Ok(new LoginModeResponse(CodeRequired: !directLogin.Value.Enabled));
+
+    private static async Task<IResult> EnterDirectly(
+        DirectLoginBody body,
+        ICommandDispatcher commands,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.Dispatch(new DirectLoginCommand(body.Phone ?? string.Empty), cancellationToken);
+        return result.ToHttpResult(login => AuthResponses.ForDirectLogin(login, response));
     }
 
     private static async Task<IResult> RequestCode(
@@ -144,6 +168,8 @@ internal sealed class AuthEndpoints : IEndpointModule
     }
 
     internal sealed record RequestCodeBody(string? Phone);
+
+    internal sealed record DirectLoginBody(string? Phone);
 
     internal sealed record VerifyCodeBody(string? Phone, string? Code);
 

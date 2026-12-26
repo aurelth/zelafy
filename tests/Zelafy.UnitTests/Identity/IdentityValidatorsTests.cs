@@ -2,6 +2,7 @@ using FluentValidation.Results;
 using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.DirectLogin;
 using Zelafy.Identity.Application.Features.Logout;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -32,6 +33,16 @@ public class IdentityValidatorsTests
         var failure = Single(new RequestLoginCodeValidator().Validate(new RequestLoginCodeCommand(phone)));
 
         failure.PropertyName.Should().Be("Phone");
+        failure.ErrorCode.Should().Be("identity.phone.invalid");
+        failure.ErrorMessage.Should().Be("Informe um celular válido, com DDD.");
+    }
+
+    [Fact]
+    public void EnteringWithoutTheCode_AsksForTheSameValidPhone()
+    {
+        new DirectLoginValidator().Validate(new DirectLoginCommand(IdentityWorld.Phone)).IsValid.Should().BeTrue();
+
+        var failure = Single(new DirectLoginValidator().Validate(new DirectLoginCommand("123")));
         failure.ErrorCode.Should().Be("identity.phone.invalid");
         failure.ErrorMessage.Should().Be("Informe um celular válido, com DDD.");
     }

@@ -66,16 +66,20 @@ describe('authInterceptor', () => {
     );
   });
 
-  it.each(['/api/auth/code', '/api/auth/code/verify', '/api/auth/refresh', '/api/auth/logout'])(
-    'does not send the token to %s (it opens or ends the session)',
-    async (url) => {
-      await signedIn();
+  it.each([
+    '/api/auth/mode',
+    '/api/auth/direct',
+    '/api/auth/code',
+    '/api/auth/code/verify',
+    '/api/auth/refresh',
+    '/api/auth/logout',
+  ])('does not send the token to %s (it opens or ends the session)', async (url) => {
+    await signedIn();
 
-      http.post(url, null).subscribe();
+    http.post(url, null).subscribe();
 
-      expect(backend.expectOne(url).request.headers.has('Authorization')).toBe(false);
-    },
-  );
+    expect(backend.expectOne(url).request.headers.has('Authorization')).toBe(false);
+  });
 
   it('ignores the query string when deciding that a route is an open one', async () => {
     await signedIn();

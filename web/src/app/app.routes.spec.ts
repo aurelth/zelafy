@@ -21,10 +21,12 @@ describe('routes', () => {
     who: 'anonymous' | 'complete' | 'incomplete' = 'anonymous',
     roles: CurrentUser['roles'] = USER.roles,
     adminAccess: () => Promise<unknown> = () => Promise.resolve(),
+    codeRequired = true,
   ) => {
     localStorage.clear();
     installMatchMedia(false);
     api = createApiMock();
+    api.loginMode.mockResolvedValue({ codeRequired });
     if (who !== 'anonymous') {
       localStorage.setItem(SESSION_HINT_KEY, '1');
       api.refresh.mockResolvedValue({ accessToken: 't', accessTokenExpiresAt: 'x' });
@@ -55,6 +57,22 @@ describe('routes', () => {
     expect(url).toBe('/entrar');
     expect(page.querySelector('h1')?.textContent).toBe('Entre ou crie sua conta');
     expect(title).toBe('Entrar no Zelafy');
+  });
+
+  it('already knows how people sign in here when the sign-in page appears', async () => {
+    const button = (page: HTMLElement) => page.querySelector('button[type="submit"]')?.textContent;
+
+    expect(button((await open('/entrar')).page)?.trim()).toBe('Receber código');
+    TestBed.resetTestingModule();
+    const direct = await open('/entrar', 'anonymous', USER.roles, undefined, false);
+
+    expect(button(direct.page)?.trim()).toBe('Entrar');
+  });
+
+  it('does not ask how people sign in on the other pages', async () => {
+    await open('/');
+
+    expect(api.loginMode).not.toHaveBeenCalled();
   });
 
   it('sends someone who has not signed in from the signup page to the sign-in page', async () => {

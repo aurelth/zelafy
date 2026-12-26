@@ -12,7 +12,7 @@ internal sealed class VerifyLoginCodeHandler(
     ILoginChallengeRepository challenges,
     IUserRepository users,
     IOtpCodes codes,
-    SessionIssuer sessionIssuer,
+    LoginSessions sessions,
     IOptions<OtpOptions> options,
     TimeProvider time)
     : ICommandHandler<VerifyLoginCodeCommand, LoginCodeVerification>
@@ -69,25 +69,7 @@ internal sealed class VerifyLoginCodeHandler(
     private async Task<LoginCodeVerification> OpenSession(PhoneNumber phone, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var user = await users.FindByPhone(phone, cancellationToken);
-        var isNewUser = user is null;
-
-        if (user is null)
-        {
-            user = User.Register(Guid.CreateVersion7(now), phone, now);
-            await users.Add(user, cancellationToken);
-        }
-        else
-        {
-            user.RecordLogin(now);
-            await users.Update(user, cancellationToken);
-        }
-
-        var tokens = await sessionIssuer.Start(user, Guid.CreateVersion7(now), now, cancellationToken);
-
-        return new LoginCodeVerification(
-            LoginCodeVerificationStatus.Accepted,
-            0,
-            0,
-            new Session(user.Id, isNewUser, user.IsProfileComplete, tokens));
+        var session = await sessions.Open(phone, user, now, cancellationToken);
+        return new LoginCodeVerification(LoginCodeVerificationStatus.Accepted, 0, 0, session);
     }
 }

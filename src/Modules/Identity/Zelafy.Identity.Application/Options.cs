@@ -34,6 +34,17 @@ public sealed class OtpOptions
     public int MaxSmsPerDay { get; set; } = 50;
 }
 
+/// <summary>
+/// Entrar só com o celular, sem código. É uma facilidade de teste, para o ambiente de desenvolvimento: qualquer pessoa
+/// entra na conta de qualquer número. Desligada por padrão, e a partida a recusa fora dos ambientes de desenvolvimento.
+/// </summary>
+public sealed class DirectLoginOptions
+{
+    public const string SectionName = "Identity:DirectLogin";
+
+    public bool Enabled { get; set; }
+}
+
 public sealed class SessionOptions
 {
     public const string SectionName = "Identity:Session";

@@ -55,9 +55,14 @@ internal sealed partial class BrevoStub : HttpMessageHandler
 
 internal sealed record StubbedRequest(Uri Uri, string? ApiKey, string Sender, string Recipient, string Content);
 
-internal sealed class BrevoApiFactory(string connectionString, BrevoStub brevo) : ApiFactory
+internal sealed class BrevoApiFactory(
+    string connectionString,
+    BrevoStub brevo,
+    IReadOnlyDictionary<string, string?>? settings = null) : ApiFactory
 {
     public const string ApiKey = "xkeysib-chave-ficticia-da-api-de-teste";
+
+    protected override IReadOnlyDictionary<string, string?> ExtraSettings { get; } = settings ?? new Dictionary<string, string?>();
 
     protected override string PostgresConnectionString => connectionString;
 
@@ -75,8 +80,11 @@ internal sealed class BrevoApiFactory(string connectionString, BrevoStub brevo) 
 }
 
 /// <summary>Um banco novo e a API em cima dele, com o remetente do Brevo ligado ao Brevo de mentira.</summary>
-public sealed class BrevoApiFixture : IAsyncLifetime
+public class BrevoApiFixture : IAsyncLifetime
 {
+    /// <summary>Configuração que a classe de testes acrescenta; nula deixa valer a de teste padrão.</summary>
+    protected virtual IReadOnlyDictionary<string, string?>? Settings => null;
+
     internal TestDatabase Database { get; private set; } = null!;
 
     internal BrevoStub Brevo { get; } = new();
@@ -86,7 +94,7 @@ public sealed class BrevoApiFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Database = await TestDatabase.Create();
-        Factory = new BrevoApiFactory(Database.ConnectionString, Brevo);
+        Factory = new BrevoApiFactory(Database.ConnectionString, Brevo, Settings);
         _ = Factory.Server;
     }
 

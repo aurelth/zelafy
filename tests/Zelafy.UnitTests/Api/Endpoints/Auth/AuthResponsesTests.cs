@@ -6,6 +6,7 @@ using Zelafy.Api.Endpoints.Auth;
 using Zelafy.Api.Http;
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.DirectLogin;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -33,6 +34,14 @@ public class AuthResponsesTests
         => new(LoginCodeVerificationStatus.Accepted, 0, 0, session);
 
     private static string? SetCookie(HttpContext context) => context.Response.Headers.SetCookie.SingleOrDefault();
+
+    [Fact]
+    public async Task AnUnknownDirectLoginStatus_IsABugThatShows()
+    {
+        var act = () => Run(context => AuthResponses.ForDirectLogin(new DirectLoginResult((DirectLoginStatus)99, null), context.Response));
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
 
     [Fact]
     public async Task ACodeSent_IsAnOkWithTheMaskedPhoneAndTheResendWait()

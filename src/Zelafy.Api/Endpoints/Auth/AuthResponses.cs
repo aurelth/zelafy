@@ -1,5 +1,6 @@
 using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Features.CompleteProfile;
+using Zelafy.Identity.Application.Features.DirectLogin;
 using Zelafy.Identity.Application.Features.GetCurrentUser;
 using Zelafy.Identity.Application.Features.RefreshSession;
 using Zelafy.Identity.Application.Features.RequestLoginCode;
@@ -12,6 +13,9 @@ namespace Zelafy.Api.Endpoints.Auth;
 /// cabem na hora (a tela mostra "você pode pedir mais N códigos").
 /// </summary>
 internal sealed record CodeSentResponse(string MaskedPhone, int ResendAfterSeconds, int RequestsLeft);
+
+/// <summary>Como se entra neste ambiente. Falso só no desenvolvimento, onde o celular basta (menos para o Admin).</summary>
+internal sealed record LoginModeResponse(bool CodeRequired);
 
 /// <summary>
 /// O que o front-end guarda em memória. O refresh token não está aqui de propósito: ele só viaja no cookie HttpOnly.
@@ -52,14 +56,7 @@ internal static class AuthResponses
         switch (verification.Status)
         {
             case LoginCodeVerificationStatus.Accepted:
-                var session = verification.Session!;
-                RefreshCookie.Write(response, session.Tokens.RefreshToken, session.Tokens.RefreshTokenExpiresAt);
-                return Results.Ok(new LoginResponse(
-                    session.UserId,
-                    session.IsNewUser,
-                    session.ProfileComplete,
-                    session.Tokens.AccessToken,
-                    session.Tokens.AccessTokenExpiresAt));
+                return ForOpenSession(verification.Session!, response);
             case LoginCodeVerificationStatus.Rejected:
                 return AuthProblems.ForCodeRejected(verification.AttemptsLeft);
             case LoginCodeVerificationStatus.Expired:
@@ -69,6 +66,24 @@ internal static class AuthResponses
             default:
                 throw new InvalidOperationException($"Status de confirmação sem tratamento: {verification.Status}.");
         }
+    }
+
+    public static IResult ForDirectLogin(DirectLoginResult login, HttpResponse response) => login.Status switch
+    {
+        DirectLoginStatus.Accepted => ForOpenSession(login.Session!, response),
+        DirectLoginStatus.CodeRequired => AuthProblems.ForCodeRequired(),
+        _ => throw new InvalidOperationException($"Status de login sem código sem tratamento: {login.Status}."),
+    };
+
+    private static IResult ForOpenSession(Session session, HttpResponse response)
+    {
+        RefreshCookie.Write(response, session.Tokens.RefreshToken, session.Tokens.RefreshTokenExpiresAt);
+        return Results.Ok(new LoginResponse(
+            session.UserId,
+            session.IsNewUser,
+            session.ProfileComplete,
+            session.Tokens.AccessToken,
+            session.Tokens.AccessTokenExpiresAt));
     }
 
     public static IResult ForRefresh(SessionRefresh refresh, HttpResponse response)

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Zelafy.Identity.Application;
 using Zelafy.Identity.Application.Abstractions;
 using Zelafy.Identity.Application.Contracts;
 using Zelafy.Identity.Infrastructure;
@@ -80,6 +81,49 @@ public class IdentityModuleRegistrationTests
 
         TextSenderOf(provider).Should().BeOfType<BrevoTextSender>();
     }
+
+    [Fact]
+    public void EnteringWithoutTheCode_IsOffByDefault()
+    {
+        using var provider = Build([]);
+
+        provider.GetRequiredService<IOptions<DirectLoginOptions>>().Value.Enabled.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Dev")]
+    [InlineData("dev")]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    public void EnteringWithoutTheCode_IsAcceptedWhereDevelopmentHappens_AndKeepsTheNoticesInTheLog(string environment)
+    {
+        using var provider = Build(DirectLoginThroughBrevo(environment));
+
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        act.Should().NotThrow();
+        TextSenderOf(provider).Should().BeOfType<LoggingTextSender>("ninguém provou que o celular é seu");
+        SenderOf(provider).Should().BeOfType<BrevoOtpSender>("o Admin continua entrando com o código por SMS");
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Homologacao")]
+    public void EnteringWithoutTheCode_AnywhereElse_StopsTheStartup(string environment)
+    {
+        using var provider = Build(DirectLoginThroughBrevo(environment));
+
+        StartupFailure(provider).Should().Contain("Identity:DirectLogin:Enabled").And.Contain($"'{environment}'");
+    }
+
+    private static Dictionary<string, string?> DirectLoginThroughBrevo(string environment) => new()
+    {
+        ["Identity:DirectLogin:Enabled"] = "true",
+        ["Identity:Otp:Sender"] = "Brevo",
+        ["Identity:Otp:Brevo:ApiKey"] = "xkeysib-chave-ficticia-0123456789",
+        ["env"] = environment,
+    };
 
     [Fact]
     public void WithoutASenderConfigured_TheCodeCannotBeSent()

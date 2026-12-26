@@ -5,6 +5,8 @@ import { AuthStore } from './auth.store';
 
 /** Estas rotas abrem ou encerram a sessão: não levam o token e não tentam renová-lo. */
 const OPEN_ROUTES = new Set([
+  '/api/auth/mode',
+  '/api/auth/direct',
   '/api/auth/code',
   '/api/auth/code/verify',
   '/api/auth/refresh',

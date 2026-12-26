@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminOnly, guestOnly, homeAccess, memberOnly, signupOnly } from './core/auth/auth.guards';
+import { loginModeKnown } from './core/auth/login-mode';
 
 export const routes: Routes = [
   {
@@ -12,6 +13,7 @@ export const routes: Routes = [
     path: 'entrar',
     title: 'Entrar no Zelafy',
     canActivate: [guestOnly],
+    resolve: { mode: loginModeKnown },
     loadComponent: () => import('./features/login/login-page').then((m) => m.LoginPage),
   },
   {

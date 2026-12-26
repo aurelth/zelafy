@@ -60,6 +60,10 @@ services:
       Marketplace__Documents__S3__SecretAccessKey: ${S3_SECRET_ACCESS_KEY:-}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Falta JWT_SIGNING_KEY no arquivo .env do servidor}
       Identity__Otp__HashKey: ${OTP_HASH_KEY:?Falta OTP_HASH_KEY no arquivo .env do servidor}
+      # Entrar so com o celular, sem codigo: facilidade de teste, so deste ambiente (a API recusa a partida com isto ligado em
+      # Staging e em Production). Contas de Admin continuam entrando com o codigo por SMS, e os avisos por SMS (cadastro
+      # aprovado ou com ajuste) ficam so no log, porque aqui ninguem prova que o celular e seu. So dados ficticios.
+      Identity__DirectLogin__Enabled: "true"
       # Quem entrega o codigo de login. "Log": o codigo aparece so no log da API e nenhum SMS sai (nunca em Production).
       # "Brevo": SMS de verdade. O workflow grava OTP_SENDER no .env a partir da variavel do Environment (padrao Log).
       Identity__Otp__Sender: ${OTP_SENDER:-Log}

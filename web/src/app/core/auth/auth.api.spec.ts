@@ -19,6 +19,27 @@ describe('AuthApi', () => {
     http.verify();
   });
 
+  it('asks how people sign in here', async () => {
+    const mode = api.loginMode();
+
+    const request = http.expectOne('/api/auth/mode');
+    expect(request.request.method).toBe('GET');
+    request.flush({ codeRequired: false });
+
+    await expect(mode).resolves.toEqual({ codeRequired: false });
+  });
+
+  it('enters with only the phone in the body', async () => {
+    const result = api.enterDirectly('47988887766');
+
+    const request = http.expectOne('/api/auth/direct');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ phone: '47988887766' });
+    request.flush({ userId: 'u1', accessToken: 't' });
+
+    await expect(result).resolves.toMatchObject({ userId: 'u1', accessToken: 't' });
+  });
+
   it('asks for a code with the phone in the body', async () => {
     const sent = api.requestCode('47988887766');
 
