@@ -30,6 +30,18 @@ public class UserDirectoryTests
     }
 
     [Fact]
+    public async Task ACard_SaysWhichPhotoThePersonHas_IfAny()
+    {
+        var world = new IdentityWorld();
+        var userId = await ASignedUpUser(world, IdentityWorld.Phone, "Carlos de Souza");
+        (await Directory(world).Find([userId], default))[userId].PhotoId.Should().BeNull();
+        var photoId = Guid.NewGuid();
+        world.Users.Items.Single().ChangePhoto(photoId);
+
+        (await Directory(world).Find([userId], default))[userId].PhotoId.Should().Be(photoId);
+    }
+
+    [Fact]
     public async Task TheCard_NeverCarriesTheWholePhone()
     {
         var world = new IdentityWorld();

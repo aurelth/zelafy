@@ -69,4 +69,10 @@ internal sealed class UserRepository(IdentityDb access) : IUserRepository
             nameof(User.TermsVersion),
             nameof(User.TermsAcceptedAt));
     }
+
+    public async Task UpdatePhoto(User user, CancellationToken cancellationToken)
+    {
+        await using var db = await access.Open(cancellationToken);
+        await db.SaveChanged(user, cancellationToken, nameof(User.PhotoId), nameof(User.PhotoRemovedByTeam));
+    }
 }

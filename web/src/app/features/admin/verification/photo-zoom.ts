@@ -6,24 +6,21 @@ import {
   input,
   linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { DocumentType } from '../../atender/professional-profile.models';
-import { Overlay } from './overlay';
+import { Overlay } from '../../../shared/ui/overlay/overlay';
+import { PhotoGestures, distance, fromCenter } from '../../../shared/util/photo-gestures';
 import {
   FIT,
-  MAX_ZOOM,
   Point,
-  TAP_ZOOM,
+  ZoomRange,
   ZoomView,
   fitted,
   hold,
-  wheelZoom,
   zoomStep,
-  zoomTo,
-} from './photo-zoom.view';
+} from '../../../shared/util/zoom-view';
+import { DocumentType } from '../../atender/professional-profile.models';
 import { Photo } from './verification-desk';
 
 /** Uma foto da janela: qual documento é, o arquivo com o tamanho e em que pé está a leitura dela. */
@@ -35,28 +32,20 @@ export interface ZoomPhoto {
   readonly photo: Photo | undefined;
 }
 
-/** Até quantos pixels o dedo pode andar e ainda ser um toque, e não um arrasto. */
-const TAP_SLOP = 8;
+const ZOOM: ZoomRange = { max: 4, step: 0.5 };
+/** Aonde leva o toque duplo numa foto inteira. */
+const TAP_ZOOM = 2.5;
 /** Os dois toques do toque duplo: o tempo máximo entre eles e a distância máxima. */
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_REACH = 30;
 /** Quanto as setas do teclado andam numa foto ampliada. */
 const KEY_PAN = 60;
 
-const ARROWS: Readonly<Record<string, Point>> = {
-  ArrowLeft: { x: KEY_PAN, y: 0 },
-  ArrowRight: { x: -KEY_PAN, y: 0 },
-  ArrowUp: { x: 0, y: KEY_PAN },
-  ArrowDown: { x: 0, y: -KEY_PAN },
-};
-
 const BUTTON =
   'border-line bg-surface text-ink flex flex-none cursor-pointer items-center justify-center border p-0';
 const SQUARE = `${BUTTON} size-11 rounded-xl`;
 const ROUND = `${BUTTON} absolute top-1/2 -mt-6 size-12 rounded-full max-md:hidden`;
 const OFF = 'aria-disabled:cursor-default aria-disabled:opacity-45';
-
-const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * A janela do "Ampliar" (quadros aprovados em 2026-12-26): a foto do documento por cima do painel, sem abrir outra
@@ -103,11 +92,11 @@ const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y
               data-stage
               class="absolute inset-0 touch-none select-none md:p-2.5"
               [class]="cursor()"
-              (pointerdown)="onDown($event)"
-              (pointermove)="onMove($event)"
+              (pointerdown)="gestures.down($event)"
+              (pointermove)="gestures.move($event)"
               (pointerup)="onUp($event)"
-              (pointercancel)="onCancel($event)"
-              (wheel)="onWheel($event)"
+              (pointercancel)="gestures.up($event)"
+              (wheel)="gestures.wheel($event)"
             >
               <img
                 #image
@@ -263,7 +252,13 @@ export class PhotoZoom {
     source: this.current,
     computation: () => FIT,
   });
-  private readonly dragging = signal(false);
+  protected readonly gestures = new PhotoGestures({
+    view: this.view,
+    show: (view) => {
+      this.show(view);
+    },
+    maxZoom: ZOOM.max,
+  });
 
   private readonly index = computed(() =>
     Math.max(
@@ -282,7 +277,7 @@ export class PhotoZoom {
   private readonly ready = computed(() => this.shown().photo?.state === 'ready');
   protected readonly percent = computed(() => Math.round(this.view().zoom * 100));
   protected readonly canShrink = computed(() => this.ready() && this.view().zoom > 1);
-  protected readonly canGrow = computed(() => this.ready() && this.view().zoom < MAX_ZOOM);
+  protected readonly canGrow = computed(() => this.ready() && this.view().zoom < ZOOM.max);
   protected readonly transform = computed(() => {
     const { zoom, x, y } = this.view();
     return `translate(${x}px, ${y}px) scale(${zoom})`;
@@ -291,13 +286,9 @@ export class PhotoZoom {
     if (this.view().zoom === 1) {
       return 'cursor-zoom-in';
     }
-    return this.dragging() ? 'cursor-grabbing' : 'cursor-grab';
+    return this.gestures.dragging() ? 'cursor-grabbing' : 'cursor-grab';
   });
 
-  // O gesto em andamento: os dedos (ou o mouse) encostados e se já andaram.
-  private readonly fingers = new Map<number, Point>();
-  private pressedAt: Point = { x: 0, y: 0 };
-  private moved = false;
   private lastTap: { readonly at: Point; readonly time: number } | null = null;
 
   protected urlOf(item: ZoomPhoto): string | null {
@@ -314,7 +305,7 @@ export class PhotoZoom {
   // ---- Zoom ---------------------------------------------------------------------------------------------------
 
   protected zoomBy(direction: 1 | -1): void {
-    this.show(zoomTo(this.view(), zoomStep(this.view().zoom, direction)));
+    this.gestures.zoom(zoomStep(this.view().zoom, direction, ZOOM));
   }
 
   protected fit(): void {
@@ -339,77 +330,10 @@ export class PhotoZoom {
     this.view.set(hold(view, photo, { width: stage.clientWidth, height: stage.clientHeight }));
   }
 
-  private pan(by: Point): void {
-    const view = this.view();
-    this.show({ ...view, x: view.x + by.x, y: view.y + by.y });
-  }
-
-  /** Um ponto da tela medido a partir do centro do espaço da foto, como a conta do zoom espera. */
-  private fromCenter(point: Point, stage: HTMLElement): Point {
-    const box = stage.getBoundingClientRect();
-    return { x: point.x - box.left - box.width / 2, y: point.y - box.top - box.height / 2 };
-  }
-
-  protected onWheel(event: WheelEvent): void {
-    event.preventDefault();
-    // Alguns navegadores contam a roda em linhas, e não em pixels.
-    const delta = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 16 : event.deltaY;
-    const at = this.fromCenter(
-      { x: event.clientX, y: event.clientY },
-      event.currentTarget as HTMLElement,
-    );
-    this.show(zoomTo(this.view(), wheelZoom(this.view().zoom, delta, event.ctrlKey), at));
-  }
-
-  // ---- Arrastar, dois dedos e toque duplo ---------------------------------------------------------------------
-
-  protected onDown(event: PointerEvent): void {
-    if (event.isPrimary) {
-      // O primeiro dedo começa um gesto novo, mesmo que o fim do anterior tenha se perdido.
-      this.fingers.clear();
-    }
-    if (event.button !== 0 || this.fingers.size === 2) {
-      return;
-    }
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.moved = this.fingers.size > 0;
-    this.pressedAt = { x: event.clientX, y: event.clientY };
-    this.fingers.set(event.pointerId, this.pressedAt);
-    this.dragging.set(true);
-  }
-
-  protected onMove(event: PointerEvent): void {
-    const before = this.fingers.get(event.pointerId);
-    if (before === undefined) {
-      return;
-    }
-    const now = { x: event.clientX, y: event.clientY };
-    this.fingers.set(event.pointerId, now);
-    const other = [...this.fingers].find(([id]) => id !== event.pointerId)?.[1];
-    if (other !== undefined) {
-      this.pinch(before, now, other, event.currentTarget as HTMLElement);
-      return;
-    }
-    this.moved ||= distance(this.pressedAt, now) > TAP_SLOP;
-    if (this.moved) {
-      this.pan({ x: now.x - before.x, y: now.y - before.y });
-    }
-  }
-
-  /** Um dos dois dedos andou: o zoom segue a distância entre eles, e a foto segue o ponto do meio. */
-  private pinch(before: Point, now: Point, other: Point, stage: HTMLElement): void {
-    const ratio = distance(now, other) / Math.max(1, distance(before, other));
-    const middle = { x: (before.x + other.x) / 2, y: (before.y + other.y) / 2 };
-    const view = zoomTo(this.view(), this.view().zoom * ratio, this.fromCenter(middle, stage));
-    this.show({
-      ...view,
-      x: view.x + (now.x - before.x) / 2,
-      y: view.y + (now.y - before.y) / 2,
-    });
-  }
+  // ---- Toque duplo --------------------------------------------------------------------------------------------
 
   protected onUp(event: PointerEvent): void {
-    if (!this.release(event) || this.moved) {
+    if (!this.gestures.up(event)) {
       return;
     }
     const at = { x: event.clientX, y: event.clientY };
@@ -420,23 +344,8 @@ export class PhotoZoom {
       distance(last.at, at) <= DOUBLE_TAP_REACH;
     this.lastTap = second ? null : { at, time: event.timeStamp };
     if (second) {
-      const point = this.fromCenter(at, event.currentTarget as HTMLElement);
-      this.show(this.view().zoom > 1 ? FIT : zoomTo(FIT, TAP_ZOOM, point));
+      this.gestures.zoom(this.view().zoom > 1 ? 1 : TAP_ZOOM, fromCenter(event));
     }
-  }
-
-  protected onCancel(event: PointerEvent): void {
-    this.release(event);
-  }
-
-  /** O dedo saiu; diz se era o último de um gesto desta foto. */
-  private release(event: PointerEvent): boolean {
-    const known = this.fingers.delete(event.pointerId);
-    if (this.fingers.size > 0) {
-      return false;
-    }
-    this.dragging.set(false);
-    return known;
   }
 
   // ---- Teclado ------------------------------------------------------------------------------------------------
@@ -456,8 +365,8 @@ export class PhotoZoom {
       this.zoomBy(-1);
     } else if (key === '0') {
       this.fit();
-    } else if (key in ARROWS && this.view().zoom > 1) {
-      this.pan(ARROWS[key]);
+    } else if (this.view().zoom > 1) {
+      return this.gestures.arrow(key, KEY_PAN);
     } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       this.step(key === 'ArrowRight' ? 1 : -1);
     } else {

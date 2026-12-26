@@ -5,7 +5,7 @@ using Npgsql;
 using Zelafy.IntegrationTests.Identity;
 using Zelafy.IntegrationTests.Marketplace;
 using Zelafy.Marketplace.Application.Notices;
-using Zelafy.Marketplace.Infrastructure.Storage;
+using Zelafy.Storage;
 using Zelafy.TestSupport;
 using static Zelafy.IntegrationTests.Identity.ApiJson;
 
@@ -289,7 +289,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
         var key = (await fixture.Database.Scalar<string>(
             "SELECT storage_key FROM marketplace.verification_documents WHERE user_id = @id AND type = 'selfie'",
             new NpgsqlParameter("id", person.UserId)))!;
-        await Factory.Services.GetRequiredService<InMemoryDocumentStorage>().Delete(key, default);
+        await Factory.Services.GetRequiredService<InMemoryFileStorage>().Delete(key, default);
 
         var response = await admin.Client.Get(Path(person.UserId, "/documents/selfie"), admin.AccessToken);
 

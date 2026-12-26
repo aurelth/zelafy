@@ -19,4 +19,5 @@ public interface IUserDirectory
 /// <param name="FullName">O nome inteiro, como ela o escreveu.</param>
 /// <param name="ShortName">O primeiro nome e a inicial do último ("Carlos S.").</param>
 /// <param name="MaskedPhone">O celular com o meio escondido, como "(47) 9****-1234".</param>
-public sealed record UserCard(Guid UserId, string FullName, string ShortName, string MaskedPhone);
+/// <param name="PhotoId">Qual é a foto de perfil (muda a cada troca), ou nulo se a pessoa não tem.</param>
+public sealed record UserCard(Guid UserId, string FullName, string ShortName, string MaskedPhone, Guid? PhotoId);

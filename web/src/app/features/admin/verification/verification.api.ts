@@ -5,6 +5,7 @@ import { DocumentType } from '../../atender/professional-profile.models';
 import { QueueStatus, VerificationCase, VerificationQueue } from './verification.models';
 
 const ROUTE = '/api/admin/verifications';
+const PEOPLE = '/api/admin/people';
 
 /**
  * As rotas do Admin para conferir cadastros. Só falam HTTP: a tela decide o que fazer com cada resposta. O token
@@ -31,6 +32,16 @@ export class AdminVerificationApi {
     return firstValueFrom(
       this.http.get(`${ROUTE}/${userId}/documents/${type}`, { responseType: 'blob' }),
     );
+  }
+
+  /** A foto de perfil de alguém, como bytes, pelo mesmo motivo das dos documentos. */
+  personPhoto(userId: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${PEOPLE}/${userId}/photo`, { responseType: 'blob' }));
+  }
+
+  /** Tira a foto de perfil de alguém; a pessoa vê o aviso em "Editar perfil". 204. */
+  async takeDownPhoto(userId: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`${PEOPLE}/${userId}/photo`));
   }
 
   /** Aprova o cadastro: o perfil passa a aparecer na busca e a pessoa recebe o aviso por SMS. 204. */

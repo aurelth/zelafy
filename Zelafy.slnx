@@ -18,6 +18,7 @@
     <Project Path="src/Zelafy.Api/Zelafy.Api.csproj" />
     <Project Path="src/Zelafy.Persistence/Zelafy.Persistence.csproj" />
     <Project Path="src/Zelafy.SharedKernel/Zelafy.SharedKernel.csproj" />
+    <Project Path="src/Zelafy.Storage/Zelafy.Storage.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Zelafy.ArchTests/Zelafy.ArchTests.csproj" />

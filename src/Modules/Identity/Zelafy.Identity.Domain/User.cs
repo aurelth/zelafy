@@ -21,7 +21,9 @@ public sealed class User
         PersonName? name,
         IReadOnlyList<UserRole> roles,
         string? termsVersion,
-        DateTimeOffset? termsAcceptedAt)
+        DateTimeOffset? termsAcceptedAt,
+        Guid? photoId,
+        bool photoRemovedByTeam)
     {
         Id = id;
         Phone = phone;
@@ -31,6 +33,8 @@ public sealed class User
         _roles = [.. roles];
         TermsVersion = termsVersion;
         TermsAcceptedAt = termsAcceptedAt;
+        PhotoId = photoId;
+        PhotoRemovedByTeam = photoRemovedByTeam;
     }
 
     public Guid Id { get; }
@@ -53,12 +57,21 @@ public sealed class User
     /// <summary>Quando a pessoa aceitou os termos.</summary>
     public DateTimeOffset? TermsAcceptedAt { get; private set; }
 
+    /// <summary>A foto de perfil de agora, nulo se a pessoa não tem. Cada foto enviada ganha um id novo: trocar de foto troca o id.</summary>
+    public Guid? PhotoId { get; private set; }
+
+    /// <summary>Verdadeiro depois que a equipe tirou a foto, até a pessoa enviar outra: é o que faz a tela avisar.</summary>
+    public bool PhotoRemovedByTeam { get; private set; }
+
+    /// <summary>Onde está a foto de agora no armazenamento, nulo se não há.</summary>
+    public string? PhotoKey => PhotoId is { } photoId ? PhotoKeyOf(Id, photoId) : null;
+
     public bool IsProfileComplete => Name is not null;
 
     public static User Register(Guid id, PhoneNumber phone, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(phone);
-        return new User(id, phone, now, now, null, [], null, null);
+        return new User(id, phone, now, now, null, [], null, null, null, false);
     }
 
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
@@ -131,4 +144,40 @@ public sealed class User
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Passa a usar a foto dada (o id dela). Só para quem já concluiu o cadastro, como o nome. Uma foto nova encerra o
+    /// aviso de que a equipe tirou a anterior.
+    /// </summary>
+    public Result ChangePhoto(Guid photoId)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(photoId, Guid.Empty);
+
+        if (!IsProfileComplete)
+        {
+            return Result.Failure(IdentityErrors.ProfileIncomplete);
+        }
+
+        PhotoId = photoId;
+        PhotoRemovedByTeam = false;
+        return Result.Success();
+    }
+
+    /// <summary>A própria pessoa tira a foto. Sem foto não há o que fazer (e um aviso da equipe continua valendo).</summary>
+    public void RemovePhoto() => PhotoId = null;
+
+    /// <summary>A equipe tira a foto (imprópria, ou que não mostra a pessoa). Sem foto não há o que tirar nem o que avisar.</summary>
+    public void TakeDownPhoto()
+    {
+        if (PhotoId is null)
+        {
+            return;
+        }
+
+        PhotoId = null;
+        PhotoRemovedByTeam = true;
+    }
+
+    /// <summary>Onde fica cada foto no armazenamento: uma pasta própria, separada da dos documentos.</summary>
+    public static string PhotoKeyOf(Guid userId, Guid photoId) => $"profile-photos/{userId:N}/{photoId:N}";
 }

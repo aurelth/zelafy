@@ -27,7 +27,7 @@ const VALUE = 'text-[15px] leading-[1.4] font-semibold';
 
 /**
  * O cadastro aberto, como nos quadros aprovados em 2026-12-17: quem é e quando enviou, o aviso do estado
- * (aprovado ou "Motivo enviado à pessoa"), os dados (celular mascarado), as quatro fotos, a conferência de quatro itens
+ * (aprovado ou "Motivo enviado à pessoa"), a foto de perfil para tirar se for imprópria (2026-12-26), os dados (celular mascarado), as quatro fotos, a conferência de quatro itens
  * e as ações "Aprovar cadastro" e "Pedir ajuste", que só existem enquanto o cadastro está em análise.
  */
 @Component({
@@ -40,6 +40,8 @@ const VALUE = 'text-[15px] leading-[1.4] font-semibold';
     @if (data) {
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3.5">
         <zf-person-avatar
+          [userId]="data.userId"
+          [photoId]="data.photoId"
           [name]="data.shortName"
           [status]="data.status"
           [size]="wide() ? 64 : 56"
@@ -76,6 +78,28 @@ const VALUE = 'text-[15px] leading-[1.4] font-semibold';
             fila.</span
           >
         </div>
+      }
+
+      @if (data.photoId) {
+        <section
+          class="border-line flex flex-wrap items-center gap-4 border-t pt-4"
+          aria-labelledby="case-photo"
+        >
+          <div class="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
+            <h2 id="case-photo" [class]="heading">Foto de perfil</h2>
+            <span class="text-ink-muted text-[13px] leading-[1.45]"
+              >Os clientes veem esta foto. Remova se for imprópria ou se não mostrar a pessoa.</span
+            >
+          </div>
+          <button
+            type="button"
+            zfButton="outline"
+            class="text-danger px-4"
+            (click)="desk.askTakeDown()"
+          >
+            Remover foto
+          </button>
+        </section>
       }
 
       <section [class]="section" aria-labelledby="case-data">

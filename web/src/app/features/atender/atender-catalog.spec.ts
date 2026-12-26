@@ -1,9 +1,7 @@
 import { SERVICES } from '../home/home-content';
 import {
   ABOUT_MAX_LENGTH,
-  DOCUMENT_MAX_BYTES,
   DOCUMENT_SLOTS,
-  DOCUMENT_TYPES_ACCEPTED,
   OFFERED_SERVICES,
   SERVED_CITIES,
 } from './atender-catalog';
@@ -63,10 +61,5 @@ describe('the Atender catalog', () => {
       'Comprovante de residência',
     ]);
     expect(DOCUMENT_SLOTS.every((slot) => slot.hint.endsWith('.'))).toBe(true);
-  });
-
-  it('takes JPG and PNG up to 10 MB, like the API', () => {
-    expect(DOCUMENT_TYPES_ACCEPTED).toEqual(['image/jpeg', 'image/png']);
-    expect(DOCUMENT_MAX_BYTES).toBe(10 * 1024 * 1024);
   });
 });

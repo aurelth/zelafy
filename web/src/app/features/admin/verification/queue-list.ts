@@ -7,6 +7,7 @@ import { CaseStatus, QueueItem, QueueStatus } from './verification.models';
 
 interface Row {
   readonly id: string;
+  readonly photoId: string | null;
   readonly name: string;
   readonly status: CaseStatus;
   readonly chip: ChipKind;
@@ -25,7 +26,7 @@ const WHEN_PREFIX: Readonly<Record<QueueStatus, string>> = {
 
 /**
  * A lista de cadastros da aba aberta (quadros aprovados em 2026-12-17): cada linha é um link que abre o
- * cadastro (`?cadastro=`), com as iniciais, o nome curto, os serviços, há quanto tempo e o selo do estado. Na fila,
+ * cadastro (`?cadastro=`), com a foto (ou as iniciais), o nome curto, os serviços, há quanto tempo e o selo do estado. Na fila,
  * quem espera há mais de 24 h ganha o selo laranja "Mais de 24 h". O cadastro aberto (no computador) tem borda de 2 px.
  */
 @Component({
@@ -44,7 +45,12 @@ const WHEN_PREFIX: Readonly<Record<QueueStatus, string>> = {
         [attr.aria-current]="row.selected ? 'true' : null"
         (click)="desk.notice.set(null)"
       >
-        <zf-person-avatar [name]="row.name" [status]="row.status" />
+        <zf-person-avatar
+          [userId]="row.id"
+          [photoId]="row.photoId"
+          [name]="row.name"
+          [status]="row.status"
+        />
         <span class="flex min-w-0 flex-1 flex-col gap-1">
           <span class="flex items-center justify-between gap-2.5">
             <span class="text-base font-bold">{{ row.name }}</span>
@@ -75,6 +81,7 @@ export class QueueList {
       tab === 'in-review' && isLate(item.submittedAt, now) ? LATE_CHIP : STATUS_CHIPS[tab];
     return {
       id: item.userId,
+      photoId: item.photoId,
       name: item.shortName,
       status: tab,
       chip: chip.kind,

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Modules\Marketplace\Zelafy.Marketplace.Infrastructure\Zelafy.Marketplace.Infrastructure.csproj" />
     <ProjectReference Include="..\Zelafy.Persistence\Zelafy.Persistence.csproj" />
     <ProjectReference Include="..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />
+    <ProjectReference Include="..\Zelafy.Storage\Zelafy.Storage.csproj" />
   </ItemGroup>
 
   <ItemGroup>

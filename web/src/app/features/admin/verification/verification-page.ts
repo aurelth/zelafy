@@ -4,13 +4,14 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Notice } from '../../../shared/ui/notice/notice';
-import { initials } from '../../../shared/util/person';
+import { Overlay } from '../../../shared/ui/overlay/overlay';
+import { RemovePhoto } from '../../../shared/ui/remove-photo/remove-photo';
 import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
 import { AdjustForm } from './adjust-form';
 import { AdminShell } from './admin-shell';
 import { ApprovalConfirm } from './approval-confirm';
 import { CaseView } from './case-view';
-import { Overlay } from './overlay';
+import { PeoplePhotos } from './people-photos';
 import { PhotoZoom, ZoomPhoto } from './photo-zoom';
 import { QueueList } from './queue-list';
 import { TAB_PARAMS, VerificationDesk } from './verification-desk';
@@ -81,12 +82,12 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
     Overlay,
     PhotoZoom,
     QueueList,
+    RemovePhoto,
   ],
-  providers: [VerificationDesk],
+  providers: [PeoplePhotos, VerificationDesk],
   template: `
     <zf-admin-shell
       [inReview]="desk.counts()?.inReview ?? null"
-      [initials]="who()"
       [topBar]="wide() || !desk.selectedId()"
       (signOut)="auth.signOut()"
     >
@@ -115,7 +116,7 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
                 Verificação de profissionais
               </h1>
             </div>
-            <zf-admin-who [initials]="who()" />
+            <zf-admin-who />
           </div>
         } @else {
           <div class="flex flex-col gap-0.5">
@@ -277,6 +278,17 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
         <zf-adjust-form />
       </zf-overlay>
     }
+    @if (desk.takingDown()) {
+      <zf-remove-photo
+        [title]="'Remover a foto de ' + (desk.caseData()?.shortName ?? '') + '?'"
+        [busy]="desk.busy()"
+        [failed]="desk.takeDownFailed()"
+        (confirmed)="desk.takeDownPhoto()"
+        (closed)="desk.takingDown.set(false)"
+        >No lugar dela voltam as iniciais do nome. A pessoa vê o aviso em “Editar perfil” e pode
+        enviar outra.</zf-remove-photo
+      >
+    }
     @if (desk.enlarged(); as type) {
       <zf-photo-zoom
         [photos]="zoomPhotos()"
@@ -294,7 +306,6 @@ export class VerificationPage {
   protected readonly wide = this.desk.isWide;
   protected readonly card = CARD;
 
-  protected readonly who = computed(() => initials(this.auth.user()?.name));
   protected readonly empty = computed(() => EMPTY[this.desk.tab()]);
   protected readonly currentParam = computed(() => TAB_PARAMS[this.desk.tab()]);
 

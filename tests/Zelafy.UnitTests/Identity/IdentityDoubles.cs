@@ -131,6 +131,23 @@ internal sealed class InMemoryUsers : IUserRepository
         ProfilesUpdated.Add(user);
         return Task.CompletedTask;
     }
+
+    /// <summary>O que foi entregue para gravar a foto de perfil.</summary>
+    public List<User> PhotosUpdated { get; } = [];
+
+    /// <summary>Gravar a foto falha: o banco caiu depois de o arquivo novo já estar guardado.</summary>
+    public bool FailOnPhoto { get; set; }
+
+    public Task UpdatePhoto(User user, CancellationToken cancellationToken)
+    {
+        if (FailOnPhoto)
+        {
+            throw new InvalidOperationException("banco fora do ar");
+        }
+
+        PhotosUpdated.Add(user);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class InMemorySessions : ISessionRepository

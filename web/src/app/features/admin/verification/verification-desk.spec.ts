@@ -27,6 +27,7 @@ const item = (userId: string, shortName: string): QueueItem => ({
   cities: ['blumenau'],
   submittedAt: '2026-12-15T17:08:00Z',
   reviewedAt: null,
+  photoId: null,
 });
 
 const queueOf = (...items: QueueItem[]): VerificationQueue => ({
@@ -50,6 +51,7 @@ const caseOf = (
   submittedAt: '2026-12-15T17:08:00Z',
   reviewedAt: null,
   reviewedBy: null,
+  photoId: null,
   documents: TYPES.map((type) => ({
     type,
     fileName: `${type}.jpg`,

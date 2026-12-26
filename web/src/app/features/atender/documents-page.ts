@@ -6,7 +6,8 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
-import { DOCUMENT_MAX_BYTES, DOCUMENT_SLOTS, DOCUMENT_TYPES_ACCEPTED } from './atender-catalog';
+import { imageFileProblem } from '../../shared/util/image-file';
+import { DOCUMENT_SLOTS } from './atender-catalog';
 import { DocumentBusy, DocumentCard } from './document-card';
 import { ProfessionalProfileApi } from './professional-profile.api';
 import { DocumentType, Verification, VerificationDocument } from './professional-profile.models';
@@ -213,9 +214,9 @@ export class DocumentsPage {
       return;
     }
     this.submitProblem.set(null);
-    const refusal = this.precheck(file);
-    if (refusal) {
-      this.setProblem(type, refusal);
+    const problem = imageFileProblem(file);
+    if (problem !== null) {
+      this.setProblem(type, problem === 'type' ? WRONG_FORMAT : TOO_LARGE);
       return;
     }
     await this.run(type, 'uploading', () => this.api.uploadDocument(type, file), OFFLINE_UPLOAD);
@@ -250,14 +251,6 @@ export class DocumentsPage {
     } finally {
       this.sending.set(false);
     }
-  }
-
-  /** A foto só vai se for JPG ou PNG de até 10 MB; a API confere de novo, a tela só poupa a viagem. */
-  private precheck(file: File): string | null {
-    if (!(DOCUMENT_TYPES_ACCEPTED as readonly string[]).includes(file.type)) {
-      return WRONG_FORMAT;
-    }
-    return file.size > DOCUMENT_MAX_BYTES ? TOO_LARGE : null;
   }
 
   /**

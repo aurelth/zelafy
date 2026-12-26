@@ -40,6 +40,12 @@ describe('EditProfilePage', () => {
       expectBackLinks(h, { href: '/perfil', ariaLabel: 'Voltar para o Perfil', webText: 'Perfil' });
     });
 
+    it('has the photo above the name, out of the form: it is saved on its own', () => {
+      const card = h.$('zf-photo-card')!;
+      expect(card.closest('form')).toBeNull();
+      expect(card.nextElementSibling).toBe(h.$('form'));
+    });
+
     it('shows the name as a field to edit, filled with the name of today', () => {
       expect(textOf(h.$('label[for]')!)).toBe('Nome completo');
       expect(nameInput().value).toBe('Marina Souza');

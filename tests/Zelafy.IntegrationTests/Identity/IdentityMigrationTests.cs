@@ -36,8 +36,8 @@ public class IdentityMigrationTests
         (await Count(
             database,
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'identity' "
-            + "AND table_name IN ('users', 'login_challenges', 'user_sessions', 'migrations_history')"))
-            .Should().Be(4);
+            + "AND table_name IN ('users', 'login_challenges', 'user_sessions', 'discarded_photos', 'migrations_history')"))
+            .Should().Be(5);
         (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -131,6 +131,10 @@ public class IdentityMigrationTests
         (await TypeOf("users", "roles")).Should().Be("ARRAY");
         (await TypeOf("users", "terms_version")).Should().Be("character varying");
         (await TypeOf("users", "terms_accepted_at")).Should().Be("timestamp with time zone");
+        (await TypeOf("users", "photo_id")).Should().Be("uuid");
+        (await TypeOf("users", "photo_removed_by_team")).Should().Be("boolean");
+        (await TypeOf("discarded_photos", "storage_key")).Should().Be("character varying");
+        (await TypeOf("discarded_photos", "discarded_at")).Should().Be("timestamp with time zone");
         (await TypeOf("login_challenges", "code_hash")).Should().Be("character varying");
         (await TypeOf("login_challenges", "failed_attempts")).Should().Be("integer");
         (await TypeOf("login_challenges", "locked_until")).Should().Be("timestamp with time zone");
@@ -160,7 +164,8 @@ public class IdentityMigrationTests
         (await Count(database, "SELECT count(*) FROM identity.migrations_history")).Should().Be(MigrationCount);
         (await Count(
             database,
-            "SELECT count(*) FROM identity.users WHERE name IS NULL AND terms_version IS NULL AND terms_accepted_at IS NULL AND cardinality(roles) = 0"))
+            "SELECT count(*) FROM identity.users WHERE name IS NULL AND terms_version IS NULL AND terms_accepted_at IS NULL AND cardinality(roles) = 0 "
+            + "AND photo_id IS NULL AND NOT photo_removed_by_team"))
             .Should().Be(1);
 
         await using var scope = host.CreateScope();

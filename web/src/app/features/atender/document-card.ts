@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
 import { formatFileSize } from '../../shared/util/file-size';
-import { DOCUMENT_TYPES_ACCEPTED } from './atender-catalog';
+import { IMAGE_TYPES_ACCEPTED, takeFile } from '../../shared/util/image-file';
 import { VerificationDocument } from './professional-profile.models';
 
 /** O que o cartão está fazendo com a foto agora: mandando para a API ou tirando de lá. */
@@ -120,16 +120,13 @@ export class DocumentCard {
   readonly picked = output<File>();
   readonly removed = output();
 
-  protected readonly accepted = DOCUMENT_TYPES_ACCEPTED.join(',');
+  protected readonly accepted = IMAGE_TYPES_ACCEPTED.join(',');
   protected readonly dragging = signal(false);
   protected readonly titleId = computed(() => `document-${this.code()}-title`);
   protected readonly formatSize = formatFileSize;
 
   protected chosen(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.item(0);
-    // Limpa a escolha para a mesma foto poder ser escolhida de novo depois de recusada ou removida.
-    input.value = '';
+    const file = takeFile(event);
     if (file) {
       this.picked.emit(file);
     }

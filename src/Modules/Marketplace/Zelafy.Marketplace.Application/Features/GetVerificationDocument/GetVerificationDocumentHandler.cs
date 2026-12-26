@@ -3,13 +3,14 @@ using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Results;
+using Zelafy.SharedKernel.Storage;
 
 namespace Zelafy.Marketplace.Application.Features.GetVerificationDocument;
 
 internal sealed class GetVerificationDocumentHandler(
     IProfessionalProfileRepository profiles,
     IVerificationDocumentRepository documents,
-    IDocumentStorage storage,
+    IFileStorage storage,
     ILogger<GetVerificationDocumentHandler> logger)
     : IQueryHandler<GetVerificationDocumentQuery, VerificationDocumentContent>
 {

@@ -10,7 +10,9 @@ using Zelafy.Identity.Application.Features.VerifyLoginCode;
 using Zelafy.Identity.Domain;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Results;
+using Zelafy.SharedKernel.Storage;
 using Zelafy.UnitTests.SharedKernel.Cqrs.Behaviors;
+using Zelafy.UnitTests.Storage;
 
 namespace Zelafy.UnitTests.Identity;
 
@@ -32,6 +34,8 @@ public sealed class IdentityPipelineTests : IDisposable
         services.AddSingleton<ILoginChallengeRepository>(_world.Challenges);
         services.AddSingleton<IUserRepository>(_world.Users);
         services.AddSingleton<ISessionRepository>(_world.Sessions);
+        services.AddSingleton<IDiscardedPhotoRepository>(new InMemoryDiscards());
+        services.AddSingleton<IFileStorage>(new InMemoryStorage());
         services.AddSingleton<IOtpSender>(_world.Sender);
         services.AddSingleton<ITextSender>(new RecordingTextSender());
         services.AddSingleton<IOtpCodes>(_world.Codes);

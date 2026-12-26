@@ -98,6 +98,16 @@ namespace Zelafy.Identity.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(14)")
                         .HasColumnName("phone");
 
+                    b.Property<Guid?>("PhotoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("photo_id");
+
+                    b.Property<bool>("PhotoRemovedByTeam")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("photo_removed_by_team");
+
                     b.PrimitiveCollection<string[]>("Roles")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -172,6 +182,26 @@ namespace Zelafy.Identity.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_user_sessions_user_id");
 
                     b.ToTable("user_sessions", "identity");
+                });
+
+            modelBuilder.Entity("Zelafy.Identity.Infrastructure.Data.DiscardedPhoto", b =>
+                {
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTimeOffset>("DiscardedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("discarded_at");
+
+                    b.HasKey("StorageKey")
+                        .HasName("pk_discarded_photos");
+
+                    b.HasIndex("DiscardedAt")
+                        .HasDatabaseName("ix_discarded_photos_discarded_at");
+
+                    b.ToTable("discarded_photos", "identity");
                 });
 
             modelBuilder.Entity("Zelafy.Identity.Domain.UserSession", b =>

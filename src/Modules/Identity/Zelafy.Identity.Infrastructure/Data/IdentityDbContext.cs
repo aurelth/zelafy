@@ -14,6 +14,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
 
     public DbSet<UserSession> Sessions => Set<UserSession>();
 
+    public DbSet<DiscardedPhoto> DiscardedPhotos => Set<DiscardedPhoto>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

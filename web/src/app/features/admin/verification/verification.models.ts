@@ -20,6 +20,8 @@ export interface QueueItem {
   readonly submittedAt: string | null;
   /** Quando a equipe decidiu (nulo enquanto ninguém decidiu). */
   readonly reviewedAt: string | null;
+  /** Qual é a foto de perfil (muda a cada troca), ou nulo sem foto. */
+  readonly photoId: string | null;
 }
 
 /** GET /api/admin/verifications?status=: a lista da aba (até 100) e os números das três abas. */
@@ -57,6 +59,7 @@ export interface VerificationCase {
   readonly reviewedAt: string | null;
   /** O nome curto de quem decidiu, ou nulo se ninguém decidiu ainda. */
   readonly reviewedBy: string | null;
+  readonly photoId: string | null;
   readonly documents: readonly CaseDocument[];
 }
 

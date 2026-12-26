@@ -2,8 +2,9 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Zelafy.IntegrationTests.Admin;
 using Zelafy.IntegrationTests.Identity;
-using Zelafy.Marketplace.Application.Abstractions;
-using Zelafy.Marketplace.Infrastructure.Storage;
+using Zelafy.IntegrationTests.Storage;
+using Zelafy.SharedKernel.Storage;
+using Zelafy.Storage;
 using Zelafy.TestSupport;
 
 namespace Zelafy.IntegrationTests.Marketplace;
@@ -54,7 +55,7 @@ public class S3VerificationFlowTests(S3ApiFixture fixture) : IClassFixture<S3Api
     [Fact]
     public void TheApiUsesTheS3Storage_NotTheMemoryOne()
     {
-        Factory.Services.GetRequiredService<IDocumentStorage>().Should().BeOfType<S3DocumentStorage>();
+        Factory.Services.GetRequiredService<IFileStorage>().Should().BeOfType<S3FileStorage>();
     }
 
     [Fact]
@@ -93,6 +94,25 @@ public class S3VerificationFlowTests(S3ApiFixture fixture) : IClassFixture<S3Api
 
         (await person.Client.RemoveDocument(person.AccessToken, "selfie")).StatusCode.Should().Be(HttpStatusCode.OK);
         S3.Keys().Should().NotContain(key => key.StartsWith(prefix, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheProfilePhoto_LandsInItsOwnFolderOfTheSameBucket_AndIsReplacedAndRemovedThere()
+    {
+        var person = await MarketplaceSignIn.SignIn(Factory);
+        var prefix = $"profile-photos/{person.UserId:N}/";
+        List<string> Keys() => [.. S3.Keys().Where(key => key.StartsWith(prefix, StringComparison.Ordinal))];
+
+        (await person.Client.UploadPhoto(person.AccessToken, JpegFile.SquareWithMetadata("GPS"))).StatusCode.Should().Be(HttpStatusCode.OK);
+        var first = Keys().Should().ContainSingle().Subject;
+        S3.Find(first)!.Content.Should().Equal(JpegFile.Square());
+        (await (await person.Client.Get("/api/profile/photo", person.AccessToken)).Content.ReadAsByteArrayAsync()).Should().Equal(JpegFile.Square());
+
+        (await person.Client.UploadPhoto(person.AccessToken, JpegFile.Square(256))).StatusCode.Should().Be(HttpStatusCode.OK);
+        Keys().Should().ContainSingle().Which.Should().NotBe(first);
+
+        (await person.Client.Delete("/api/profile/photo", person.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
+        Keys().Should().BeEmpty();
     }
 
     [Fact]

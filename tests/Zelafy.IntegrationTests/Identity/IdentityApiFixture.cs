@@ -136,18 +136,25 @@ internal sealed class LoginClient(HttpClient http)
         => Send(HttpMethod.Put, "/api/marketplace/professional-profile", body, bearer);
 
     /// <summary>Envia a foto de um documento de quem está logado, como o formulário do navegador: um campo "file" em multipart.</summary>
-    public async Task<HttpResponseMessage> UploadDocument(
+    public Task<HttpResponseMessage> UploadDocument(
         string? bearer,
         string type,
         byte[] bytes,
         string fileName = "foto.jpg",
         string contentType = "image/jpeg",
         string field = "file")
+        => Upload($"/api/marketplace/professional-profile/documents/{type}", bearer, bytes, fileName, contentType, field);
+
+    /// <summary>Põe (ou troca) a foto de perfil de quem está logado, já recortada, como a tela manda.</summary>
+    public Task<HttpResponseMessage> UploadPhoto(string? bearer, byte[] bytes, string field = "file")
+        => Upload("/api/profile/photo", bearer, bytes, "foto.jpg", "image/jpeg", field);
+
+    private async Task<HttpResponseMessage> Upload(string path, string? bearer, byte[] bytes, string fileName, string contentType, string field)
     {
         using var part = new ByteArrayContent(bytes);
         part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
         using var form = new MultipartFormDataContent { { part, field, fileName } };
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/marketplace/professional-profile/documents/{type}") { Content = form };
+        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = form };
         if (bearer is not null)
         {
             request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
@@ -167,6 +174,8 @@ internal sealed class LoginClient(HttpClient http)
     public Task<HttpResponseMessage> Post(string path, object? body, string? bearer = null) => Send(HttpMethod.Post, path, body, bearer);
 
     public Task<HttpResponseMessage> Get(string path, string? bearer = null) => Send(HttpMethod.Get, path, body: null, bearer);
+
+    public Task<HttpResponseMessage> Delete(string path, string? bearer = null) => Send(HttpMethod.Delete, path, body: null, bearer);
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)
     {

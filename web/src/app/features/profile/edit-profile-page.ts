@@ -10,6 +10,7 @@ import { Notice } from '../../shared/ui/notice/notice';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TextField } from '../../shared/ui/text-field/text-field';
+import { PhotoCard } from './photo-card';
 import { RoleChips } from './role-chips';
 
 type NameProblem = 'empty' | 'invalid';
@@ -18,7 +19,7 @@ const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 80;
 
 /**
- * "Editar perfil" (desenho aprovado em 2026-12-15): o nome pode ser trocado; o celular aparece trancado (ele é o
+ * "Editar perfil" (desenho aprovado em 2026-12-15): no alto a foto (2026-12-26), que se salva sozinha; o nome pode ser trocado; o celular aparece trancado (ele é o
  * acesso da conta e só o suporte troca) e o tipo de conta só é mostrado. Sem barra de abas no celular: a tela é
  * uma continuação do Perfil, com o botão de voltar no lugar do título solto.
  *
@@ -27,7 +28,17 @@ const NAME_MAX_LENGTH = 80;
 @Component({
   selector: 'zf-edit-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, Notice, RoleChips, RouterLink, SiteFooter, SiteHeader, TextField],
+  imports: [
+    Button,
+    Icon,
+    Notice,
+    PhotoCard,
+    RoleChips,
+    RouterLink,
+    SiteFooter,
+    SiteHeader,
+    TextField,
+  ],
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
     <zf-site-header />
@@ -55,6 +66,7 @@ const NAME_MAX_LENGTH = 80;
       </div>
 
       @if (auth.user(); as user) {
+        <zf-photo-card />
         <form class="flex flex-col gap-4 md:gap-5" novalidate (submit)="submit($event)">
           <div class="flex flex-col gap-1.5">
             <zf-text-field
