@@ -204,7 +204,7 @@ import {
                 </span>
               </div>
               <span
-                class="bg-verified text-on-verified flex h-7 flex-none items-center rounded-[14px] px-3 text-xs font-bold"
+                class="bg-info text-on-info flex h-7 flex-none items-center rounded-[14px] px-3 text-xs font-bold"
               >
                 {{ quotes.items.length }} orçamentos
               </span>
@@ -223,11 +223,14 @@ import {
                     <span class="text-ink-muted flex items-center gap-1.5 text-xs font-semibold">
                       <zf-icon
                         name="shield-check"
-                        class="text-link"
+                        class="text-on-verified"
                         [size]="14"
                         [strokeWidth]="2.2"
                       />
-                      Verificado · prazo: {{ quote.deadline }}
+                      <span
+                        ><b class="text-on-verified font-bold">Verificado</b> · prazo:
+                        {{ quote.deadline }}</span
+                      >
                     </span>
                   </div>
                   <span class="flex-none text-[22px] font-extrabold tracking-[-0.02em]">

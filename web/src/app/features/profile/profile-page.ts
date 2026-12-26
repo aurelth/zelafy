@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
-import { isAdmin, isProfessional, roleLabels } from '../../core/auth/roles';
+import { isAdmin, isProfessional } from '../../core/auth/roles';
 import { toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -25,6 +25,7 @@ import { ProfessionalProfileApi } from '../atender/professional-profile.api';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
 import { AdminCard } from './admin-card';
 import { ProfessionalCard } from './professional-card';
+import { RoleChips } from './role-chips';
 import { VerificationCard } from './verification-card';
 
 /** A leitura do perfil de profissional: `missing` é o 404 (tem o papel, mas ainda não salvou o passo 1 do Atender). */
@@ -53,6 +54,7 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
     NgTemplateOutlet,
     Notice,
     ProfessionalCard,
+    RoleChips,
     RouterLink,
     SiteFooter,
     SiteHeader,
@@ -92,15 +94,7 @@ type ProfessionalPhase = 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
           </span>
           @if (auth.user(); as user) {
             <span class="text-ink-muted text-sm leading-[normal]">{{ user.maskedPhone }}</span>
-            <ul class="m-0 mt-0.5 flex list-none flex-wrap gap-1.5 p-0">
-              @for (role of roles(); track role) {
-                <li
-                  class="bg-chip text-on-chip flex h-[26px] items-center rounded-[13px] px-2.5 text-xs font-bold"
-                >
-                  {{ role }}
-                </li>
-              }
-            </ul>
+            <zf-role-chips class="mt-0.5" [roles]="user.roles" />
           } @else {
             <span class="text-ink-muted text-sm">Não deu para carregar seus dados agora.</span>
           }
@@ -223,7 +217,6 @@ export class ProfilePage {
   protected readonly dividedRow = `${this.row} border-line border-t`;
 
   protected readonly letters = computed(() => initials(this.auth.user()?.name));
-  protected readonly roles = computed(() => roleLabels(this.auth.user()?.roles));
   protected readonly isAdminUser = computed(() => isAdmin(this.auth.user()?.roles));
   protected readonly professional = signal<ProfessionalPhase>('idle');
   protected readonly profile = signal<ProfessionalProfile | null>(null);

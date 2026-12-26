@@ -107,6 +107,8 @@ export class VerificationDesk {
   readonly casePhase = this.casePhaseState.asReadonly();
   readonly caseData = this.caseState.asReadonly();
   readonly photos = this.photosState.asReadonly();
+  /** O documento aberto na janela de zoom, ou nulo com ela fechada. */
+  readonly enlarged = signal<DocumentType | null>(null);
 
   // A conferência e as decisões.
   private readonly checkedState = signal<readonly boolean[]>(CONFERENCE_ITEMS.map(() => false));
@@ -263,6 +265,7 @@ export class VerificationDesk {
   /** Zera a conferência, o motivo e as janelas: cada cadastro começa do zero. */
   private resetWork(): void {
     this.checkedState.set(CONFERENCE_ITEMS.map(() => false));
+    this.enlarged.set(null);
     this.confirming.set(false);
     this.adjusting.set(false);
     this.note.set('');
@@ -323,12 +326,15 @@ export class VerificationDesk {
     this.photosState.set({});
   }
 
-  /** "Ampliar": abre a foto que já está na tela numa aba nova, sem baixar de novo. */
+  /** "Ampliar": abre a janela de zoom com a foto que já está na tela, sem baixar de novo. */
   openPhoto(type: DocumentType): void {
-    const photo = this.photosState()[type];
-    if (photo?.state === 'ready') {
-      window.open(photo.url, '_blank', 'noopener');
+    if (this.photosState()[type]?.state === 'ready') {
+      this.enlarged.set(type);
     }
+  }
+
+  closePhoto(): void {
+    this.enlarged.set(null);
   }
 
   // ---- A conferência ------------------------------------------------------------------------------------------

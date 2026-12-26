@@ -98,6 +98,9 @@ const ICONS = {
   warning: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17.2v.1'],
   layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
   menu: ['M4 7h16M4 12h16M4 17h16'],
+  // A janela de zoom das fotos (aprovada em 2026-12-26).
+  plus: ['M12 5v14', 'M5 12h14'],
+  minus: ['M5 12h14'],
   'id-front': [
     'M3 6h18v12H3z',
     'M9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../../core/auth/auth.api';
 import { AuthStore } from '../../core/auth/auth.store';
-import { isProfessional, roleLabels } from '../../core/auth/roles';
+import { isProfessional } from '../../core/auth/roles';
 import { toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -10,6 +10,7 @@ import { Notice } from '../../shared/ui/notice/notice';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TextField } from '../../shared/ui/text-field/text-field';
+import { RoleChips } from './role-chips';
 
 type NameProblem = 'empty' | 'invalid';
 
@@ -26,7 +27,7 @@ const NAME_MAX_LENGTH = 80;
 @Component({
   selector: 'zf-edit-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, Notice, RouterLink, SiteFooter, SiteHeader, TextField],
+  imports: [Button, Icon, Notice, RoleChips, RouterLink, SiteFooter, SiteHeader, TextField],
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
     <zf-site-header />
@@ -102,15 +103,7 @@ const NAME_MAX_LENGTH = 80;
             <span id="account-type" class="text-sm leading-[normal] font-extrabold"
               >Tipo de conta</span
             >
-            <ul class="m-0 flex list-none gap-1.5 p-0">
-              @for (role of roles(); track role) {
-                <li
-                  class="bg-chip text-on-chip flex h-[26px] items-center rounded-[13px] px-2.5 text-xs font-bold"
-                >
-                  {{ role }}
-                </li>
-              }
-            </ul>
+            <zf-role-chips [roles]="roles()" />
             @if (!professional()) {
               <span class="text-ink-muted text-[13px] leading-[1.4]">
                 Para atender clientes, use “Quero atender” no seu perfil.
@@ -163,7 +156,7 @@ export class EditProfilePage {
   protected readonly busy = signal(false);
 
   protected readonly name = computed(() => this.draft() ?? this.auth.user()?.name ?? '');
-  protected readonly roles = computed(() => roleLabels(this.auth.user()?.roles));
+  protected readonly roles = computed(() => this.auth.user()?.roles ?? []);
   protected readonly professional = computed(() => isProfessional(this.auth.user()?.roles));
 
   protected readonly nameText = computed(() => {

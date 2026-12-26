@@ -1,5 +1,7 @@
+import { formatFileSize } from '../../../shared/util/file-size';
 import { SERVED_CITIES } from '../../atender/atender-catalog';
 import { SERVICES } from '../../home/home-content';
+import { CaseDocument } from './verification.models';
 
 /**
  * Datas e textos curtos da tela do Admin, como nos quadros aprovados em 2026-12-17. As horas são sempre as de
@@ -106,3 +108,7 @@ export function cityNames(codes: readonly string[]): string {
 export function endSentence(text: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`;
 }
+
+/** "IMG_2041.jpg · 2,4 MB": o arquivo de um documento e o seu tamanho. */
+export const documentMeta = (document: CaseDocument): string =>
+  `${document.fileName} · ${formatFileSize(document.sizeBytes)}`;

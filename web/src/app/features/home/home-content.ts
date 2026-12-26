@@ -126,7 +126,7 @@ export const TRUST: readonly { readonly title: string; readonly text: string }[]
 export const AVATAR_TONES = {
   soft: 'bg-surface-soft text-ink',
   accent: 'bg-accent-soft text-on-accent',
-  verified: 'bg-verified text-on-verified',
+  info: 'bg-info text-on-info',
 } as const;
 
 export interface ExampleQuote {
@@ -160,7 +160,7 @@ export const QUOTES = {
   items: [
     { initials: 'RP', name: 'Rafael P.', deadline: 'amanhã', price: 'R$ 380', tone: 'soft' },
     { initials: 'MS', name: 'Marcos S.', deadline: '2 dias', price: 'R$ 350', tone: 'accent' },
-    { initials: 'DL', name: 'Diego L.', deadline: 'sexta', price: 'R$ 420', tone: 'verified' },
+    { initials: 'DL', name: 'Diego L.', deadline: 'sexta', price: 'R$ 420', tone: 'info' },
   ] as readonly ExampleQuote[],
 };
 

@@ -14,8 +14,8 @@ const ICONS: Readonly<Record<DocumentType, IconName>> = {
 
 /**
  * Um dos quatro documentos do cadastro: o quadrado com a foto (ou o ícone, enquanto ela carrega ou se não
- * carregou), o nome do documento, o arquivo com o tamanho e a ação "Ampliar". A foto abre numa aba nova. No
- * celular (`compact`) o quadrado é menor e a ação é o toque na própria foto.
+ * carregou), o nome do documento, o arquivo com o tamanho e a ação "Ampliar". A foto abre na
+ * janela de zoom (`PhotoZoom`). No celular (`compact`) o quadrado é menor e a ação é o toque na própria foto.
  */
 @Component({
   selector: 'zf-document-tile',
@@ -25,7 +25,7 @@ const ICONS: Readonly<Record<DocumentType, IconName>> = {
   template: `
     <button
       type="button"
-      class="bg-verified text-link dark:bg-surface-soft flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[14px] p-0"
+      class="bg-info text-link dark:bg-surface-soft flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-[14px] p-0"
       [class]="compact() ? 'h-[110px]' : 'h-[150px]'"
       [attr.aria-label]="'Ampliar: ' + slot().title"
       [attr.aria-disabled]="ready() ? null : 'true'"

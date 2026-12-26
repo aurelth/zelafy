@@ -31,6 +31,7 @@ describe('Chip', () => {
     ['soft', 'bg-chip', 'h-8'],
     ['accent', 'bg-accent', 'h-[26px]'],
     ['badge', 'bg-accent', 'h-[30px]'],
+    ['info', 'bg-info', 'h-[26px]'],
     ['verified', 'bg-verified', 'h-[26px]'],
   ] as const)('has the %s look', async (tone, color, height) => {
     const chip = await render(tone);

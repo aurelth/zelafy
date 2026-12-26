@@ -86,7 +86,7 @@ export class PersonAvatar {
   host: { class: 'flex items-center' },
   template: `
     <span
-      class="bg-verified text-on-verified flex items-center rounded-2xl font-bold whitespace-nowrap"
+      class="bg-accent text-on-accent flex items-center rounded-2xl font-bold whitespace-nowrap"
       [class]="compact() ? 'h-[30px] px-2.5 text-xs' : 'h-8 px-3 text-[13px]'"
       >Administração</span
     >
