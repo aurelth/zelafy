@@ -58,7 +58,7 @@ describe('ForProfessionalsPage', () => {
       const card = (await render()).querySelector('#topo .bg-panel')!;
 
       expect(textOf(card)).toContain(EXAMPLE_PROFILE.title);
-      expect(textOf(card)).toContain(EXAMPLE_PROFILE.badge);
+      expect(textOf(card.querySelector('zf-chip.bg-verified')!)).toBe(EXAMPLE_PROFILE.badge);
       expect(textOf(card)).toContain(EXAMPLE_PROFILE.summary);
       expect([...card.querySelectorAll('ul li')].map(textOf)).toEqual([...EXAMPLE_PROFILE.tags]);
       expect(textOf(card)).toContain(EXAMPLE_PROFILE.request.name);

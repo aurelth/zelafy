@@ -26,8 +26,12 @@
   --zf-accent-soft: #fff1b8; // o texto sobre ele usa --zf-on-accent, nos dois temas
   --zf-on-accent: #0c1343;
 
-  --zf-verified-bg: #e3e8ff;
-  --zf-verified-text: #2b2e9e;
+  // O verde do que foi conferido: "Verificado", "Cadastro aprovado", "Documento verificado" e o selo "Profissional
+  // verificado" (aprovado em 2026-12-26). O azul que fazia esse papel virou --zf-info: avisos neutros e a etiqueta "Cliente".
+  --zf-verified-bg: #def2e6;
+  --zf-verified-text: #14632f;
+  --zf-info-bg: #e3e8ff;
+  --zf-info-text: #2b2e9e;
   --zf-chip-bg: #f0f2fa;
   --zf-chip-text: #3a3f63;
 
@@ -76,8 +80,10 @@
   --zf-link: #9ea4ff;
   --zf-on-link: #0c1343;
 
-  --zf-verified-bg: #262f8f;
-  --zf-verified-text: #c9ceff;
+  --zf-verified-bg: #17503f;
+  --zf-verified-text: #a5ebc0;
+  --zf-info-bg: #262f8f;
+  --zf-info-text: #c9ceff;
   --zf-chip-bg: #1f2870;
   --zf-chip-text: #c9d2f5;
 

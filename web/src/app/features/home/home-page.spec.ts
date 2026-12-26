@@ -195,6 +195,16 @@ describe('HomePage', () => {
       expect(QUOTES.items).toHaveLength(3);
     });
 
+    it('writes "Verificado" in the green of the seal, on the web and on the phone', async () => {
+      const page = await render('anonymous');
+
+      for (const home of [web(page), mobile(page)]) {
+        const seals = [...home.querySelectorAll('b.text-on-verified')].map(textOf);
+        expect(seals).toEqual(QUOTES.items.map(() => 'Verificado'));
+        expect(home.querySelectorAll('zf-icon.text-on-verified')).toHaveLength(seals.length);
+      }
+    });
+
     it('draws the example quotes as an illustration, not as something to click', async () => {
       const illustration = web(await render('anonymous')).querySelector<HTMLElement>(
         '#orcamentos [role="img"]',

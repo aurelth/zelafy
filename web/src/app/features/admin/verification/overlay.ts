@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -13,6 +14,17 @@ import {
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** `card`: a janela pequena de confirmar e escrever; `large`: a da foto ampliada, que no celular ocupa a tela toda. */
+export type OverlaySize = 'card' | 'large';
+
+const PANEL =
+  'bg-surface text-ink border-line flex w-full flex-col overflow-y-auto shadow-[var(--zf-popup-shadow)] outline-none md:rounded-[20px]';
+
+const PANELS: Readonly<Record<OverlaySize, string>> = {
+  card: `${PANEL} max-h-full gap-3.5 rounded-t-[24px] border px-5 pt-3 pb-6 md:w-[460px] md:max-w-full md:gap-4 md:p-7`,
+  large: `${PANEL} h-full md:h-[820px] md:max-h-full md:max-w-[1080px] md:border`,
+};
 
 /**
  * A janela por cima da tela (quadros aprovados em 2026-12-17): no computador, uma janela no centro; no celular, uma
@@ -26,6 +38,7 @@ const FOCUSABLE =
   template: `
     <div
       class="bg-scrim fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4"
+      (pointerdown)="onPress($event)"
       (click)="onBackdrop($event)"
       (keydown)="onKey($event)"
       role="presentation"
@@ -36,12 +49,14 @@ const FOCUSABLE =
         aria-modal="true"
         tabindex="-1"
         [attr.aria-labelledby]="labelledBy()"
-        class="bg-surface text-ink border-line flex max-h-full w-full flex-col gap-3.5 overflow-y-auto rounded-t-[24px] border px-5 pt-3 pb-6 shadow-[var(--zf-popup-shadow)] outline-none md:w-[460px] md:max-w-full md:gap-4 md:rounded-[20px] md:p-7"
+        [class]="panelClass()"
       >
-        <span
-          class="bg-line mx-auto h-1 w-10 flex-none rounded-sm md:hidden"
-          aria-hidden="true"
-        ></span>
+        @if (size() === 'card') {
+          <span
+            class="bg-line mx-auto h-1 w-10 flex-none rounded-sm md:hidden"
+            aria-hidden="true"
+          ></span>
+        }
         <ng-content />
       </div>
     </div>
@@ -50,7 +65,12 @@ const FOCUSABLE =
 export class Overlay {
   /** O id do título dentro da janela, que dá nome a ela para o leitor de tela. */
   readonly labelledBy = input.required<string>();
+  readonly size = input<OverlaySize>('card');
   readonly dismissed = output();
+
+  protected readonly panelClass = computed(() => PANELS[this.size()]);
+  /** O toque começou dentro da janela: soltar do lado de fora (arrastando a foto, marcando um texto) não a fecha. */
+  private pressedInside = false;
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly doc = inject(DOCUMENT);
@@ -71,8 +91,14 @@ export class Overlay {
     });
   }
 
+  protected onPress(event: PointerEvent): void {
+    this.pressedInside = event.target !== event.currentTarget;
+  }
+
   protected onBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
+    const pressedInside = this.pressedInside;
+    this.pressedInside = false;
+    if (event.target === event.currentTarget && !pressedInside) {
       this.dismissed.emit();
     }
   }

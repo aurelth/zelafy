@@ -75,7 +75,7 @@ import {
           >
             <div class="flex items-center justify-between gap-3">
               <span class="text-on-panel text-[13px] font-semibold">{{ example.title }}</span>
-              <zf-chip tone="accent">{{ example.badge }}</zf-chip>
+              <zf-chip tone="verified">{{ example.badge }}</zf-chip>
             </div>
             <div class="flex items-center gap-3.5">
               <div

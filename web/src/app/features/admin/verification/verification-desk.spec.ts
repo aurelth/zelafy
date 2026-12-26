@@ -527,28 +527,41 @@ describe('VerificationDesk', () => {
       expect(api.document).not.toHaveBeenCalled();
     });
 
-    it('opens a loaded photo in a new tab, without handing the opener over', async () => {
+    it('enlarges a loaded photo in the window of the page, without reading it again', async () => {
       const open = jest.spyOn(window, 'open').mockReturnValue(null);
       const desk = start({ cadastro: ID_A });
       await flush();
-      const selfie = desk.photos().selfie;
+      const reads = api.document.mock.calls.length;
 
       desk.openPhoto('selfie');
 
-      expect(open).toHaveBeenCalledWith((selfie as { url: string }).url, '_blank', 'noopener');
+      expect(desk.enlarged()).toBe('selfie');
+      expect(open).not.toHaveBeenCalled();
+      expect(api.document).toHaveBeenCalledTimes(reads);
+
+      desk.closePhoto();
+      expect(desk.enlarged()).toBeNull();
       open.mockRestore();
     });
 
-    it('opens nothing for a photo that is not loaded yet', async () => {
-      const open = jest.spyOn(window, 'open').mockReturnValue(null);
+    it('enlarges nothing for a photo that is not loaded yet', async () => {
       api.document.mockImplementation(() => new Promise<Blob>(() => undefined));
       const desk = start({ cadastro: ID_A });
       await flush();
 
       desk.openPhoto('selfie');
 
-      expect(open).not.toHaveBeenCalled();
-      open.mockRestore();
+      expect(desk.enlarged()).toBeNull();
+    });
+
+    it('closes the window when another case opens, so nobody sees the photo of the previous one', async () => {
+      const desk = start({ cadastro: ID_A });
+      await flush();
+      desk.openPhoto('selfie');
+
+      await desk.reloadCase();
+
+      expect(desk.enlarged()).toBeNull();
     });
   });
 

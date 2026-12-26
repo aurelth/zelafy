@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { formatFileSize } from '../../../shared/util/file-size';
 import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
 import { AdjustForm } from './adjust-form';
 import { DocumentTile } from './document-tile';
 import { CONFERENCE_ITEMS, VerificationDesk } from './verification-desk';
 import {
   cityNames,
+  documentMeta,
   dotMask,
   endSentence,
   formatDateTime,
@@ -249,6 +249,6 @@ export class CaseView {
   /** "IMG_2041.jpg · 2,4 MB" do documento deste tipo, ou nulo se não foi enviado. */
   protected metaOf(type: string): string | null {
     const document = this.desk.caseData()?.documents.find((d) => d.type === type);
-    return document ? `${document.fileName} · ${formatFileSize(document.sizeBytes)}` : null;
+    return document ? documentMeta(document) : null;
   }
 }

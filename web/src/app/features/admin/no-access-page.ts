@@ -27,7 +27,7 @@ import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
       </div>
       <div class="h-3 md:hidden"></div>
       <span
-        class="bg-verified text-on-verified flex h-8 items-center rounded-full px-3.5 text-[13px] font-bold"
+        class="bg-info text-on-info flex h-8 items-center rounded-full px-3.5 text-[13px] font-bold"
       >
         Acesso restrito
       </span>

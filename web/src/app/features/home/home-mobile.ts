@@ -101,7 +101,7 @@ const TILE_TONES = {
               <span class="text-sm font-extrabold tracking-[-0.01em]">{{ quotes.request }}</span>
             </div>
             <span
-              class="bg-verified text-on-verified flex h-[26px] flex-none items-center rounded-[13px] px-2.5 text-[11px] font-bold"
+              class="bg-info text-on-info flex h-[26px] flex-none items-center rounded-[13px] px-2.5 text-[11px] font-bold"
             >
               {{ quotes.items.length }} orçamentos
             </span>
@@ -122,11 +122,14 @@ const TILE_TONES = {
                   >
                     <zf-icon
                       name="shield-check"
-                      class="text-link"
+                      class="text-on-verified"
                       [size]="13"
                       [strokeWidth]="2.2"
                     />
-                    Verificado · prazo: {{ quote.deadline }}
+                    <span
+                      ><b class="text-on-verified font-bold">Verificado</b> · prazo:
+                      {{ quote.deadline }}</span
+                    >
                   </span>
                 </div>
                 <span class="flex-none text-[17px] font-extrabold tracking-[-0.02em]">

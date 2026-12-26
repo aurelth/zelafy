@@ -21,7 +21,7 @@ import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
         <zf-theme-toggle />
       </div>
       <span
-        class="bg-verified text-on-verified inline-flex h-8 items-center self-start rounded-full px-3 text-[13px] font-bold"
+        class="bg-info text-on-info inline-flex h-8 items-center self-start rounded-full px-3 text-[13px] font-bold"
       >
         Versão de teste
       </span>

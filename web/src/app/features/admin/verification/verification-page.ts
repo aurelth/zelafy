@@ -5,13 +5,16 @@ import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Notice } from '../../../shared/ui/notice/notice';
 import { initials } from '../../../shared/util/person';
+import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
 import { AdjustForm } from './adjust-form';
 import { AdminShell } from './admin-shell';
 import { ApprovalConfirm } from './approval-confirm';
 import { CaseView } from './case-view';
 import { Overlay } from './overlay';
+import { PhotoZoom, ZoomPhoto } from './photo-zoom';
 import { QueueList } from './queue-list';
 import { TAB_PARAMS, VerificationDesk } from './verification-desk';
+import { documentMeta } from './verification-format';
 import { AdminWho } from './verification-parts';
 import { QueueStatus } from './verification.models';
 
@@ -76,6 +79,7 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
     Notice,
     NgTemplateOutlet,
     Overlay,
+    PhotoZoom,
     QueueList,
   ],
   providers: [VerificationDesk],
@@ -273,6 +277,15 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
         <zf-adjust-form />
       </zf-overlay>
     }
+    @if (desk.enlarged(); as type) {
+      <zf-photo-zoom
+        [photos]="zoomPhotos()"
+        [current]="type"
+        (picked)="desk.enlarged.set($event)"
+        (retry)="desk.retryPhoto($event)"
+        (closed)="desk.closePhoto()"
+      />
+    }
   `,
 })
 export class VerificationPage {
@@ -284,6 +297,16 @@ export class VerificationPage {
   protected readonly who = computed(() => initials(this.auth.user()?.name));
   protected readonly empty = computed(() => EMPTY[this.desk.tab()]);
   protected readonly currentParam = computed(() => TAB_PARAMS[this.desk.tab()]);
+
+  /** Os documentos enviados, na ordem da tela, para a janela de zoom passar de um ao outro. */
+  protected readonly zoomPhotos = computed<readonly ZoomPhoto[]>(() => {
+    const documents = this.desk.caseData()?.documents ?? [];
+    const photos = this.desk.photos();
+    return DOCUMENT_SLOTS.flatMap(({ type, title }) => {
+      const document = documents.find((d) => d.type === type);
+      return document ? [{ type, title, meta: documentMeta(document), photo: photos[type] }] : [];
+    });
+  });
 
   protected readonly tabs = computed<readonly TabView[]>(() => {
     const counts = this.desk.counts();

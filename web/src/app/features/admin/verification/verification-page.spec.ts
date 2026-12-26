@@ -108,7 +108,6 @@ describe('VerificationPage', () => {
   let media: MatchMediaController;
   let harness: RouterTestingHarness;
   let page: HTMLElement;
-  let opened: jest.SpiedFunction<typeof window.open>;
 
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 4; i++) {
@@ -152,6 +151,7 @@ describe('VerificationPage', () => {
   };
   const url = (): string => TestBed.inject(Router).url;
   const detail = (): HTMLElement => $('section[aria-label="Cadastro selecionado"]')!;
+  const zoom = (): HTMLElement | null => $('zf-photo-zoom [role="dialog"]');
   const checks = (): HTMLInputElement[] => $$('input[type="checkbox"]') as HTMLInputElement[];
   const noteField = (): HTMLTextAreaElement => $('#adjust-note') as HTMLTextAreaElement;
 
@@ -176,12 +176,10 @@ describe('VerificationPage', () => {
     let n = 0;
     URL.createObjectURL = jest.fn(() => `blob:photo-${++n}`);
     URL.revokeObjectURL = jest.fn();
-    opened = jest.spyOn(window, 'open').mockReturnValue(null);
   });
 
   afterEach(() => {
     jest.useRealTimers();
-    opened.mockRestore();
     page.remove();
   });
 
@@ -193,6 +191,7 @@ describe('VerificationPage', () => {
       expect(textOf($('main')!)).toContain('Painel administrativo');
       const who = $$('zf-admin-who').find((el) => !el.closest('header'))!;
       expect(textOf(who)).toBe('Administração AT');
+      expect(who.querySelector('span')?.classList.contains('bg-accent')).toBe(true);
       expect(who.querySelector('a')?.getAttribute('href')).toBe('/perfil');
     });
 
@@ -286,14 +285,60 @@ describe('VerificationPage', () => {
       expect(tiles[0].querySelector('img')?.getAttribute('alt')).toBe('');
     });
 
-    it('opens the photo in a new tab with "Ampliar", from the button and from the picture', async () => {
+    it('opens the zoom window with "Ampliar", from the button and from the picture', async () => {
       await render();
 
       await click(byText('zf-document-tile button', 'Ampliar'));
-      await click($('zf-document-tile button[aria-label="Ampliar: Verso do documento"]'));
+      expect(textOf(zoom()!.querySelector('h2')!)).toBe('Frente do documento com foto');
+      expect(textOf(zoom()!)).toContain('1 de 4 · IMG_2041.jpg · 2,4 MB');
+      expect(zoom()!.querySelector('[data-stage] img')?.getAttribute('src')).toBe('blob:photo-1');
 
-      expect(opened).toHaveBeenNthCalledWith(1, 'blob:photo-1', '_blank', 'noopener');
-      expect(opened).toHaveBeenNthCalledWith(2, 'blob:photo-2', '_blank', 'noopener');
+      await click(zoom()!.querySelector('button[aria-label="Fechar"]'));
+      expect(zoom()).toBeNull();
+
+      await click($('zf-document-tile button[aria-label="Ampliar: Verso do documento"]'));
+      expect(zoom()!.querySelector('[data-stage] img')?.getAttribute('src')).toBe('blob:photo-2');
+      expect(api.document).toHaveBeenCalledTimes(4);
+    });
+
+    it('goes through the four documents without closing the window', async () => {
+      await render();
+      await click(byText('zf-document-tile button', 'Ampliar'));
+
+      await click(zoom()!.querySelector('button[aria-label="Próxima foto"]'));
+      expect(textOf(zoom()!)).toContain('2 de 4 · IMG_2042.jpg');
+
+      await click(zoom()!.querySelector('button[aria-label="Ver: Comprovante de residência"]'));
+      expect(textOf(zoom()!)).toContain('4 de 4 · IMG_2044.jpg');
+    });
+
+    it('loads a photo that failed from inside the window', async () => {
+      api.document.mockImplementation((_id, type) =>
+        type === 'id-back'
+          ? failing(apiFailure(500, 'http.500'))
+          : Promise.resolve(new Blob(['x'])),
+      );
+      await render();
+      await click(byText('zf-document-tile button', 'Ampliar'));
+      await click(zoom()!.querySelector('button[aria-label="Próxima foto"]'));
+      expect(zoom()!.querySelector('[data-stage]')).toBeNull();
+
+      api.document.mockImplementation(() => Promise.resolve(new Blob(['y'])));
+      await click(byText('zf-photo-zoom button', 'Não carregou. Tentar de novo'));
+
+      expect(api.document).toHaveBeenLastCalledWith(ID_CARLOS, 'id-back');
+      expect(zoom()!.querySelector('[data-stage] img')).not.toBeNull();
+    });
+
+    it('lists in the window only the documents that were sent', async () => {
+      api.get.mockImplementation((id) =>
+        Promise.resolve(caseOf(id, { documents: caseOf(id).documents.slice(0, 2) })),
+      );
+      await render();
+      await click(byText('zf-document-tile button', 'Ampliar'));
+
+      expect(textOf(zoom()!)).toContain('1 de 2');
+      expect(zoom()!.querySelectorAll('[aria-label="Documentos"] button')).toHaveLength(2);
     });
 
     it('shows an icon and "Carregando a foto…" while the photo comes, and does not open it yet', async () => {
@@ -307,7 +352,7 @@ describe('VerificationPage', () => {
       const picture = tile.querySelector('button')!;
       expect(picture.getAttribute('aria-disabled')).toBe('true');
       await click(picture);
-      expect(opened).not.toHaveBeenCalled();
+      expect(zoom()).toBeNull();
     });
 
     it('says a photo did not load and loads it again on demand', async () => {
@@ -602,6 +647,13 @@ describe('VerificationPage', () => {
         'Decisão registrada em 16/12/2026 às 17:02, por Aurel T. O perfil aparece na busca para os clientes.',
       );
       expect(text).toContain('Verificado');
+      expect(detail().querySelector('zf-status-chip')?.classList.contains('bg-verified')).toBe(
+        true,
+      );
+      expect(textOf(detail().querySelector('div.bg-verified')!)).toContain('Cadastro aprovado');
+      expect(detail().querySelector('zf-person-avatar')?.classList.contains('bg-verified')).toBe(
+        true,
+      );
       expect(text).not.toContain('Conferência');
       expect(byText('button', 'Aprovar cadastro')).toBeNull();
       expect(byText('button', 'Pedir ajuste')).toBeNull();
@@ -853,7 +905,7 @@ describe('VerificationPage', () => {
       expect(byText('zf-document-tile button', 'Ampliar')).toBeNull();
       expect($('button[aria-label="Voltar para a fila"]')).not.toBeNull();
       await click($('button[aria-label="Ampliar: Selfie segurando o documento"]'));
-      expect(opened).toHaveBeenCalledWith('blob:photo-3', '_blank', 'noopener');
+      expect(textOf(zoom()!)).toContain('3 de 4');
     });
 
     it('goes back to the list with the button, and with the back of the browser', async () => {

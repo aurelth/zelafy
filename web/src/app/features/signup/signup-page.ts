@@ -61,7 +61,7 @@ const ROLES: readonly ChoiceOption[] = [
     <zf-auth-shell>
       <zf-auth-step (submitted)="submit()">
         <span
-          class="bg-verified text-on-verified mt-1.5 inline-flex h-8 items-center gap-1.5 self-start rounded-full pr-3 pl-2.5 text-[13px] font-bold md:mt-0"
+          class="bg-info text-on-info mt-1.5 inline-flex h-8 items-center gap-1.5 self-start rounded-full pr-3 pl-2.5 text-[13px] font-bold md:mt-0"
         >
           <zf-icon name="check-circle" [size]="16" />
           Celular confirmado

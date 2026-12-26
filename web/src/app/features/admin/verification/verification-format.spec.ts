@@ -1,6 +1,7 @@
 import {
   LATE_AFTER_MS,
   cityNames,
+  documentMeta,
   dotMask,
   endSentence,
   formatDate,
@@ -129,5 +130,17 @@ describe('verification-format', () => {
       expect(serviceNames([])).toBe('');
       expect(cityNames([])).toBe('');
     });
+  });
+
+  it('writes the file of a document with its size', () => {
+    expect(
+      documentMeta({
+        type: 'selfie',
+        fileName: 'IMG_2041.jpg',
+        sizeBytes: 2.4 * 1024 * 1024,
+        contentType: 'image/jpeg',
+        uploadedAt: '2026-12-15T14:00:00Z',
+      }),
+    ).toBe('IMG_2041.jpg · 2,4 MB');
   });
 });

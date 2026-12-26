@@ -1,13 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Overlay } from './overlay';
+import { Overlay, OverlaySize } from './overlay';
 
 @Component({
   imports: [Overlay],
   template: `
     <button id="opener" type="button">Abrir</button>
     @if (open()) {
-      <zf-overlay labelledBy="t" (dismissed)="closed = closed + 1">
+      <zf-overlay labelledBy="t" [size]="size" (dismissed)="closed = closed + 1">
         <h2 id="t">Título</h2>
         <button id="first" type="button">Primeiro</button>
         <button id="skipped" type="button" disabled>Desligado</button>
@@ -19,6 +19,7 @@ import { Overlay } from './overlay';
 class Host {
   readonly open = signal(false);
   closed = 0;
+  size: OverlaySize = 'card';
 }
 
 describe('Overlay', () => {
@@ -28,9 +29,10 @@ describe('Overlay', () => {
   const el = (selector: string): HTMLElement | null => document.body.querySelector(selector);
   const settle = (): Promise<void> => fixture.whenStable();
 
-  const show = async (): Promise<void> => {
+  const show = async (size: OverlaySize = 'card'): Promise<void> => {
     fixture = TestBed.createComponent(Host);
     host = fixture.componentInstance;
+    host.size = size;
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     await settle();
     el('#opener')!.focus();
@@ -94,6 +96,30 @@ describe('Overlay', () => {
 
     el('[role="dialog"]')!.parentElement!.click();
     expect(host.closed).toBe(1);
+  });
+
+  it('stays open when the press starts inside and ends on the background (dragging a photo)', async () => {
+    await show();
+    const background = el('[role="dialog"]')!.parentElement!;
+
+    el('#first')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    background.click();
+    expect(host.closed).toBe(0);
+
+    background.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    background.click();
+    expect(host.closed).toBe(1);
+  });
+
+  it('is a sheet with a handle by default, and the whole screen of the phone when large', async () => {
+    await show();
+    expect(el('[role="dialog"] > span[aria-hidden="true"]')).not.toBeNull();
+    expect(el('[role="dialog"]')!.classList.contains('h-full')).toBe(false);
+    (fixture.nativeElement as HTMLElement).remove();
+
+    await show('large');
+    expect(el('[role="dialog"] > span[aria-hidden="true"]')).toBeNull();
+    expect(el('[role="dialog"]')!.classList.contains('h-full')).toBe(true);
   });
 
   it('keeps Tab inside: after the last control it goes back to the first, and the other way round', async () => {
