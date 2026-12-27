@@ -48,13 +48,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
   },
   {
-    // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Por ora ele só tem a Verificação
-    // dos profissionais (Etapa 2d-b); os outros lugares do menu levam ao "Em breve".
+    // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Por ora ele tem a Verificação
+    // dos profissionais (Etapa 2d-b) e os Serviços; os outros lugares do menu levam ao "Em breve".
     path: 'admin',
     title: 'Painel administrativo | Zelafy',
     canActivate: [adminOnly],
     loadComponent: () =>
       import('./features/admin/verification/verification-page').then((m) => m.VerificationPage),
+  },
+  {
+    // "Serviços e cidades" (desenho aprovado em 2026-12-26). Sair com algo escrito e não salvo pede confirmação.
+    path: 'admin/servicos',
+    title: 'Serviços e cidades | Zelafy',
+    canActivate: [adminOnly],
+    canDeactivate: [(page: { canLeave: () => Promise<boolean> }) => page.canLeave()],
+    loadComponent: () => import('./features/admin/catalog/catalog-page').then((m) => m.CatalogPage),
   },
   {
     path: 'admin/sem-acesso',

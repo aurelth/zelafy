@@ -12,9 +12,9 @@ public class GetProfessionalProfileHandlerTests
     {
         var profiles = new InMemoryProfiles(new CallLog());
         var userId = Guid.NewGuid();
-        await profiles.Add(ProfessionalProfile.Create(userId, ["plumbing", "cleaning"], ["itajai"], "Encanador há 10 anos.", Now).Value, default);
+        await profiles.Add(ProfessionalProfile.Create(userId, ["plumbing", "cleaning"], ["itajai"], "Encanador há 10 anos.", TestCatalog.Options, Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(userId), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog()), TestCatalog.Loaded()).Handle(new GetProfessionalProfileQuery(userId), default);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Services.Should().Equal("cleaning", "plumbing");
@@ -27,9 +27,9 @@ public class GetProfessionalProfileHandlerTests
     public async Task SomeoneWhoHasNotFilledItIn_GetsNotFound()
     {
         var profiles = new InMemoryProfiles(new CallLog());
-        await profiles.Add(ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["itajai"], null, Now).Value, default);
+        await profiles.Add(ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["itajai"], null, TestCatalog.Options, Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(Guid.NewGuid()), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog()), TestCatalog.Loaded()).Handle(new GetProfessionalProfileQuery(Guid.NewGuid()), default);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.ProfessionalProfileNotFound);
@@ -41,10 +41,10 @@ public class GetProfessionalProfileHandlerTests
         var profiles = new InMemoryProfiles(new CallLog());
         var mine = Guid.NewGuid();
         var theirs = Guid.NewGuid();
-        await profiles.Add(ProfessionalProfile.Create(theirs, ["painting"], ["joinville"], "Não é meu.", Now).Value, default);
-        await profiles.Add(ProfessionalProfile.Create(mine, ["cleaning"], ["itajai"], "É meu.", Now).Value, default);
+        await profiles.Add(ProfessionalProfile.Create(theirs, ["painting"], ["joinville"], "Não é meu.", TestCatalog.Options, Now).Value, default);
+        await profiles.Add(ProfessionalProfile.Create(mine, ["cleaning"], ["itajai"], "É meu.", TestCatalog.Options, Now).Value, default);
 
-        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog())).Handle(new GetProfessionalProfileQuery(mine), default);
+        var result = await new GetProfessionalProfileHandler(profiles, new InMemoryDocuments(new CallLog()), TestCatalog.Loaded()).Handle(new GetProfessionalProfileQuery(mine), default);
 
         result.Value.About.Should().Be("É meu.");
     }
@@ -56,7 +56,7 @@ public class GetProfessionalProfileHandlerTests
         await world.Upload("proof-of-address", fileName: "conta-de-luz.png");
         await world.Upload("id-front", fileName: "rg.jpg");
 
-        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents, TestCatalog.Loaded())
             .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
 
         result.Value.Verification.Status.Should().Be("incomplete");
@@ -83,7 +83,7 @@ public class GetProfessionalProfileHandlerTests
             world.Profile.RequestAdjustment(VerificationWorld.ReviewerId, note, world.Clock.GetUtcNow());
         }
 
-        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents, TestCatalog.Loaded())
             .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
 
         result.Value.Verification.Status.Should().Be(state);
@@ -96,10 +96,10 @@ public class GetProfessionalProfileHandlerTests
     {
         var world = new VerificationWorld();
         var other = Guid.NewGuid();
-        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, world.Clock.GetUtcNow()).Value);
+        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, TestCatalog.Options, world.Clock.GetUtcNow()).Value);
         await world.Upload("selfie", userId: other);
 
-        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents)
+        var result = await new GetProfessionalProfileHandler(world.Profiles, world.Documents, TestCatalog.Loaded())
             .Handle(new GetProfessionalProfileQuery(VerificationWorld.UserId), default);
 
         result.Value.Verification.Documents.Should().BeEmpty();

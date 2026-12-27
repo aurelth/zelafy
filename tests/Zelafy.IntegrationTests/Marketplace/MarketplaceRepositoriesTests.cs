@@ -68,6 +68,8 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
         await _database.DisposeAsync();
     }
 
+    private static readonly ProfileOptions Options = new([new CatalogOption("cleaning", true)], [new CatalogOption("blumenau", true)]);
+
     private MarketplaceDb NewProcess()
     {
         var session = new OwnConnectionSession(_dataSource);
@@ -77,7 +79,7 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
 
     private async Task<ProfessionalProfile> InReview(ProfessionalProfileRepository profiles, DateTimeOffset submittedAt)
     {
-        var profile = ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, T0).Value;
+        var profile = ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, Options, T0).Value;
         await profiles.Add(profile, default);
         profile.Submit(AllFour, submittedAt).IsSuccess.Should().BeTrue();
         await profiles.UpdateVerification(profile, default);
@@ -126,7 +128,7 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     public async Task TheQueue_NeverListsWhoDidNotSendTheDocuments_AndTheCountsSeeEveryState()
     {
         var profiles = new ProfessionalProfileRepository(NewProcess());
-        await profiles.Add(ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, T0).Value, default);
+        await profiles.Add(ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, Options, T0).Value, default);
         await InReview(profiles, T0.AddHours(1));
         await InReview(profiles, T0.AddHours(2));
         var adjusting = await InReview(profiles, T0.AddHours(3));

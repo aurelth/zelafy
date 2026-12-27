@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Zelafy.Marketplace.Application;
 using Zelafy.Marketplace.Application.Abstractions;
+using Zelafy.Marketplace.Infrastructure.Cities;
 using Zelafy.Marketplace.Infrastructure.Data;
 using Zelafy.Marketplace.Infrastructure.Notices;
 using Zelafy.SharedKernel.Persistence;
@@ -39,6 +40,8 @@ public static class MarketplaceModuleExtensions
         services.TryAddScoped<IVerificationDocumentRepository, VerificationDocumentRepository>();
         services.TryAddScoped<IDiscardedDocumentRepository, DiscardedDocumentRepository>();
         services.TryAddScoped<IVerificationNoticeRepository, VerificationNoticeRepository>();
+        services.TryAddScoped<ICatalogRepository, CatalogRepository>();
+        services.TryAddSingleton<IMunicipalityDirectory, IbgeMunicipalityDirectory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 
         return services;

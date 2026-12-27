@@ -146,7 +146,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
         body.GetProperty("counts").GetProperty("inReview").GetInt32().Should().BeGreaterThanOrEqualTo(1);
         var item = body.GetProperty("items").EnumerateArray().Single(candidate => candidate.GetProperty("userId").GetGuid() == waiting.UserId);
         item.GetProperty("shortName").GetString().Should().Be("Maria S.");
-        item.GetProperty("services").EnumerateArray().Select(value => value.GetString()).Should().Equal("cleaning");
+        item.GetProperty("services").EnumerateArray().Select(value => value.GetString()).Should().Equal("cleaning-home");
         item.GetProperty("cities").EnumerateArray().Select(value => value.GetString()).Should().Equal("blumenau");
         item.GetProperty("submittedAt").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(2));
         item.TryGetProperty("reviewedAt", out var reviewedAt).Should().BeTrue();
@@ -189,7 +189,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
     {
         var admin = await AnAdmin();
         var incomplete = await MarketplaceSignIn.SignIn(Factory);
-        await incomplete.Client.SaveProfessionalProfile(incomplete.AccessToken, new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" });
+        await incomplete.Client.SaveProfessionalProfile(incomplete.AccessToken, new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" });
 
         foreach (var tab in new[] { "in-review", "approved", "needs-adjustment" })
         {
@@ -227,7 +227,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
     {
         var admin = await AnAdmin();
         var incomplete = await MarketplaceSignIn.SignIn(Factory);
-        await incomplete.Client.SaveProfessionalProfile(incomplete.AccessToken, new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" });
+        await incomplete.Client.SaveProfessionalProfile(incomplete.AccessToken, new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" });
         await incomplete.Client.UploadDocument(incomplete.AccessToken, "selfie", Photos.Jpeg());
 
         var detail = await admin.Client.Get(Path(incomplete.UserId), admin.AccessToken);

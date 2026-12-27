@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Zelafy.Marketplace.Domain.Catalog;
+using Zelafy.Marketplace.Infrastructure.Cities;
 using Zelafy.Marketplace.Infrastructure.Data;
 using Zelafy.SharedKernel.Persistence;
 using Zelafy.TestSupport;
@@ -37,7 +39,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'migrations_history')")).Should().Be(5);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'migrations_history')")).Should().Be(9);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -110,7 +112,7 @@ public class MarketplaceMigrationTests
             + "AND constraint_name = 'pk_professional_profiles'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY'")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%'")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
     }
 
     [Fact]
@@ -282,6 +284,78 @@ public class MarketplaceMigrationTests
             + "AND indexdef LIKE '%WHERE%sent_at IS NULL%gave_up_at IS NULL%'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY'")).Should().Be(0, "o aviso aponta para a pessoa só pelo id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name = 'verification_notices'")).Should().Be(0, "o aviso aponta para a pessoa só pelo id");
+    }
+
+    private const string BeforeTheCatalog = "20261217132136_AddReviewerAndNotices";
+
+    private static async Task MigrateTo(TestDatabase database, string migration)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString);
+        await using var db = new MarketplaceDbContext(MarketplaceDbOptions.For(dataSource));
+        await db.Database.GetService<IMigrator>().MigrateAsync(migration);
+    }
+
+    [Fact]
+    public async Task TheCatalogMigration_KeepsTheCodesThatWereAlreadyInUse_AndBringsTheApprovedList()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+
+        (await database.Scalar<string[]>("SELECT array_agg(code::text ORDER BY position) FROM marketplace.service_categories WHERE is_active"))
+            .Should().Equal("air-conditioning", "general-repairs", "cleaning", "electrical", "plumbing", "painting");
+        (await database.Scalar<string[]>("SELECT array_agg(code::text ORDER BY position) FROM marketplace.served_cities WHERE is_active"))
+            .Should().Equal("blumenau", "florianopolis", "balneario-camboriu", "itapema", "joinville", "itajai");
+        (await database.Scalar<long>("SELECT count(*) FROM marketplace.catalog_services WHERE is_active")).Should().Be(18);
+        (await database.Scalar<long>("SELECT count(*) FROM marketplace.catalog_questions WHERE service_code IS NOT NULL")).Should().Be(36);
+        (await database.Scalar<string>("SELECT text FROM marketplace.catalog_questions WHERE service_code IS NULL")).Should().Be("Como é o imóvel?");
+        (await database.Scalar<long>(
+            "SELECT count(*) FROM marketplace.catalog_questions WHERE (kind IN ('One', 'Many')) <> (cardinality(options) >= 2)"))
+            .Should().Be(0, "pergunta de escolha tem opções, e as outras não");
+        (await database.Scalar<long>("SELECT count(*) FROM marketplace.catalog_services s WHERE NOT EXISTS (SELECT 1 FROM marketplace.catalog_questions q WHERE q.service_code = s.code)"))
+            .Should().Be(0, "todo serviço do lançamento tem ao menos uma pergunta própria");
+    }
+
+    [Fact]
+    public async Task TheCitiesOfTheLaunch_HaveTheIbgeCodeOfTheOfficialList()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+        await using var connection = await database.Open();
+        await using var command = new NpgsqlCommand("SELECT ibge_code, name, state FROM marketplace.served_cities", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var directory = new IbgeMunicipalityDirectory();
+
+        var checkedCities = 0;
+        while (await reader.ReadAsync())
+        {
+            directory.Find(reader.GetInt32(0)).Should().Be(new Municipality(reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
+            checkedCities++;
+        }
+
+        checkedCities.Should().Be(6);
+    }
+
+    [Fact]
+    public async Task ProfilesThatChoseACategory_GetAllItsServices_AndGoBackToTheCategoryIfTheMigrationIsUndone()
+    {
+        await using var database = await TestDatabase.Create();
+        await MigrateTo(database, BeforeTheCatalog);
+        var id = Guid.NewGuid();
+        await database.Execute(
+            "INSERT INTO marketplace.professional_profiles (user_id, services, cities, about, status, review_note, created_at, updated_at) "
+            + $"VALUES ('{id}', ARRAY['cleaning', 'painting'], ARRAY['blumenau'], '', 'Approved', '', now(), '2026-12-20T10:00:00Z')");
+
+        async Task<string[]?> Services() => await database.Scalar<string[]>(
+            "SELECT services FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id));
+
+        await Migrate(database);
+        (await Services()).Should().Equal(
+            "cleaning-home", "cleaning-post-construction", "cleaning-upholstery", "painting-walls-and-ceilings", "painting-doors-and-windows");
+        (await database.Scalar<DateTime>("SELECT updated_at FROM marketplace.professional_profiles WHERE user_id = @id", new NpgsqlParameter("id", id)))
+            .Should().Be(new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc), "não foi a pessoa que mexeu");
+
+        await MigrateTo(database, BeforeTheCatalog);
+        (await Services()).Should().Equal("cleaning", "painting");
     }
 }

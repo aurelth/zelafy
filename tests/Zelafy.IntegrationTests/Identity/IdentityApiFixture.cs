@@ -175,6 +175,8 @@ internal sealed class LoginClient(HttpClient http)
 
     public Task<HttpResponseMessage> Get(string path, string? bearer = null) => Send(HttpMethod.Get, path, body: null, bearer);
 
+    public Task<HttpResponseMessage> Put(string path, object? body, string? bearer = null) => Send(HttpMethod.Put, path, body, bearer);
+
     public Task<HttpResponseMessage> Delete(string path, string? bearer = null) => Send(HttpMethod.Delete, path, body: null, bearer);
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body, string? bearer)

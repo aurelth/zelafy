@@ -25,7 +25,7 @@ internal static class AdminTestKit
     /// <summary>O passo 1 do perfil de profissional, os quatro documentos e o envio para análise, como a pessoa faria.</summary>
     public static async Task SendForReview(LoginClient client, string token, byte[]? idFront = null)
     {
-        (await client.SaveProfessionalProfile(token, new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" }))
+        (await client.SaveProfessionalProfile(token, new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" }))
             .StatusCode.Should().Be(HttpStatusCode.OK);
 
         foreach (var type in AllFour)

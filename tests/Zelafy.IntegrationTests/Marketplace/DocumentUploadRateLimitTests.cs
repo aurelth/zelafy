@@ -23,7 +23,7 @@ public class DocumentUploadRateLimitTests(DocumentUploadRateLimitFixture fixture
         var person = await MarketplaceSignIn.SignIn(fixture.Factory);
         await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" });
+            new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" });
 
         for (var i = 0; i < 3; i++)
         {

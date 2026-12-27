@@ -35,7 +35,7 @@ internal sealed class VerificationWorld
 
         if (withProfile)
         {
-            Profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, Clock.GetUtcNow()).Value;
+            Profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Clock.GetUtcNow()).Value;
             Profiles.Items.Add(Profile);
         }
     }

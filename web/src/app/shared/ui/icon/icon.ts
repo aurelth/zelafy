@@ -58,6 +58,20 @@ const ICONS = {
     'M19 14.5c1 1.3 1.6 2.2 1.6 3a1.6 1.6 0 0 1-3.2 0c0-.8.6-1.7 1.6-3z',
   ],
   'paint-roller': ['M5 4h11v5H5z', 'M16 6.5h3v5h-8v3', 'M10 14.5h2V21h-2z'],
+  // Os ícones a mais para as categorias que o Admin criar (aprovados em 2026-12-26); a casa é o `residence` e o cadeado, o `lock`.
+  leaf: ['M20 4c-9 0-14 4-14 10a6 6 0 0 0 6 6c6 0 8-6 8-16z', 'M4 21c2-5 5-8 10-11'],
+  truck: [
+    'M2 6h12v10H2z',
+    'M14 10h4l3 3v3h-7z',
+    'M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+    'M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  ],
+  bricks: [
+    'M3 5h18v14H3z',
+    'M3 9.7h18M3 14.3h18',
+    'M9 5v4.7M15 5v4.7M12 9.7v4.6M9 14.3V19M15 14.3V19',
+  ],
+  window: ['M4 4h16v16H4z', 'M12 4v16M4 12h16'],
   // Os ícones dos documentos e dos estados do Perfil do profissional (aprovados em 2026-12-15): enviar, relógio, foto,
   // fechar, pino e o escudo do selo "Documento verificado" (outro desenho que o "shield-check").
   upload: ['M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14'],

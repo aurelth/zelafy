@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { OFFERED_SERVICES, SERVED_CITIES } from '../atender/atender-catalog';
+import { chosenCategories, cityLabels } from '../../core/catalog/catalog-texts';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 
 /**
  * "Seu perfil de profissional" (desenho aprovado em 2026-12-15): o que o profissional escolheu no passo 1, como
- * os clientes vão ver. Os serviços e as cidades aparecem na ordem do catálogo e só os que o catálogo conhece; "Sobre
- * você" só aparece se houver texto. "Editar" leva ao passo 1.
+ * os clientes vão ver. Quem faz tudo de uma categoria vê só o nome dela; senão, o nome e os serviços que faz
+ * (2026-12-26). Tudo na ordem do catálogo e só o que está ligado nele; "Sobre você" só aparece se houver texto.
+ * "Editar" leva ao passo 1.
  */
 @Component({
   selector: 'zf-professional-card',
@@ -51,11 +53,11 @@ import { Icon } from '../../shared/ui/icon/icon';
             Serviços
           </h3>
           <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-            @for (service of services(); track service.value) {
+            @for (service of services(); track service.category.code) {
               <li
-                class="bg-surface-soft text-ink flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-bold"
+                class="bg-surface-soft text-ink flex min-h-9 items-center gap-2 rounded-xl px-3 py-1.5 text-sm leading-[1.35] font-bold"
               >
-                <zf-icon [name]="service.icon" [size]="18" class="text-link" />
+                <zf-icon [name]="service.category.icon" [size]="18" class="text-link" />
                 {{ service.label }}
               </li>
             }
@@ -67,12 +69,12 @@ import { Icon } from '../../shared/ui/icon/icon';
             Cidades
           </h3>
           <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-            @for (city of cities(); track city.value) {
+            @for (city of cities(); track city) {
               <li
                 class="bg-surface-soft text-ink flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-bold"
               >
                 <zf-icon name="pin" [size]="18" class="text-link" />
-                {{ city.label }}
+                {{ city }}
               </li>
             }
           </ul>
@@ -104,11 +106,17 @@ import { Icon } from '../../shared/ui/icon/icon';
 export class ProfessionalCard {
   readonly profile = input.required<ProfessionalProfile>();
 
+  private readonly catalog = inject(CatalogStore);
+
   protected readonly services = computed(() =>
-    OFFERED_SERVICES.filter((option) => this.profile().services.includes(option.value)),
+    chosenCategories(this.catalog.categories(), this.profile().services),
   );
   protected readonly cities = computed(() =>
-    SERVED_CITIES.filter((option) => this.profile().cities.includes(option.value)),
+    cityLabels(this.catalog.cities().filter((city) => this.profile().cities.includes(city.code))),
   );
   protected readonly about = computed(() => this.profile().about.trim());
+
+  constructor() {
+    void this.catalog.load();
+  }
 }

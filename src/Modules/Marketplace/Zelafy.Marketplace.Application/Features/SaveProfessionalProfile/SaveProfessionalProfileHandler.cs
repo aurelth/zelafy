@@ -11,6 +11,7 @@ internal sealed class SaveProfessionalProfileHandler(
     IUserRoleGrants roles,
     IProfessionalProfileRepository profiles,
     IVerificationDocumentRepository documents,
+    ICatalogRepository catalog,
     TimeProvider time)
     : ICommandHandler<SaveProfessionalProfileCommand, ProfessionalProfileView>
 {
@@ -28,11 +29,12 @@ internal sealed class SaveProfessionalProfileHandler(
 
         var now = time.GetUtcNow();
         var profile = await profiles.Find(command.UserId, cancellationToken);
+        var options = await catalog.LoadProfileOptions(cancellationToken);
 
         // O validador já recusou escolhas inválidas; o domínio confere de novo para o handler não depender de quem o chama.
         if (profile is null)
         {
-            var created = ProfessionalProfile.Create(command.UserId, command.Services, command.Cities, command.About, now);
+            var created = ProfessionalProfile.Create(command.UserId, command.Services, command.Cities, command.About, options, now);
             if (created.IsFailure)
             {
                 return Result.Failure<ProfessionalProfileView>(created.Error);
@@ -42,11 +44,11 @@ internal sealed class SaveProfessionalProfileHandler(
             await profiles.Add(profile, cancellationToken);
 
             // Um perfil que acaba de nascer ainda não tem documento nenhum.
-            return ProfessionalProfileViews.Of(profile, []);
+            return ProfessionalProfileViews.Of(profile, [], options);
         }
         else
         {
-            var replaced = profile.Replace(command.Services, command.Cities, command.About, now);
+            var replaced = profile.Replace(command.Services, command.Cities, command.About, options, now);
             if (replaced.IsFailure)
             {
                 return Result.Failure<ProfessionalProfileView>(replaced.Error);
@@ -55,6 +57,6 @@ internal sealed class SaveProfessionalProfileHandler(
             await profiles.Update(profile, cancellationToken);
         }
 
-        return ProfessionalProfileViews.Of(profile, await documents.List(command.UserId, cancellationToken));
+        return ProfessionalProfileViews.Of(profile, await documents.List(command.UserId, cancellationToken), options);
     }
 }

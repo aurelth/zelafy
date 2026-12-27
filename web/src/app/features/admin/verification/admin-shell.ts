@@ -8,29 +8,34 @@ interface Section {
   readonly label: string;
   readonly icon: IconName;
   readonly link: string;
-  /** A única tela que existe hoje: as outras levam ao "Em breve". */
-  readonly current?: true;
+  /** Qual tela é esta, se ela já existe; as outras levam ao "Em breve". */
+  readonly place?: AdminPlace;
 }
+
+/** As telas do painel que já existem. */
+export type AdminPlace = 'verification' | 'services';
 
 const SOON = '/em-breve';
 
-/** O menu do computador, na ordem dos quadros aprovados. Só a Verificação existe; o resto leva ao "Em breve". */
+const SERVICES_PAGE = '/admin/servicos';
+
+/** O menu do computador, na ordem dos quadros aprovados. O que ainda não existe leva ao "Em breve". */
 const SIDE: readonly Section[] = [
   { label: 'Visão geral', icon: 'grid', link: SOON },
-  { label: 'Verificação', icon: 'shield', link: '/admin', current: true },
+  { label: 'Verificação', icon: 'shield', link: '/admin', place: 'verification' },
   { label: 'Pedidos', icon: 'orders', link: SOON },
   { label: 'Pagamentos', icon: 'pay', link: SOON },
   { label: 'Disputas', icon: 'warning', link: SOON },
-  { label: 'Serviços', icon: 'layers', link: SOON },
+  { label: 'Serviços', icon: 'layers', link: SERVICES_PAGE, place: 'services' },
 ];
 
-/** A barra de baixo do celular: cinco lugares, como nos quadros. "Mais" guarda o que não cabe nela. */
+/** A barra de baixo do celular: cinco lugares, como nos quadros. "Mais" guarda o que não cabe nela: hoje, só os Serviços. */
 const BOTTOM: readonly Section[] = [
   { label: 'Visão geral', icon: 'grid', link: SOON },
-  { label: 'Verificação', icon: 'shield', link: '/admin', current: true },
+  { label: 'Verificação', icon: 'shield', link: '/admin', place: 'verification' },
   { label: 'Pedidos', icon: 'orders', link: SOON },
   { label: 'Disputas', icon: 'warning', link: SOON },
-  { label: 'Mais', icon: 'menu', link: SOON },
+  { label: 'Mais', icon: 'menu', link: SERVICES_PAGE, place: 'services' },
 ];
 
 /**
@@ -57,15 +62,15 @@ const BOTTOM: readonly Section[] = [
             [routerLink]="section.link"
             class="flex h-12 items-center gap-3 rounded-xl px-3.5 text-[15px]"
             [class]="
-              section.current
+              section.place === place()
                 ? 'bg-panel-active font-bold text-white'
                 : 'text-on-panel font-semibold'
             "
-            [attr.aria-current]="section.current ? 'page' : null"
+            [attr.aria-current]="section.place === place() ? 'page' : null"
           >
             <zf-icon [name]="section.icon" />
             {{ section.label }}
-            @if (section.current && inReview()) {
+            @if (section.place === 'verification' && inReview()) {
               <span
                 class="bg-accent text-on-accent ml-auto flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] px-[7px] text-xs font-extrabold"
                 ><span class="sr-only">Esperando conferência: </span>{{ inReview() }}</span
@@ -107,12 +112,14 @@ const BOTTOM: readonly Section[] = [
         <a
           [routerLink]="section.link"
           class="flex flex-col items-center justify-center gap-1 text-[11px]"
-          [class]="section.current ? 'text-link font-bold' : 'text-ink-muted font-semibold'"
-          [attr.aria-current]="section.current ? 'page' : null"
+          [class]="
+            section.place === place() ? 'text-link font-bold' : 'text-ink-muted font-semibold'
+          "
+          [attr.aria-current]="section.place === place() ? 'page' : null"
         >
           <span class="relative flex">
             <zf-icon [name]="section.icon" [size]="22" />
-            @if (section.current && inReview()) {
+            @if (section.place === 'verification' && inReview()) {
               <span
                 class="bg-accent text-on-accent absolute -top-1.5 left-1/2 ml-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-[9px] px-[5px] text-[11px] font-extrabold"
                 ><span class="sr-only">Esperando conferência: </span>{{ inReview() }}</span
@@ -130,6 +137,9 @@ export class AdminShell {
   readonly inReview = input<number | null>(null);
   /** A barra de cima do celular (logo e círculo). O cadastro aberto, nos quadros aprovados, começa direto na seta de voltar. */
   readonly topBar = input(true);
+
+  /** A tela aberta, marcada no menu. */
+  readonly place = input<AdminPlace>('verification');
 
   readonly signOut = output();
 

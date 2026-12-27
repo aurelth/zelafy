@@ -1,6 +1,6 @@
+import { chosenCategories, cityLabels } from '../../../core/catalog/catalog-texts';
 import { formatFileSize } from '../../../shared/util/file-size';
-import { SERVED_CITIES } from '../../atender/atender-catalog';
-import { SERVICES } from '../../home/home-content';
+import { AdminCatalog } from '../catalog/admin-catalog.models';
 import { CaseDocument } from './verification.models';
 
 /**
@@ -91,17 +91,39 @@ export function dotMask(maskedPhone: string): string {
   return maskedPhone.replaceAll('*', '•');
 }
 
-const SERVICE_NAMES = new Map(SERVICES.map((service) => [service.code, service.name]));
-const CITY_NAMES = new Map(SERVED_CITIES.map((city) => [city.value, city.label]));
+/** Os nomes, separados por " · "; um código que o catálogo não conhece aparece como veio, no fim: nada some. */
+const joined = (
+  labels: readonly string[],
+  codes: readonly string[],
+  known: readonly { readonly code: string }[],
+): string => {
+  const strangers = codes.filter((code) => !known.some((item) => item.code === code));
+  return [...labels, ...strangers].join(' · ');
+};
 
-/** Os nomes dos serviços ("Elétrica · Hidráulica"); um código que a tela não conhece aparece como veio, nunca some. */
-export function serviceNames(codes: readonly string[]): string {
-  return codes.map((code) => SERVICE_NAMES.get(code) ?? code).join(' · ');
+/**
+ * O que a pessoa faz. Na lista da fila, só as categorias ("Elétrica · Hidráulica"); no cadastro aberto (`detailed`), os
+ * serviços também, para quem não faz tudo da categoria ("Elétrica: Chuveiro · Pintura").
+ */
+export function serviceNames(
+  catalog: AdminCatalog | null,
+  codes: readonly string[],
+  detailed = false,
+): string {
+  const categories = catalog?.categories ?? [];
+  return joined(
+    chosenCategories(categories, codes).map(({ category, label }) =>
+      detailed ? label : category.name,
+    ),
+    codes,
+    categories.flatMap(({ services }) => services),
+  );
 }
 
-/** Os nomes das cidades ("Blumenau · Itajaí"); um código desconhecido aparece como veio. */
-export function cityNames(codes: readonly string[]): string {
-  return codes.map((code) => CITY_NAMES.get(code) ?? code).join(' · ');
+/** Os nomes das cidades ("Blumenau · Itajaí"). */
+export function cityNames(catalog: AdminCatalog | null, codes: readonly string[]): string {
+  const cities = catalog?.cities ?? [];
+  return joined(cityLabels(cities.filter((city) => codes.includes(city.code))), codes, cities);
 }
 
 /** O texto com um ponto final só: nomes curtos como "Carlos D." já trazem o ponto do fim da frase. */

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AdminCatalogStore } from '../catalog/admin-catalog.store';
 import { ChipKind, LATE_CHIP, PersonAvatar, STATUS_CHIPS, StatusChip } from './verification-parts';
 import { VerificationDesk } from './verification-desk';
 import { isLate, serviceNames, timeAgo } from './verification-format';
@@ -26,7 +27,7 @@ const WHEN_PREFIX: Readonly<Record<QueueStatus, string>> = {
 
 /**
  * A lista de cadastros da aba aberta (quadros aprovados em 2026-12-17): cada linha é um link que abre o
- * cadastro (`?cadastro=`), com a foto (ou as iniciais), o nome curto, os serviços, há quanto tempo e o selo do estado. Na fila,
+ * cadastro (`?cadastro=`), com a foto (ou as iniciais), o nome curto, as categorias, há quanto tempo e o selo do estado. Na fila,
  * quem espera há mais de 24 h ganha o selo laranja "Mais de 24 h". O cadastro aberto (no computador) tem borda de 2 px.
  */
 @Component({
@@ -67,6 +68,7 @@ const WHEN_PREFIX: Readonly<Record<QueueStatus, string>> = {
 })
 export class QueueList {
   protected readonly desk = inject(VerificationDesk);
+  private readonly catalog = inject(AdminCatalogStore);
 
   protected readonly rows = computed<readonly Row[]>(() => {
     const tab = this.desk.tab();
@@ -86,7 +88,7 @@ export class QueueList {
       status: tab,
       chip: chip.kind,
       chipText: chip.text,
-      services: serviceNames(item.services),
+      services: this.catalog.settled() ? serviceNames(this.catalog.catalog(), item.services) : '',
       when: at === null ? null : `${WHEN_PREFIX[tab]} ${timeAgo(at, now)}`,
       selected: item.userId === selected,
     };

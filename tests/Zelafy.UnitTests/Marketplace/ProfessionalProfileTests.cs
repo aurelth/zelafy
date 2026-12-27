@@ -9,7 +9,7 @@ public class ProfessionalProfileTests
     private static readonly Guid UserId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
     private static ProfessionalProfile AProfile(string about = "8 anos de experiência.")
-        => ProfessionalProfile.Create(UserId, ["electrical", "air-conditioning"], ["itajai", "blumenau"], about, Now).Value;
+        => ProfessionalProfile.Create(UserId, ["electrical", "air-conditioning"], ["itajai", "blumenau"], about, TestCatalog.Options, Now).Value;
 
     [Fact]
     public void ANewProfile_KeepsWhatWasChosen_InTheOrderOfTheLists()
@@ -27,13 +27,13 @@ public class ProfessionalProfileTests
     [Fact]
     public void TheAboutText_IsOptional_AndStoredEmpty()
     {
-        ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, Now).Value.About.Should().BeEmpty();
+        ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Now).Value.About.Should().BeEmpty();
     }
 
     [Fact]
     public void TheAboutText_IsStoredNormalized()
     {
-        var profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], "  Limpo bem.\r\nPontual.  ", Now);
+        var profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], "  Limpo bem.\r\nPontual.  ", TestCatalog.Options, Now);
 
         profile.Value.About.Should().Be("Limpo bem.\nPontual.");
     }
@@ -41,7 +41,7 @@ public class ProfessionalProfileTests
     [Fact]
     public void WithoutServices_TheProfileIsNotCreated()
     {
-        var result = ProfessionalProfile.Create(UserId, [], ["blumenau"], null, Now);
+        var result = ProfessionalProfile.Create(UserId, [], ["blumenau"], null, TestCatalog.Options, Now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.InvalidServices);
@@ -50,7 +50,7 @@ public class ProfessionalProfileTests
     [Fact]
     public void WithoutCities_TheProfileIsNotCreated()
     {
-        var result = ProfessionalProfile.Create(UserId, ["cleaning"], null, null, Now);
+        var result = ProfessionalProfile.Create(UserId, ["cleaning"], null, null, TestCatalog.Options, Now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.InvalidCities);
@@ -59,7 +59,7 @@ public class ProfessionalProfileTests
     [Fact]
     public void AnAboutTextOverTheLimit_MakesTheProfileInvalid()
     {
-        var result = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], new string('a', 301), Now);
+        var result = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], new string('a', 301), TestCatalog.Options, Now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.InvalidAbout);
@@ -68,7 +68,7 @@ public class ProfessionalProfileTests
     [Fact]
     public void WhenSeveralThingsAreWrong_TheServicesAreReportedFirst()
     {
-        var result = ProfessionalProfile.Create(UserId, [], [], new string('a', 301), Now);
+        var result = ProfessionalProfile.Create(UserId, [], [], new string('a', 301), TestCatalog.Options, Now);
 
         result.Error.Should().Be(MarketplaceErrors.InvalidServices);
     }
@@ -76,7 +76,7 @@ public class ProfessionalProfileTests
     [Fact]
     public void AProfileNeedsAPerson()
     {
-        var act = () => ProfessionalProfile.Create(Guid.Empty, ["cleaning"], ["blumenau"], null, Now);
+        var act = () => ProfessionalProfile.Create(Guid.Empty, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Now);
 
         act.Should().Throw<ArgumentException>();
     }
@@ -87,7 +87,7 @@ public class ProfessionalProfileTests
         var profile = AProfile();
         var later = Now.AddDays(2);
 
-        var result = profile.Replace(["painting"], ["joinville", "itapema"], "Pintura e acabamento.", later);
+        var result = profile.Replace(["painting"], ["joinville", "itapema"], "Pintura e acabamento.", TestCatalog.Options, later);
 
         result.IsSuccess.Should().BeTrue();
         profile.Services.Should().Equal(["painting"], "o serviço tirado da lista sai do perfil");
@@ -103,7 +103,7 @@ public class ProfessionalProfileTests
     {
         var profile = AProfile("Texto antigo.");
 
-        profile.Replace(["cleaning"], ["blumenau"], "", Now.AddDays(1)).IsSuccess.Should().BeTrue();
+        profile.Replace(["cleaning"], ["blumenau"], "", TestCatalog.Options, Now.AddDays(1)).IsSuccess.Should().BeTrue();
 
         profile.About.Should().BeEmpty();
     }
@@ -113,7 +113,7 @@ public class ProfessionalProfileTests
     {
         var profile = AProfile();
 
-        var result = profile.Replace(["cleaning"], ["nowhere"], "Outro texto.", Now.AddDays(1));
+        var result = profile.Replace(["cleaning"], ["nowhere"], "Outro texto.", TestCatalog.Options, Now.AddDays(1));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(MarketplaceErrors.InvalidCities);
@@ -139,7 +139,7 @@ public class ProfessionalProfileTests
     public void WhatWasPassedIn_IsCopied_SoChangingTheOriginalDoesNotChangeTheProfile()
     {
         var services = new List<string?> { "cleaning" };
-        var profile = ProfessionalProfile.Create(UserId, services, ["blumenau"], null, Now).Value;
+        var profile = ProfessionalProfile.Create(UserId, services, ["blumenau"], null, TestCatalog.Options, Now).Value;
 
         services.Add("painting");
 

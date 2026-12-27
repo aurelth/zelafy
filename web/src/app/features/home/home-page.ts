@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AuthStore } from '../../core/auth/auth.store';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
@@ -33,6 +34,10 @@ import { HomeWeb } from './home-web';
 })
 export class HomePage {
   private readonly auth = inject(AuthStore);
+
+  constructor() {
+    void inject(CatalogStore).load();
+  }
 
   protected readonly member = computed(() => this.auth.status() === 'authenticated');
 

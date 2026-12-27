@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { textOf } from '../../../testing/auth-store-fake';
+import { CATALOG, CURITIBA, fakeCatalog, servicesOf } from '../../../testing/catalog-fakes';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
 import { ProfessionalCard } from './professional-card';
 
 const PROFILE: ProfessionalProfile = {
-  services: ['electrical', 'air-conditioning'],
+  services: [...servicesOf('electrical', 'air-conditioning')].reverse(),
   cities: ['itajai', 'blumenau'],
   about: '8 anos de experiência em instalação e manutenção de ar-condicionado.',
   updatedAt: '2026-12-16T12:00:00Z',
@@ -13,8 +14,13 @@ const PROFILE: ProfessionalProfile = {
 };
 
 describe('ProfessionalCard', () => {
-  const render = async (profile: ProfessionalProfile = PROFILE): Promise<HTMLElement> => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  const render = async (
+    profile: ProfessionalProfile = PROFILE,
+    catalog = CATALOG,
+  ): Promise<HTMLElement> => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), fakeCatalog(catalog).provider],
+    });
     const fixture = TestBed.createComponent(ProfessionalCard);
     fixture.componentRef.setInput('profile', profile);
     await fixture.whenStable();
@@ -47,6 +53,22 @@ describe('ProfessionalCard', () => {
     expect(chips(await render(), 'Serviços')).toEqual(['Ar-condicionado', 'Elétrica']);
   });
 
+  it('says which services when the person does not do all of the category', async () => {
+    const page = await render({
+      ...PROFILE,
+      services: ['electrical-light-fixtures', 'electrical-shower', ...servicesOf('painting')],
+    });
+
+    expect(chips(page, 'Serviços')).toEqual(['Elétrica: Chuveiro e Luminárias', 'Pintura']);
+  });
+
+  it('writes the state of each city once Zelafy serves a city outside Santa Catarina', async () => {
+    const wider = { ...CATALOG, cities: [...CATALOG.cities, CURITIBA] };
+    const page = await render({ ...PROFILE, cities: ['curitiba', 'blumenau'] }, wider);
+
+    expect(chips(page, 'Cidades')).toEqual(['Blumenau, SC', 'Curitiba, PR']);
+  });
+
   it('lists the cities by name, in the order of the catalog', async () => {
     expect(chips(await render(), 'Cidades')).toEqual(['Blumenau', 'Itajaí']);
   });
@@ -54,7 +76,7 @@ describe('ProfessionalCard', () => {
   it('leaves out a code the catalog does not know anymore', async () => {
     const page = await render({
       ...PROFILE,
-      services: ['old-service', 'plumbing'],
+      services: ['old-service', ...servicesOf('plumbing')],
       cities: ['gaspar', 'joinville'],
     });
 

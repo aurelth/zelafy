@@ -18,8 +18,8 @@ public sealed record VerificationQueueView(VerificationCountsView Counts, IReadO
 public sealed record VerificationCountsView(int InReview, int Approved, int NeedsAdjustment);
 
 /// <summary>
-/// Uma linha da lista: o nome curto ("Carlos D."), os códigos dos serviços e das cidades (o texto que se lê é do
-/// front-end) e quando o cadastro foi enviado e decidido (nulo enquanto não aconteceu), e qual é a
+/// Uma linha da lista: o nome curto ("Carlos D."), os códigos dos serviços e das cidades (os nomes estão no
+/// catálogo do painel) e quando o cadastro foi enviado e decidido (nulo enquanto não aconteceu), e qual é a
 /// foto de perfil (nulo se não tem). Nada de celular nem de documento.
 /// </summary>
 public sealed record VerificationQueueItem(

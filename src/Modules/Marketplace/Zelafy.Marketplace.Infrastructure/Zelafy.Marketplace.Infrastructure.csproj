@@ -26,4 +26,8 @@
     <InternalsVisibleTo Include="Zelafy.ArchTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Cities\municipalities.csv" />
+  </ItemGroup>
+
 </Project>

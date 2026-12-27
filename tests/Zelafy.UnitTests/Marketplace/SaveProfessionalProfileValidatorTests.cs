@@ -12,7 +12,7 @@ public class SaveProfessionalProfileValidatorTests
         => new(Guid.NewGuid(), services ?? ["air-conditioning"], cities ?? ["blumenau"], about);
 
     private static ValidationResult Validate(SaveProfessionalProfileCommand command)
-        => new SaveProfessionalProfileValidator().Validate(command);
+        => new SaveProfessionalProfileValidator(TestCatalog.Loaded()).ValidateAsync(command).GetAwaiter().GetResult();
 
     private static ValidationFailure Single(ValidationResult result) => result.Errors.Should().ContainSingle().Subject;
 
@@ -33,8 +33,8 @@ public class SaveProfessionalProfileValidatorTests
     public void EverythingChosen_Passes()
     {
         Validate(Command(
-            services: [.. Zelafy.Marketplace.Domain.OfferedServices.All],
-            cities: [.. Zelafy.Marketplace.Domain.ServedCities.All])).IsValid.Should().BeTrue();
+            services: [.. TestCatalog.ServiceCodes],
+            cities: [.. TestCatalog.CityCodes])).IsValid.Should().BeTrue();
     }
 
     public static TheoryData<string[]> BadServicesData => new()

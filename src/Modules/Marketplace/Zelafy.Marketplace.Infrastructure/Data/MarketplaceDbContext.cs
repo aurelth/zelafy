@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Catalog;
 
 namespace Zelafy.Marketplace.Infrastructure.Data;
 
@@ -15,6 +16,14 @@ internal sealed class MarketplaceDbContext(DbContextOptions<MarketplaceDbContext
     public DbSet<DiscardedDocument> DiscardedDocuments => Set<DiscardedDocument>();
 
     public DbSet<VerificationNotice> VerificationNotices => Set<VerificationNotice>();
+
+    public DbSet<ServiceCategory> ServiceCategories => Set<ServiceCategory>();
+
+    public DbSet<CatalogService> CatalogServices => Set<CatalogService>();
+
+    public DbSet<CatalogQuestion> CatalogQuestions => Set<CatalogQuestion>();
+
+    public DbSet<ServedCity> ServedCities => Set<ServedCity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

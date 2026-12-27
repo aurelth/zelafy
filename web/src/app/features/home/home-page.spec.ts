@@ -4,23 +4,34 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { USER } from '../../../testing/auth-fakes';
 import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
+import { CATALOG, CURITIBA, CatalogFake, fakeCatalog } from '../../../testing/catalog-fakes';
 import { installMatchMedia } from '../../../testing/match-media';
 import { AuthStatus } from '../../core/auth/auth.store';
 import { GUARANTEE } from '../../shared/content/guarantee';
 import { SEARCH_FROM } from '../../shared/ui/select/select';
 import { HomePage } from './home-page';
-import { DISCOVER, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
+import { DISCOVER, FOR_PROFESSIONALS, QUOTES, homeFaq } from './home-content';
 
 @Component({ template: '' })
 class Page {}
 
+const SERVICES = CATALOG.categories;
+const QUESTIONS = homeFaq(CATALOG.cities).map((item) => item.question);
+
 describe('HomePage', () => {
-  const render = async (status: AuthStatus): Promise<HTMLElement> => {
+  let catalog: CatalogFake;
+
+  const render = async (
+    status: AuthStatus,
+    state: Parameters<typeof fakeCatalog>[0] = CATALOG,
+  ): Promise<HTMLElement> => {
+    catalog = fakeCatalog(state);
     installMatchMedia(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'em-breve', component: Page }]),
         fakeAuthStore(status, status === 'authenticated' ? USER : null).provider,
+        catalog.provider,
       ],
     });
     const fixture = TestBed.createComponent(HomePage);
@@ -78,6 +89,53 @@ describe('HomePage', () => {
     expect(page.querySelectorAll('main')).toHaveLength(1);
   });
 
+  it('reads the catalog when it opens', async () => {
+    await render('anonymous');
+
+    expect(catalog.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the place of the cards while the catalog is on its way, hidden from screen readers', async () => {
+    const page = await render('anonymous', 'loading');
+
+    for (const home of [web(page), mobile(page)]) {
+      expect(home.querySelectorAll('.animate-pulse[aria-hidden="true"]')).toHaveLength(6);
+      expect(home.querySelector('zf-services-missing')).toBeNull();
+      expect(textOf(home)).toContain('Estamos começando por cidades de Santa Catarina.');
+    }
+
+    catalog.become(CATALOG);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(page.querySelector('.animate-pulse')).toBeNull();
+  });
+
+  it('says so and lets the person try again when the catalog did not come, keeping the rest of the page', async () => {
+    const page = await render('anonymous', 'failed');
+
+    for (const home of [web(page), mobile(page)]) {
+      const missing = home.querySelector('zf-services-missing')!;
+      expect(textOf(missing.querySelector('[role="alert"]')!)).toBe(
+        'Não deu para carregar os serviços agora.',
+      );
+      missing.querySelector('button')!.click();
+      expect(home.querySelector('.animate-pulse')).toBeNull();
+      expect(textOf(home)).toContain('Assim chega o seu orçamento');
+    }
+    // Uma leitura ao abrir e uma de cada "Tentar de novo".
+    expect(catalog.load).toHaveBeenCalledTimes(3);
+  });
+
+  it('takes the cities of the answer from the catalog, with the states once one is outside Santa Catarina', () => {
+    const answer = (cities: Parameters<typeof homeFaq>[0]) => homeFaq(cities).at(-1)?.answer;
+
+    expect(answer(CATALOG.cities.slice(0, 2))).toBe(
+      'Estamos começando por Blumenau e Florianópolis, em Santa Catarina.',
+    );
+    expect(answer([CATALOG.cities[0], CURITIBA])).toBe(
+      'Estamos começando por Blumenau (SC) e Curitiba (PR).',
+    );
+  });
+
   describe('on the web', () => {
     it('says what the site is for, with the request form', async () => {
       const page = web(await render('anonymous'));
@@ -105,9 +163,14 @@ describe('HomePage', () => {
       const part = (row: Element, selector: string): string => textOf(row.querySelector(selector)!);
 
       expect(rows.map((row) => part(row, '.option-name'))).toEqual(SERVICES.map((s) => s.name));
-      expect(rows.map((row) => part(row, '.option-hint'))).toEqual(
-        SERVICES.map((s) => s.pickerHint),
-      );
+      expect(rows.map((row) => part(row, '.option-hint'))).toEqual([
+        'Instalação, limpeza e manutenção',
+        'Montagem de móveis, prateleiras e suportes e pequenos reparos',
+        'Residencial, pós-obra e estofados',
+        'Tomadas e interruptores, chuveiro e luminárias',
+        'Vazamentos, torneiras e registros e desentupimentos',
+        'Paredes e tetos e portas e janelas',
+      ]);
       expect(rows.every((row) => row.querySelector('.tile zf-icon') !== null)).toBe(true);
     });
 
@@ -154,7 +217,8 @@ describe('HomePage', () => {
         SERVICES.map((s) => s.name),
       );
       expect(hrefs(page, 'section:nth-of-type(2) a')).toEqual(SERVICES.map(() => '/em-breve'));
-      expect(textOf(cards[3])).toContain('Visita com orçamento');
+      expect(cards.every((card) => textOf(card).endsWith('Pedir orçamento'))).toBe(true);
+      expect(textOf(cards[3])).toContain('O cartão de Elétrica.');
     });
 
     it('explains how it works in three numbered steps', async () => {
@@ -241,7 +305,7 @@ describe('HomePage', () => {
       const questions = [...section.querySelectorAll('h3')].map(textOf);
 
       expect(textOf(section.querySelector('h2')!)).toBe('Perguntas frequentes');
-      expect(questions).toEqual(FAQ.map((item) => item.question));
+      expect(questions).toEqual(QUESTIONS);
       expect(questions).toEqual([
         'Como o meu pagamento fica protegido?',
         'Como os profissionais são verificados?',
@@ -375,9 +439,7 @@ describe('HomePage', () => {
       const page = mobile(await render('anonymous'));
       const headings = [...page.querySelectorAll('h2')].map(textOf);
 
-      expect([...page.querySelectorAll('h3')].map(textOf)).toEqual(
-        FAQ.map((item) => item.question),
-      );
+      expect([...page.querySelectorAll('h3')].map(textOf)).toEqual(QUESTIONS);
       expect(textOf(page)).toContain(
         'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
       );

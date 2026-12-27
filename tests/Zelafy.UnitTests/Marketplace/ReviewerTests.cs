@@ -13,7 +13,7 @@ public class ReviewerTests
 
     private static ProfessionalProfile InReview()
     {
-        var profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, Now).Value;
+        var profile = ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Now).Value;
         profile.Submit(AllFour, Now).IsSuccess.Should().BeTrue();
         return profile;
     }
@@ -21,7 +21,7 @@ public class ReviewerTests
     [Fact]
     public void ABrandNewProfile_HasNoReviewer()
     {
-        ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, Now).Value.ReviewedBy.Should().BeNull();
+        ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Now).Value.ReviewedBy.Should().BeNull();
     }
 
     [Fact]

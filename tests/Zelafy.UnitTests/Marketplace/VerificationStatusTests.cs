@@ -11,7 +11,7 @@ public class VerificationStatusTests
     private static readonly string[] AllFour = ["id-front", "id-back", "selfie", "proof-of-address"];
 
     private static ProfessionalProfile AProfile()
-        => ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, Now).Value;
+        => ProfessionalProfile.Create(UserId, ["cleaning"], ["blumenau"], null, TestCatalog.Options, Now).Value;
 
     private static ProfessionalProfile InReview()
     {
@@ -206,7 +206,7 @@ public class VerificationStatusTests
     {
         var profile = Approved();
 
-        profile.Replace(["painting"], ["itajai"], "Pinto.", Now.AddDays(3)).IsSuccess.Should().BeTrue();
+        profile.Replace(["painting"], ["itajai"], "Pinto.", TestCatalog.Options, Now.AddDays(3)).IsSuccess.Should().BeTrue();
 
         profile.Status.Should().Be(VerificationStatus.Approved);
         profile.ReviewedAt.Should().Be(Now.AddHours(1));

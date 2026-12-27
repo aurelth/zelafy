@@ -1,4 +1,5 @@
 import { textOf } from '../../../testing/auth-store-fake';
+import { CATALOG } from '../../../testing/catalog-fakes';
 import { hrefOf, renderPublicPage } from '../../../testing/public-page';
 import { AuthStatus } from '../../core/auth/auth.store';
 import { EXAMPLE_NOTE } from '../../shared/content/example-data';
@@ -10,6 +11,7 @@ import {
   FINAL_CTA,
   HERO,
   START,
+  professionalFaq,
 } from './for-professionals-content';
 import { ForProfessionalsPage } from './for-professionals-page';
 
@@ -166,6 +168,17 @@ describe('ForProfessionalsPage', () => {
         expect(text).toContain(city);
       }
     });
+  });
+
+  it('answers about the cities without naming any while the catalog does not come', () => {
+    const answer = (cities: Parameters<typeof professionalFaq>[0]) =>
+      professionalFaq(cities).find((item) => item.question === 'Em quais cidades posso atuar?')
+        ?.answer;
+
+    expect(answer([])).toMatch(/^O Zelafy começa por cidades de Santa Catarina e amplia/);
+    expect(answer(CATALOG.cities.slice(0, 2))).toMatch(
+      /^O Zelafy começa por Blumenau e Florianópolis, e amplia/,
+    );
   });
 
   describe('the closing invitation', () => {

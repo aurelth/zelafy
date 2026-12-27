@@ -23,6 +23,167 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.CatalogQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_required");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.PrimitiveCollection<string[]>("Options")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("options");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("ServiceCode")
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)")
+                        .HasColumnName("service_code");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_questions");
+
+                    b.HasIndex("ServiceCode")
+                        .HasDatabaseName("ix_catalog_questions_service_code");
+
+                    b.ToTable("catalog_questions", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.CatalogService", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)")
+                        .HasColumnName("category_code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("Code")
+                        .HasName("pk_catalog_services");
+
+                    b.HasIndex("CategoryCode")
+                        .HasDatabaseName("ix_catalog_services_category_code");
+
+                    b.ToTable("catalog_services", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.ServedCity", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)")
+                        .HasColumnName("code");
+
+                    b.Property<int>("IbgeCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("ibge_code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("state");
+
+                    b.HasKey("Code")
+                        .HasName("pk_served_cities");
+
+                    b.HasIndex("IbgeCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_served_cities_ibge_code");
+
+                    b.ToTable("served_cities", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.ServiceCategory", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("Code")
+                        .HasName("pk_service_categories");
+
+                    b.ToTable("service_categories", "marketplace");
+                });
+
             modelBuilder.Entity("Zelafy.Marketplace.Domain.ProfessionalProfile", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -190,6 +351,25 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_discarded_documents_discarded_at");
 
                     b.ToTable("discarded_documents", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.CatalogQuestion", b =>
+                {
+                    b.HasOne("Zelafy.Marketplace.Domain.Catalog.CatalogService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_catalog_questions_catalog_services_service_code");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Catalog.CatalogService", b =>
+                {
+                    b.HasOne("Zelafy.Marketplace.Domain.Catalog.ServiceCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_services_service_categories_category_code");
                 });
 #pragma warning restore 612, 618
         }

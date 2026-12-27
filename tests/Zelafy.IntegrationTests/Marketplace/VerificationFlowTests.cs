@@ -36,7 +36,7 @@ public class VerificationFlowTests(IdentityApiFixture fixture) : IClassFixture<I
         var person = await MarketplaceSignIn.SignIn(Factory);
         var saved = await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" });
+            new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" });
         saved.StatusCode.Should().Be(HttpStatusCode.OK);
         return person;
     }
@@ -204,7 +204,7 @@ public class VerificationFlowTests(IdentityApiFixture fixture) : IClassFixture<I
         var read = await Json(await person.Client.GetProfessionalProfile(person.AccessToken));
         var saved = await Json(await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            new { services = new[] { "painting" }, cities = new[] { "itajai" }, about = "Outro texto." }));
+            new { services = new[] { "painting-walls-and-ceilings" }, cities = new[] { "itajai" }, about = "Outro texto." }));
 
         foreach (var body in new[] { read, saved })
         {
@@ -223,7 +223,7 @@ public class VerificationFlowTests(IdentityApiFixture fixture) : IClassFixture<I
 
         var saved = await Json(await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" }));
+            new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" }));
 
         var verification = saved.GetProperty("verification");
         verification.GetProperty("status").GetString().Should().Be("incomplete");

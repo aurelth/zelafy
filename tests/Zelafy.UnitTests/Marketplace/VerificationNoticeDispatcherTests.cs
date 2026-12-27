@@ -289,7 +289,7 @@ public class VerificationNoticeDispatcherTests
     {
         await _world.SubmitForReview();
         await _world.Approve();
-        var other = ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, _world.Clock.GetUtcNow()).Value;
+        var other = ProfessionalProfile.Create(Guid.NewGuid(), ["cleaning"], ["blumenau"], null, TestCatalog.Options, _world.Clock.GetUtcNow()).Value;
         _world.Profiles.Items.Add(other);
         other.Submit(VerificationWorld.AllFour, _world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
         other.Approve(VerificationWorld.ReviewerId, _world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();

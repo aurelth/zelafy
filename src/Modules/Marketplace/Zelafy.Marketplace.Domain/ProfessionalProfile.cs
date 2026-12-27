@@ -35,10 +35,10 @@ public sealed class ProfessionalProfile
 
     public Guid UserId { get; }
 
-    /// <summary>Os serviços que a pessoa atende, sem repetição e na ordem do catálogo (<see cref="OfferedServices.All"/>).</summary>
+    /// <summary>Os serviços que a pessoa atende, sem repetição e na ordem do catálogo; inclui os que a equipe desligou depois (ver <see cref="ProfileOptions"/>).</summary>
     public IReadOnlyList<string> Services => _services.AsReadOnly();
 
-    /// <summary>As cidades em que a pessoa atende, sem repetição e na ordem da lista (<see cref="ServedCities.All"/>).</summary>
+    /// <summary>As cidades em que a pessoa atende, sem repetição e na ordem do catálogo; inclui as que a equipe desligou depois.</summary>
     public IReadOnlyList<string> Cities => _cities.AsReadOnly();
 
     /// <summary>O texto "Sobre você", já normalizado; vazio quando a pessoa não escreveu.</summary>
@@ -71,6 +71,7 @@ public sealed class ProfessionalProfile
         IEnumerable<string?>? services,
         IEnumerable<string?>? cities,
         string? about,
+        ProfileOptions options,
         DateTimeOffset now)
     {
         if (userId == Guid.Empty)
@@ -78,7 +79,7 @@ public sealed class ProfessionalProfile
             throw new ArgumentException("O perfil precisa de uma pessoa.", nameof(userId));
         }
 
-        var choice = Choose(services, cities, about);
+        var choice = Choose(services, cities, about, options, [], []);
         return choice.IsFailure
             ? Result.Failure<ProfessionalProfile>(choice.Error)
             : new ProfessionalProfile(userId, choice.Value.Services, choice.Value.Cities, choice.Value.About, now, now);
@@ -86,11 +87,16 @@ public sealed class ProfessionalProfile
 
     /// <summary>
     /// Troca o que a pessoa contou, tudo de uma vez: o que vem é o perfil como ela o quer agora (um serviço que ela
-    /// tirou da lista sai). Se algo for inválido, nada muda.
+    /// tirou da lista sai). O que ela tinha e a equipe desligou fica guardado. Se algo for inválido, nada muda.
     /// </summary>
-    public Result Replace(IEnumerable<string?>? services, IEnumerable<string?>? cities, string? about, DateTimeOffset now)
+    public Result Replace(
+        IEnumerable<string?>? services,
+        IEnumerable<string?>? cities,
+        string? about,
+        ProfileOptions options,
+        DateTimeOffset now)
     {
-        var choice = Choose(services, cities, about);
+        var choice = Choose(services, cities, about, options, _services, _cities);
         if (choice.IsFailure)
         {
             return Result.Failure(choice.Error);
@@ -196,15 +202,20 @@ public sealed class ProfessionalProfile
     private static Result<Choice> Choose(
         IEnumerable<string?>? services,
         IEnumerable<string?>? cities,
-        string? about)
+        string? about,
+        ProfileOptions options,
+        IReadOnlyList<string> heldServices,
+        IReadOnlyList<string> heldCities)
     {
-        var chosenServices = OfferedServices.Choose(services);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var chosenServices = options.ChooseServices(services, heldServices);
         if (chosenServices.IsFailure)
         {
             return chosenServices.Error;
         }
 
-        var chosenCities = ServedCities.Choose(cities);
+        var chosenCities = options.ChooseCities(cities, heldCities);
         if (chosenCities.IsFailure)
         {
             return chosenCities.Error;
