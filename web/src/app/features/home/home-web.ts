@@ -1,28 +1,31 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { servicesLine } from '../../core/catalog/catalog-texts';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Select, SelectOption } from '../../shared/ui/select/select';
 import {
   AVATAR_TONES,
   EXAMPLE_REQUEST,
-  FAQ,
   FOR_PROFESSIONALS,
   HOW_IT_WORKS,
   QUOTES,
-  SERVICES,
+  SERVICE_PLACEHOLDERS,
   TRUST,
+  homeFaq,
 } from './home-content';
+import { ServicesMissing } from './services-missing';
 
 /**
- * O miolo da Home na web (a partir de 768 px): topo com o pedido, os seis serviços, "Como funciona", "Assim
+ * O miolo da Home na web (a partir de 768 px): topo com o pedido, os serviços do catálogo, "Como funciona", "Assim
  * chega o seu orçamento" (uma ilustração, não clicável), a faixa de confiança, as perguntas frequentes e o
  * convite aos profissionais. Os destinos ainda não construídos levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-web',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, RouterLink, Select],
+  imports: [Button, Icon, RouterLink, Select, ServicesMissing],
   host: { class: 'hidden md:block' },
   template: `
     <section class="bg-surface-soft">
@@ -45,7 +48,7 @@ import {
               placeholder="Escolha o serviço"
               searchLabel="Buscar serviço"
               emptyText="Nenhum serviço encontrado."
-              [options]="serviceOptions"
+              [options]="serviceOptions()"
               [(value)]="chosenService"
             />
             <div class="flex flex-[1_1_140px] flex-col gap-1.5">
@@ -116,8 +119,11 @@ import {
 
     <section class="mx-auto max-w-[1228px] px-6 pt-16 pb-6">
       <h2 class="m-0 mb-6 text-[30px]">O que você precisa?</h2>
+      @if (catalog.failed()) {
+        <zf-services-missing />
+      }
       <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
-        @for (service of services; track service.name) {
+        @for (service of catalog.categories(); track service.code) {
           <a
             routerLink="/em-breve"
             class="border-line bg-surface flex flex-col gap-3 rounded-[20px] border p-6"
@@ -129,8 +135,16 @@ import {
             </span>
             <span class="text-xl font-extrabold tracking-[-0.02em]">{{ service.name }}</span>
             <span class="text-ink-muted text-[15px] leading-[1.45]">{{ service.description }}</span>
-            <span class="text-link text-sm font-bold">{{ service.hint }}</span>
+            <span class="text-link text-sm font-bold">Pedir orçamento</span>
           </a>
+        }
+        @if (!catalog.ready() && !catalog.failed()) {
+          @for (card of placeholders; track card) {
+            <div
+              aria-hidden="true"
+              class="border-line bg-surface h-[222px] animate-pulse rounded-[20px] border"
+            ></div>
+          }
         }
       </div>
     </section>
@@ -278,7 +292,7 @@ import {
           </p>
         </div>
         <div class="flex min-w-0 flex-[2_1_520px] flex-col">
-          @for (item of faq; track item.question) {
+          @for (item of faq(); track item.question) {
             <div class="border-line flex flex-col gap-2 border-t py-[22px]">
               <h3 class="m-0 text-lg tracking-[-0.02em]">{{ item.question }}</h3>
               <p class="text-ink-muted m-0 text-[15px] leading-[1.55]">{{ item.answer }}</p>
@@ -317,20 +331,23 @@ import {
 export class HomeWeb {
   private readonly router = inject(Router);
 
-  protected readonly services = SERVICES;
-  protected readonly serviceOptions: readonly SelectOption[] = SERVICES.map((service) => ({
-    value: service.name,
-    label: service.name,
-    hint: service.pickerHint,
-    icon: service.icon,
-  }));
+  protected readonly catalog = inject(CatalogStore);
+  protected readonly placeholders = SERVICE_PLACEHOLDERS;
+  protected readonly serviceOptions = computed<readonly SelectOption[]>(() =>
+    this.catalog.categories().map((category) => ({
+      value: category.code,
+      label: category.name,
+      hint: servicesLine(category.services),
+      icon: category.icon,
+    })),
+  );
   /** O serviço escolhido no topo; o pedido ainda não existe, então ele não sai da tela. */
   protected readonly chosenService = signal<string | null>(null);
   protected readonly example = EXAMPLE_REQUEST;
   protected readonly steps = HOW_IT_WORKS;
   protected readonly trust = TRUST;
   protected readonly quotes = QUOTES;
-  protected readonly faq = FAQ;
+  protected readonly faq = computed(() => homeFaq(this.catalog.cities()));
   protected readonly forProfessionals = FOR_PROFESSIONALS;
   protected readonly tones = AVATAR_TONES;
 

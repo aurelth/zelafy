@@ -35,4 +35,20 @@ internal static class PlainText
 
         return value.Length <= maxLength && value.All(c => c == '\n' || !char.IsControl(c)) ? value : null;
     }
+
+    /// <summary>
+    /// Um texto de uma linha só (nome, pergunta, opção), com ao menos uma letra ou um número: os espaços repetidos viram
+    /// um. Nulo se não é texto válido ou se, depois de normalizado, foge do tamanho.
+    /// </summary>
+    public static string? NormalizeLine(string? input, int minLength, int maxLength)
+    {
+        var value = Normalize(input, int.MaxValue);
+        if (value is null || value.Contains('\n', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var line = string.Join(' ', value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return line.Length >= minLength && line.Length <= maxLength && line.Any(char.IsLetterOrDigit) ? line : null;
+    }
 }

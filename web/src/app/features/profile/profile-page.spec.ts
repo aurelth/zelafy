@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { USER, apiFailure, deferred, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
+import { CatalogFake, fakeCatalog, servicesOf } from '../../../testing/catalog-fakes';
 import { installMatchMedia } from '../../../testing/match-media';
 import { CurrentUser } from '../../core/auth/auth.models';
 import { ProfessionalProfileApi } from '../atender/professional-profile.api';
@@ -10,7 +11,7 @@ import { ProfessionalProfile, VerificationStatus } from '../atender/professional
 import { ProfilePage } from './profile-page';
 
 const SAVED: ProfessionalProfile = {
-  services: ['air-conditioning', 'electrical'],
+  services: servicesOf('air-conditioning', 'electrical'),
   cities: ['blumenau', 'itajai'],
   about: '8 anos de experiência.',
   updatedAt: '2026-12-16T12:00:00Z',
@@ -23,6 +24,7 @@ const withStatus = (status: VerificationStatus, note = ''): ProfessionalProfile 
 
 describe('ProfilePage', () => {
   let auth: AuthStoreFake;
+  let catalog: CatalogFake;
   let get: jest.Mock<ProfessionalProfileApi['get']>;
   let fixture: ComponentFixture<ProfilePage>;
 
@@ -33,12 +35,14 @@ describe('ProfilePage', () => {
   ): Promise<HTMLElement> => {
     installMatchMedia(false);
     auth = fakeAuthStore('authenticated', user);
+    catalog = fakeCatalog();
     get = jest.fn<ProfessionalProfileApi['get']>().mockResolvedValue(SAVED);
     setup(get);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         auth.provider,
+        catalog.provider,
         { provide: ProfessionalProfileApi, useValue: { get } },
       ],
     });

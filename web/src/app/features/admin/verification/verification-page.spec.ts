@@ -5,9 +5,11 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { USER, apiFailure } from '../../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore } from '../../../../testing/auth-store-fake';
+import { ADMIN_CATALOG, servicesOf } from '../../../../testing/catalog-fakes';
 import { fakeCountdownClock } from '../../../../testing/login-harness';
 import { installMatchMedia, MatchMediaController } from '../../../../testing/match-media';
 import { DocumentType } from '../../atender/professional-profile.models';
+import { AdminCatalogApi } from '../catalog/admin-catalog.api';
 import { AdminVerificationApi } from './verification.api';
 import { ADJUSTMENT_SHORTCUTS } from './verification-desk';
 import { VerificationPage } from './verification-page';
@@ -23,7 +25,7 @@ const ITEMS: Record<string, QueueItem> = {
   [ID_CARLOS]: {
     userId: ID_CARLOS,
     shortName: 'Carlos D.',
-    services: ['plumbing'],
+    services: ['plumbing-leaks', 'plumbing-unclogging'],
     cities: ['blumenau', 'itajai'],
     submittedAt: '2026-12-15T14:08:00Z',
     reviewedAt: null,
@@ -32,7 +34,7 @@ const ITEMS: Record<string, QueueItem> = {
   [ID_LUCIANO]: {
     userId: ID_LUCIANO,
     shortName: 'Luciano C.',
-    services: ['air-conditioning'],
+    services: servicesOf('air-conditioning'),
     cities: ['blumenau'],
     submittedAt: '2026-12-16T13:00:00Z',
     reviewedAt: null,
@@ -41,7 +43,7 @@ const ITEMS: Record<string, QueueItem> = {
   [ID_THIAGO]: {
     userId: ID_THIAGO,
     shortName: 'Thiago A.',
-    services: ['cleaning', 'electrical'],
+    services: ['cleaning-home', 'electrical-shower'],
     cities: ['joinville'],
     submittedAt: '2026-12-17T10:00:00Z',
     reviewedAt: null,
@@ -108,6 +110,7 @@ describe('VerificationPage', () => {
   let api: {
     [K in keyof AdminVerificationApi]: jest.Mock<AdminVerificationApi[K]>;
   };
+  let getCatalog: jest.Mock<AdminCatalogApi['get']>;
   let auth: AuthStoreFake;
   let objectUrls: jest.Mock<() => string>;
   let released: jest.Mock<(url: string) => void>;
@@ -135,6 +138,7 @@ describe('VerificationPage', () => {
         ]),
         auth.provider,
         { provide: AdminVerificationApi, useValue: api },
+        { provide: AdminCatalogApi, useValue: { get: getCatalog } },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -164,6 +168,7 @@ describe('VerificationPage', () => {
   beforeEach(() => {
     fakeCountdownClock();
     jest.setSystemTime(NOW);
+    getCatalog = jest.fn<AdminCatalogApi['get']>().mockResolvedValue(ADMIN_CATALOG);
     api = {
       list: jest
         .fn<AdminVerificationApi['list']>()
@@ -264,10 +269,18 @@ describe('VerificationPage', () => {
       expect(text).toContain('Celular (47) 9••••-3318');
       expect(text).not.toContain('*');
       expect(text).toContain('Atende em Blumenau · Itajaí');
-      expect(text).toContain('Serviços Hidráulica');
+      expect(text).toContain('Serviços Hidráulica: Vazamentos e Desentupimentos');
       expect(text).toContain(
         'Sobre (aparece no perfil público) Trabalho há 12 anos com instalações e reparos hidráulicos.',
       );
+    });
+
+    it('shows the codes, and still works, when the catalog did not come', async () => {
+      getCatalog.mockRejectedValue(apiFailure(500, 'internal.error'));
+      await render();
+
+      expect(textOf(detail())).toContain('Serviços plumbing-leaks · plumbing-unclogging');
+      expect(textOf(detail())).toContain('Atende em blumenau · itajai');
     });
 
     it('says the person wrote nothing about themselves when the field is empty', async () => {
@@ -862,7 +875,7 @@ describe('VerificationPage', () => {
         '/em-breve',
         '/em-breve',
         '/em-breve',
-        '/em-breve',
+        '/admin/servicos',
       ]);
       expect(items.map((item) => item.getAttribute('aria-current'))).toEqual([
         null,
@@ -977,6 +990,7 @@ describe('VerificationPage', () => {
         'Disputas',
         'Mais',
       ]);
+      expect(items[4].getAttribute('href')).toBe('/admin/servicos');
       expect(items[1].getAttribute('aria-current')).toBe('page');
       expect(items[1].className).toContain('text-link');
     });
@@ -1031,6 +1045,7 @@ describe('VerificationPage', () => {
           provideRouter([{ path: 'admin', component: VerificationPage }]),
           fakeAuthStore('authenticated', { ...USER, name: null, roles: ['admin'] }).provider,
           { provide: AdminVerificationApi, useValue: api },
+          { provide: AdminCatalogApi, useValue: { get: getCatalog } },
         ],
       });
       harness = await RouterTestingHarness.create();

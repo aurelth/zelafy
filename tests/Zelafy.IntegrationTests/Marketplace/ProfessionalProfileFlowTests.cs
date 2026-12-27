@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Npgsql;
 using Zelafy.IntegrationTests.Identity;
-using Zelafy.Marketplace.Domain;
 using static Zelafy.IntegrationTests.Identity.ApiJson;
 
 namespace Zelafy.IntegrationTests.Marketplace;
@@ -54,7 +53,7 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
     }
 
     private static object Body(string[]? services = null, string[]? cities = null, string? about = "8 anos de experiência.")
-        => new { services = services ?? ["air-conditioning", "electrical"], cities = cities ?? ["blumenau"], about };
+        => new { services = services ?? ["air-conditioning-installation", "electrical-shower"], cities = cities ?? ["blumenau"], about };
 
     [Fact]
     public async Task AClient_SavesTheProfile_AndTheAnswerShowsItAsItWasSaved()
@@ -66,7 +65,7 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
-        Strings(body.GetProperty("services")).Should().Equal("air-conditioning", "electrical");
+        Strings(body.GetProperty("services")).Should().Equal("air-conditioning-installation", "electrical-shower");
         Strings(body.GetProperty("cities")).Should().Equal("blumenau");
         body.GetProperty("about").GetString().Should().Be("8 anos de experiência.");
         body.GetProperty("updatedAt").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
@@ -79,10 +78,10 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
 
         await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            Body(services: ["painting", "cleaning", "painting"], cities: ["itajai", "blumenau"], about: "  Pinto e limpo.\r\nPontual.  "));
+            Body(services: ["painting-walls-and-ceilings", "cleaning-home", "painting-walls-and-ceilings"], cities: ["itajai", "blumenau"], about: "  Pinto e limpo.\r\nPontual.  "));
 
         var stored = (await Stored(person.UserId))!.Value;
-        stored.Services.Should().Equal("cleaning", "painting");
+        stored.Services.Should().Equal("cleaning-home", "painting-walls-and-ceilings");
         stored.Cities.Should().Equal("blumenau", "itajai");
         stored.About.Should().Be("Pinto e limpo.\nPontual.");
         stored.CreatedAt.Should().Be(stored.UpdatedAt);
@@ -125,13 +124,13 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
         before.StatusCode.Should().Be(HttpStatusCode.NotFound);
         Code(await Json(before)).Should().Be("marketplace.professional_profile.not_found");
 
-        await person.Client.SaveProfessionalProfile(person.AccessToken, Body(services: ["plumbing"], cities: ["joinville", "itapema"], about: "Encanador."));
+        await person.Client.SaveProfessionalProfile(person.AccessToken, Body(services: ["plumbing-leaks"], cities: ["joinville", "itapema"], about: "Encanador."));
 
         var after = await person.Client.GetProfessionalProfile(person.AccessToken);
         var body = await Json(after);
         after.StatusCode.Should().Be(HttpStatusCode.OK);
         after.Headers.CacheControl!.NoStore.Should().BeTrue();
-        Strings(body.GetProperty("services")).Should().Equal("plumbing");
+        Strings(body.GetProperty("services")).Should().Equal("plumbing-leaks");
         Strings(body.GetProperty("cities")).Should().Equal("itapema", "joinville");
         body.GetProperty("about").GetString().Should().Be("Encanador.");
     }
@@ -141,7 +140,7 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
     {
         var first = await SignIn();
         var second = await SignIn();
-        await first.Client.SaveProfessionalProfile(first.AccessToken, Body(services: ["painting"], about: "Do primeiro."));
+        await first.Client.SaveProfessionalProfile(first.AccessToken, Body(services: ["painting-walls-and-ceilings"], about: "Do primeiro."));
 
         var seenBySecond = await second.Client.GetProfessionalProfile(second.AccessToken);
 
@@ -158,14 +157,14 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
 
         var again = await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            Body(services: ["painting"], cities: ["florianopolis", "joinville"], about: ""));
+            Body(services: ["painting-walls-and-ceilings"], cities: ["florianopolis", "joinville"], about: ""));
         var body = await Json(again);
 
         again.StatusCode.Should().Be(HttpStatusCode.OK);
-        Strings(body.GetProperty("services")).Should().Equal("painting");
+        Strings(body.GetProperty("services")).Should().Equal("painting-walls-and-ceilings");
         body.GetProperty("about").GetString().Should().BeEmpty();
         var stored = (await Stored(person.UserId))!.Value;
-        stored.Services.Should().Equal("painting");
+        stored.Services.Should().Equal("painting-walls-and-ceilings");
         stored.Cities.Should().Equal("florianopolis", "joinville");
         stored.About.Should().BeEmpty();
         stored.CreatedAt.Should().Be(first.CreatedAt);
@@ -179,8 +178,8 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
     {
         var person = await SignIn();
 
-        var omitted = await person.Client.SaveProfessionalProfile(person.AccessToken, new { services = new[] { "cleaning" }, cities = new[] { "blumenau" } });
-        var nulled = await person.Client.SaveProfessionalProfile(person.AccessToken, new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = (string?)null });
+        var omitted = await person.Client.SaveProfessionalProfile(person.AccessToken, new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" } });
+        var nulled = await person.Client.SaveProfessionalProfile(person.AccessToken, new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = (string?)null });
 
         omitted.StatusCode.Should().Be(HttpStatusCode.OK);
         nulled.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -208,10 +207,10 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
         { "services", """{"services":["Cleaning"],"cities":["blumenau"],"about":""}""" },
         { "services", """{"cities":["blumenau"]}""" },
         { "services", """{"services":[null],"cities":["blumenau"]}""" },
-        { "cities", """{"services":["cleaning"],"cities":[],"about":""}""" },
-        { "cities", """{"services":["cleaning"],"cities":["nowhere"],"about":""}""" },
-        { "cities", """{"services":["cleaning"]}""" },
-        { "cities", """{"services":["cleaning"],"cities":["cleaning"]}""" },
+        { "cities", """{"services":["cleaning-home"],"cities":[],"about":""}""" },
+        { "cities", """{"services":["cleaning-home"],"cities":["nowhere"],"about":""}""" },
+        { "cities", """{"services":["cleaning-home"]}""" },
+        { "cities", """{"services":["cleaning-home"],"cities":["cleaning-home"]}""" },
     };
 
     [Theory]
@@ -307,7 +306,9 @@ public class ProfessionalProfileFlowTests(IdentityApiFixture fixture) : IClassFi
         stored.Services.Single().Should().Be(OfferedService(sent), "o perfil guardado é inteiro de um envio só, nunca uma mistura de dois");
     }
 
-    private static string OfferedService(int index) => OfferedServices.All[index % OfferedServices.All.Count];
+    private static readonly string[] SomeServices = ["cleaning-home", "electrical-shower", "plumbing-leaks"];
+
+    private static string OfferedService(int index) => SomeServices[index % SomeServices.Length];
 
     [Theory]
     [InlineData("GET")]

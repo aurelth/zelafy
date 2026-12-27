@@ -1,5 +1,7 @@
 import { GUARANTEE, GUARANTEE_DAYS } from '../../shared/content/guarantee';
 import { TitledText } from '../../shared/content/titled-text';
+import { citiesInSentence } from '../../core/catalog/catalog-texts';
+import { CatalogCity } from '../../core/catalog/catalog.models';
 import { FaqItem } from '../../shared/ui/faq-list/faq-list';
 
 /**
@@ -90,6 +92,12 @@ export const BENEFITS: readonly TitledText[] = [
 
 export const FAQ_TITLE = 'Perguntas frequentes';
 
+const CITIES_QUESTION: FaqItem = {
+  question: 'Em quais cidades posso atuar?',
+  answer:
+    'O Zelafy começa por cidades de Santa Catarina e amplia o atendimento por região aos poucos. Ao criar o seu perfil, você informa onde atende.',
+};
+
 export const FAQ: readonly FaqItem[] = [
   {
     question: 'Preciso pagar para receber pedidos?',
@@ -112,11 +120,7 @@ export const FAQ: readonly FaqItem[] = [
       'Depois que o cliente confirma o serviço. O valor aparece no seu extrato dentro do app.',
   },
   { question: 'E se o cliente reclamar do serviço?', answer: GUARANTEE.professionalFaq },
-  {
-    question: 'Em quais cidades posso atuar?',
-    answer:
-      'O Zelafy começa por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, e amplia o atendimento por região aos poucos. Ao criar o seu perfil, você informa onde atende.',
-  },
+  CITIES_QUESTION,
   {
     question: 'Posso usar a mesma conta como cliente?',
     answer:
@@ -128,6 +132,15 @@ export const FAQ: readonly FaqItem[] = [
       'Não. Combinar ou receber por fora um serviço que chegou pelo Zelafy tira a proteção do pagamento e a Garantia Zelafy e pode levar à suspensão do perfil.',
   },
 ];
+
+/** As mesmas perguntas, com a das cidades citando as que o catálogo tem agora (sem ele, a resposta não cita nenhuma). */
+export function professionalFaq(cities: readonly CatalogCity[]): readonly FaqItem[] {
+  if (cities.length === 0) {
+    return FAQ;
+  }
+  const answer = `O Zelafy começa por ${citiesInSentence(cities)}, e amplia o atendimento por região aos poucos. Ao criar o seu perfil, você informa onde atende.`;
+  return FAQ.map((item) => (item === CITIES_QUESTION ? { ...item, answer } : item));
+}
 
 export const FINAL_CTA = {
   title: 'Pronto para receber pedidos?',

@@ -2,6 +2,13 @@ import { jest } from '@jest/globals';
 import { TestBed } from '@angular/core/testing';
 import { USER, apiFailure, deferred, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
+import {
+  CATALOG,
+  CURITIBA,
+  CatalogFake,
+  fakeCatalog,
+  servicesOf,
+} from '../../../testing/catalog-fakes';
 import { Harness, renderPage } from '../../../testing/login-harness';
 import { expectBackLinks, expectFormPageChrome } from '../../../testing/page-chrome';
 import { CurrentUser } from '../../core/auth/auth.models';
@@ -11,7 +18,7 @@ import { ProfessionalProfile, VerificationStatus } from './professional-profile.
 
 const PROFESSIONAL: CurrentUser = { ...USER, roles: ['client', 'professional'] };
 const SAVED: ProfessionalProfile = {
-  services: ['plumbing', 'electrical', 'old-service'],
+  services: [...servicesOf('plumbing'), 'electrical-shower', 'old-service'],
   cities: ['itajai', 'blumenau'],
   about: 'Há 8 anos faço instalações.',
   updatedAt: '2026-12-15T12:00:00Z',
@@ -32,12 +39,15 @@ describe('AtenderPage', () => {
   let h: Harness<AtenderPage>;
   let auth: AuthStoreFake;
   let profileApi: ProfileApiMock;
+  let catalog: CatalogFake;
 
   /** `setup` mexe nos falsos antes da página abrir (o que a API responde ao abrir, por exemplo). */
   const render = async (
     user: CurrentUser | null = USER,
     setup: (auth: AuthStoreFake, api: ProfileApiMock) => void = () => undefined,
+    offered: Parameters<typeof fakeCatalog>[0] = CATALOG,
   ): Promise<void> => {
+    catalog = fakeCatalog(offered);
     auth = fakeAuthStore('authenticated', user);
     profileApi = {
       get: jest.fn<ProfessionalProfileApi['get']>().mockRejectedValue(apiFailure(404, 'x')),
@@ -46,11 +56,13 @@ describe('AtenderPage', () => {
     setup(auth, profileApi);
     h = await renderPage(AtenderPage, [
       auth.provider,
+      catalog.provider,
       { provide: ProfessionalProfileApi, useValue: profileApi },
     ]);
   };
 
   const serviceBoxes = () => h.$$<HTMLInputElement>('zf-option-cards input');
+  const pills = () => h.$$('zf-pill-checks label');
   const cityBoxes = () => h.$$<HTMLInputElement>('zf-check-list input');
   const about = () => h.$<HTMLTextAreaElement>('zf-text-area textarea')!;
   const counter = () => textOf(h.$('zf-text-area .counter')!);
@@ -195,7 +207,7 @@ describe('AtenderPage', () => {
       await h.submit();
 
       expect(profileApi.save).toHaveBeenCalledWith({
-        services: ['electrical', 'plumbing'],
+        services: ['electrical-shower', ...servicesOf('plumbing')],
         cities: ['blumenau', 'itajai'],
         about: 'Há 8 anos faço instalações.',
       });
@@ -235,6 +247,50 @@ describe('AtenderPage', () => {
       expect(alerts()).toEqual(['Não deu para carregar seus dados agora.']);
       expect(h.$('form')).toBeNull();
       expect(h.$('[role="status"]')).toBeNull();
+    });
+  });
+
+  describe('the catalog', () => {
+    it('shows the services of the chosen category, all marked, and saves only what is left', async () => {
+      await render();
+      await fillRequired();
+
+      expect(pills().map(textOf)).toEqual([
+        'Tomadas e interruptores',
+        'Chuveiro',
+        'Luminárias',
+        'Quadro de energia',
+      ]);
+      await h.click(pills()[1].querySelector('input'));
+      await h.submit();
+
+      expect(profileApi.save).toHaveBeenCalledWith({
+        services: [
+          'electrical-outlets-and-switches',
+          'electrical-light-fixtures',
+          'electrical-panel',
+        ],
+        cities: ['blumenau'],
+        about: '',
+      });
+    });
+
+    it('does not open the form when the catalog does not come, because there is nothing to choose', async () => {
+      await render(USER, undefined, 'failed');
+
+      expect(catalog.load).toHaveBeenCalledTimes(1);
+      expect(alerts()).toEqual(['Não deu para carregar seus dados agora.']);
+      expect(h.$('form')).toBeNull();
+    });
+
+    it('writes the state of each city, and does not say "de Santa Catarina", once one is outside it', async () => {
+      await render(USER, undefined, {
+        ...CATALOG,
+        cities: [CATALOG.cities[0], CURITIBA],
+      });
+
+      expect(h.$$('zf-check-list label').map(textOf)).toEqual(['Blumenau, SC', 'Curitiba, PR']);
+      expect(textOf(h.$('#cities-hint')!)).toBe('Começamos por estas cidades.');
     });
   });
 
@@ -303,7 +359,7 @@ describe('AtenderPage', () => {
       await h.submit();
 
       expect(profileApi.save).toHaveBeenCalledWith({
-        services: ['air-conditioning', 'electrical', 'painting'],
+        services: servicesOf('air-conditioning', 'electrical', 'painting'),
         cities: ['florianopolis', 'itajai'],
         about: 'Há 8 anos faço instalações.',
       });
@@ -315,7 +371,7 @@ describe('AtenderPage', () => {
       await h.submit();
 
       expect(profileApi.save).toHaveBeenCalledWith({
-        services: ['electrical'],
+        services: servicesOf('electrical'),
         cities: ['blumenau'],
         about: '',
       });

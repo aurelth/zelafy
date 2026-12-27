@@ -1,4 +1,5 @@
 using FluentValidation;
+using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Application.Features.GetProfessionalProfile;
 using Zelafy.Marketplace.Domain;
 using Zelafy.SharedKernel.Cqrs;
@@ -18,16 +19,22 @@ public sealed record SaveProfessionalProfileCommand(
 
 internal sealed class SaveProfessionalProfileValidator : AbstractValidator<SaveProfessionalProfileCommand>
 {
-    public SaveProfessionalProfileValidator()
+    public SaveProfessionalProfileValidator(ICatalogRepository catalog)
     {
+        ProfileOptions? loaded = null;
+
+        // O catálogo é lido uma vez por conferência, para as duas listas olharem a mesma versão dele.
+        async Task<ProfileOptions> Options(CancellationToken cancellationToken)
+            => loaded ??= await catalog.LoadProfileOptions(cancellationToken);
+
         // Cada campo tem o seu erro, para a tela mostrar o aviso onde a pessoa precisa mexer.
         RuleFor(command => command.Services)
-            .Must(services => OfferedServices.Choose(services).IsSuccess)
+            .MustAsync(async (services, cancellationToken) => (await Options(cancellationToken)).ChooseServices(services, []).IsSuccess)
             .WithErrorCode(MarketplaceErrors.InvalidServices.Code)
             .WithMessage(MarketplaceErrors.InvalidServices.Description);
 
         RuleFor(command => command.Cities)
-            .Must(cities => ServedCities.Choose(cities).IsSuccess)
+            .MustAsync(async (cities, cancellationToken) => (await Options(cancellationToken)).ChooseCities(cities, []).IsSuccess)
             .WithErrorCode(MarketplaceErrors.InvalidCities.Code)
             .WithMessage(MarketplaceErrors.InvalidCities.Description);
 

@@ -100,6 +100,16 @@ describe('Icon', () => {
     expect(await draw('refresh')).toEqual(['M20 11a8 8 0 1 0-2.3 5.7', 'M20 5v6h-6']);
   });
 
+  it('draws the icons an admin can choose for a new category with the paths of the approved boards', async () => {
+    expect(await draw('leaf')).toEqual([
+      'M20 4c-9 0-14 4-14 10a6 6 0 0 0 6 6c6 0 8-6 8-16z',
+      'M4 21c2-5 5-8 10-11',
+    ]);
+    expect((await draw('truck')).slice(0, 2)).toEqual(['M2 6h12v10H2z', 'M14 10h4l3 3v3h-7z']);
+    expect((await draw('bricks'))[0]).toBe('M3 5h18v14H3z');
+    expect(await draw('window')).toEqual(['M4 4h16v16H4z', 'M12 4v16M4 12h16']);
+  });
+
   it('draws the four rounded squares of the grid icon, one in each corner', async () => {
     const starts = (await draw('grid')).map((d) =>
       /^M([\d.]+) ([\d.]+)/.exec(d ?? '')?.slice(1, 3),

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
+import { AdminCatalogStore } from '../catalog/admin-catalog.store';
 import { AdjustForm } from './adjust-form';
 import { DocumentTile } from './document-tile';
 import { CONFERENCE_ITEMS, VerificationDesk } from './verification-desk';
@@ -232,6 +233,7 @@ export class CaseView {
   protected readonly desk = inject(VerificationDesk);
   protected readonly wide = this.desk.isWide;
 
+  private readonly catalog = inject(AdminCatalogStore);
   protected readonly slots = DOCUMENT_SLOTS;
   protected readonly items = CONFERENCE_ITEMS;
   protected readonly recordNote = RECORD_NOTE;
@@ -247,8 +249,16 @@ export class CaseView {
     ];
   });
   protected readonly phone = computed(() => dotMask(this.desk.caseData()?.maskedPhone ?? ''));
-  protected readonly services = computed(() => serviceNames(this.desk.caseData()?.services ?? []));
-  protected readonly cities = computed(() => cityNames(this.desk.caseData()?.cities ?? []));
+  protected readonly services = computed(() =>
+    this.catalog.settled()
+      ? serviceNames(this.catalog.catalog(), this.desk.caseData()?.services ?? [], true)
+      : '',
+  );
+  protected readonly cities = computed(() =>
+    this.catalog.settled()
+      ? cityNames(this.catalog.catalog(), this.desk.caseData()?.cities ?? [])
+      : '',
+  );
 
   /** "Cadastro enviado há 2 dias" (nulo se a API não mandou a data do envio). */
   protected readonly sentAgo = computed(() => {

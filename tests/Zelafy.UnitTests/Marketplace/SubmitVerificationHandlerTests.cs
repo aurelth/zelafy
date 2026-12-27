@@ -89,7 +89,7 @@ public class SubmitVerificationHandlerTests
     {
         var world = new VerificationWorld();
         var other = Guid.NewGuid();
-        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, world.Clock.GetUtcNow()).Value);
+        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, TestCatalog.Options, world.Clock.GetUtcNow()).Value);
         foreach (var type in VerificationWorld.AllFour)
         {
             await world.Upload(type, userId: other);

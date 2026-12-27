@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { EXAMPLE_NOTE } from '../../shared/content/example-data';
 import { BenefitCard } from '../../shared/ui/benefit-card/benefit-card';
 import { Button } from '../../shared/ui/button/button';
@@ -13,11 +14,11 @@ import {
   BENEFITS,
   BENEFITS_TITLE,
   EXAMPLE_PROFILE,
-  FAQ,
   FAQ_TITLE,
   FINAL_CTA,
   HERO,
   START,
+  professionalFaq,
 } from './for-professionals-content';
 
 /**
@@ -178,8 +179,8 @@ import {
         >
           <h2 class="m-0 text-[25px] md:text-4xl">{{ faqTitle }}</h2>
           <div class="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2 md:gap-x-8">
-            <zf-faq-list [items]="firstFaq" />
-            <zf-faq-list [items]="secondFaq" [openFirst]="false" />
+            <zf-faq-list [items]="firstFaq()" />
+            <zf-faq-list [items]="secondFaq()" [openFirst]="false" />
           </div>
         </div>
       </section>
@@ -217,14 +218,21 @@ import {
   `,
 })
 export class ForProfessionalsPage {
+  private readonly catalog = inject(CatalogStore);
+
   protected readonly hero = HERO;
   protected readonly example = EXAMPLE_PROFILE;
   protected readonly start = START;
   protected readonly benefitsTitle = BENEFITS_TITLE;
   protected readonly benefits = BENEFITS;
   protected readonly faqTitle = FAQ_TITLE;
-  protected readonly firstFaq = FAQ.slice(0, FAQ.length / 2);
-  protected readonly secondFaq = FAQ.slice(FAQ.length / 2);
+  private readonly faq = computed(() => professionalFaq(this.catalog.cities()));
+  protected readonly firstFaq = computed(() => this.faq().slice(0, this.faq().length / 2));
+  protected readonly secondFaq = computed(() => this.faq().slice(this.faq().length / 2));
   protected readonly finalCta = FINAL_CTA;
   protected readonly note = EXAMPLE_NOTE;
+
+  constructor() {
+    void this.catalog.load();
+  }
 }

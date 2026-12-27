@@ -1,3 +1,5 @@
+import { citiesInSentence, onlyInSantaCatarina } from '../../core/catalog/catalog-texts';
+import { CatalogCity } from '../../core/catalog/catalog.models';
 import { GUARANTEE } from '../../shared/content/guarantee';
 import { IconName } from '../../shared/ui/icon/icon';
 
@@ -7,70 +9,12 @@ import { IconName } from '../../shared/ui/icon/icon';
  * ilustração de como o pedido é respondido, nunca como profissionais que já estão na plataforma: por isso não
  * há nota, número de serviços nem distância (decisão do Claude, aprovada pelo Aurel em 2026-12-15). Antes de
  * divulgar o endereço, o cartão de exemplo do topo e a ilustração devem ser revistos (a página não leva aviso
- * de dados de exemplo, decisão do Aurel em 2026-12-15).
+ * de dados de exemplo, decisão do Aurel em 2026-12-15). Os serviços e as cidades não moram aqui: vêm do catálogo
+ * que o Admin mantém (`CatalogStore`).
  */
-export interface ServiceOption {
-  /** O código do serviço como a API o escreve (o profissional escolhe por ele no Atender). */
-  readonly code: string;
-  readonly name: string;
-  readonly description: string;
-  /** A linha de apoio curta da lista suspensa do topo (a `description` é a do cartão, mais longa). */
-  readonly pickerHint: string;
-  readonly hint: string;
-  readonly icon: IconName;
-}
 
-export const SERVICES: readonly ServiceOption[] = [
-  {
-    code: 'air-conditioning',
-    name: 'Ar-condicionado',
-    pickerHint: 'Instalação, limpeza e manutenção',
-    description: 'Instalação, limpeza e manutenção do aparelho, com o orçamento combinado antes.',
-    hint: 'Orçamentos em minutos',
-    icon: 'air-conditioner',
-  },
-  {
-    code: 'general-repairs',
-    name: 'Reparos gerais',
-    pickerHint: 'Montagem e pequenos reparos',
-    description: 'Montagem de móveis, prateleiras, suportes de TV e pequenos reparos pela casa.',
-    hint: 'Preço tabelado ou proposta',
-    icon: 'toolbox',
-  },
-  {
-    code: 'cleaning',
-    name: 'Limpeza',
-    pickerHint: 'Residencial, pós-obra e estofados',
-    description:
-      'Limpeza residencial, pós-obra e de estofados, com o que está incluso combinado antes.',
-    hint: 'Preço tabelado ou proposta',
-    icon: 'cleaning',
-  },
-  {
-    code: 'electrical',
-    name: 'Elétrica',
-    pickerHint: 'Tomadas, chuveiros e quadro de energia',
-    description: 'Tomadas, chuveiros, luminárias e quadro de energia, com segurança.',
-    hint: 'Visita com orçamento',
-    icon: 'bolt',
-  },
-  {
-    code: 'plumbing',
-    name: 'Hidráulica',
-    pickerHint: 'Vazamentos, torneiras e desentupimentos',
-    description: 'Vazamentos, torneiras, registros e desentupimentos, com encanador verificado.',
-    hint: 'Orçamentos em minutos',
-    icon: 'faucet',
-  },
-  {
-    code: 'painting',
-    name: 'Pintura',
-    pickerHint: 'Paredes, tetos e portas',
-    description: 'Paredes, tetos e portas, com preparo e acabamento combinados no orçamento.',
-    hint: 'Preço tabelado ou proposta',
-    icon: 'paint-roller',
-  },
-];
+/** Quantos cartões vazios a Home desenha enquanto o catálogo não chega: os seis do lançamento, para nada pular. */
+export const SERVICE_PLACEHOLDERS: readonly number[] = [0, 1, 2, 3, 4, 5];
 
 /** O pedido de exemplo do cartão escuro do topo da web. */
 export const EXAMPLE_REQUEST = {
@@ -183,12 +127,22 @@ export const FAQ: readonly { readonly question: string; readonly answer: string 
     question: 'E se o serviço tiver defeito?',
     answer: GUARANTEE.homeFaq,
   },
-  {
-    question: 'Em quais cidades o Zelafy funciona?',
-    answer:
-      'Estamos começando por Blumenau, Florianópolis, Balneário Camboriú, Itapema, Joinville e Itajaí, em Santa Catarina.',
-  },
 ];
+
+/** As perguntas com a das cidades no fim: elas vêm do catálogo, e sem ele a resposta não cita nenhuma. */
+export function homeFaq(cities: readonly CatalogCity[]): typeof FAQ {
+  const where =
+    cities.length === 0
+      ? 'cidades de Santa Catarina'
+      : citiesInSentence(cities) + (onlyInSantaCatarina(cities) ? ', em Santa Catarina' : '');
+  return [
+    ...FAQ,
+    {
+      question: 'Em quais cidades o Zelafy funciona?',
+      answer: `Estamos começando por ${where}.`,
+    },
+  ];
+}
 
 /** Um atalho do fim da Home no celular: um cartão que leva a uma das páginas de apresentação. */
 export interface DiscoverLink {

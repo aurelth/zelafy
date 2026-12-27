@@ -49,4 +49,46 @@ public static class MarketplaceErrors
 
     public static readonly Error ProfessionalProfileNotFound =
         Error.NotFound("marketplace.professional_profile.not_found", "O perfil de profissional ainda não foi preenchido.");
+
+    public static readonly Error InvalidCategoryName =
+        Error.Validation("marketplace.category.name_invalid", "Escreva o nome da categoria, com 2 a 60 letras.");
+
+    public static readonly Error InvalidCategoryDescription =
+        Error.Validation("marketplace.category.description_invalid", "Escreva a descrição curta, com até 140 letras.");
+
+    public static readonly Error InvalidCategoryIcon =
+        Error.Validation("marketplace.category.icon_invalid", "Escolha um dos ícones da lista.");
+
+    public static readonly Error InvalidCategoryPosition =
+        Error.Validation("marketplace.category.position_invalid", "Essa posição não existe na lista de categorias.");
+
+    public static readonly Error CategoryNameTaken =
+        Error.Conflict("marketplace.category.name_taken", "Já existe uma categoria com esse nome.");
+
+    public static readonly Error CategoryNotFound =
+        Error.NotFound("marketplace.category.not_found", "Não encontramos essa categoria.");
+
+    public static readonly Error CategoryNeedsActiveService =
+        Error.Conflict("marketplace.category.needs_active_service", "Para ligar a categoria, ligue antes um serviço dentro dela.");
+
+    public static readonly Error InvalidServiceName =
+        Error.Validation("marketplace.service.name_invalid", "Escreva o nome do serviço, com 2 a 60 letras.");
+
+    public static readonly Error ServiceNameTaken =
+        Error.Conflict("marketplace.service.name_taken", "Já existe um serviço com esse nome nesta categoria.");
+
+    public static readonly Error ServiceNotFound =
+        Error.NotFound("marketplace.service.not_found", "Não encontramos esse serviço.");
+
+    public static readonly Error InvalidQuestions =
+        Error.Validation("marketplace.questions.invalid", "Confira as perguntas: cada uma precisa de um texto, e as de escolha, de 2 a 12 opções diferentes.");
+
+    public static readonly Error InvalidMunicipality =
+        Error.Validation("marketplace.city.municipality_invalid", "Escolha uma cidade da lista do IBGE.");
+
+    public static readonly Error CityAlreadyServed =
+        Error.Conflict("marketplace.city.already_added", "Essa cidade já está na lista.");
+
+    public static readonly Error CityNotFound =
+        Error.NotFound("marketplace.city.not_found", "Não encontramos essa cidade.");
 }

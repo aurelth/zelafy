@@ -40,7 +40,7 @@ public class RemoveVerificationDocumentHandlerTests
     {
         var world = new VerificationWorld();
         var other = Guid.NewGuid();
-        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, world.Clock.GetUtcNow()).Value);
+        world.Profiles.Items.Add(ProfessionalProfile.Create(other, ["cleaning"], ["itajai"], null, TestCatalog.Options, world.Clock.GetUtcNow()).Value);
         await world.Upload("id-front", userId: other);
 
         await world.Remove("id-front");

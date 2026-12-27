@@ -10,7 +10,9 @@ import { CurrentUser } from './core/auth/auth.models';
 import { routes } from './app.routes';
 import { AdminAccessApi } from './core/auth/admin-access.api';
 import { AuthApi } from './core/auth/auth.api';
+import { AdminCatalogApi } from './features/admin/catalog/admin-catalog.api';
 import { SESSION_HINT_KEY } from './core/auth/auth.store';
+import { ADMIN_CATALOG, fakeCatalog } from '../testing/catalog-fakes';
 import { installMatchMedia } from '../testing/match-media';
 
 describe('routes', () => {
@@ -37,8 +39,10 @@ describe('routes', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        fakeCatalog().provider,
         { provide: AuthApi, useValue: api },
         { provide: AdminAccessApi, useValue: { check: adminAccess } },
+        { provide: AdminCatalogApi, useValue: { get: () => Promise.resolve(ADMIN_CATALOG) } },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -196,6 +200,21 @@ describe('routes', () => {
 
     it('sends someone with an incomplete profile to the signup page', async () => {
       expect((await open('/admin', 'incomplete')).url).toBe('/cadastro');
+    });
+
+    it('opens "Serviços e cidades" for an admin, with its own title', async () => {
+      const { url, page, title } = await open('/admin/servicos', 'complete', ['client', 'admin']);
+
+      expect(url).toBe('/admin/servicos');
+      expect(page.querySelector('h1')?.textContent.trim()).toBe('Serviços e cidades');
+      expect(title).toBe('Serviços e cidades | Zelafy');
+    });
+
+    it('does not open "Serviços e cidades" for someone the server does not let in', async () => {
+      const refused = jest.fn<() => Promise<void>>().mockRejectedValue(apiFailure(403, 'x'));
+
+      const { url } = await open('/admin/servicos', 'complete', ['client'], refused);
+      expect(url).toBe('/admin/sem-acesso');
     });
 
     it('opens the panel on the Verification screen for an admin the server lets in, with its own title', async () => {

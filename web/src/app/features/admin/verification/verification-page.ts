@@ -7,6 +7,8 @@ import { Notice } from '../../../shared/ui/notice/notice';
 import { Overlay } from '../../../shared/ui/overlay/overlay';
 import { RemovePhoto } from '../../../shared/ui/remove-photo/remove-photo';
 import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
+import { moveAmongTabs } from '../../../shared/util/tab-keys';
+import { AdminCatalogStore } from '../catalog/admin-catalog.store';
 import { AdjustForm } from './adjust-form';
 import { AdminShell } from './admin-shell';
 import { ApprovalConfirm } from './approval-confirm';
@@ -306,6 +308,10 @@ export class VerificationPage {
   protected readonly wide = this.desk.isWide;
   protected readonly card = CARD;
 
+  constructor() {
+    void inject(AdminCatalogStore).load();
+  }
+
   protected readonly empty = computed(() => EMPTY[this.desk.tab()]);
   protected readonly currentParam = computed(() => TAB_PARAMS[this.desk.tab()]);
 
@@ -336,22 +342,9 @@ export class VerificationPage {
 
   /** Setas, Home e End movem entre as abas e abrem a que receber o foco (o jeito de uma lista de abas). */
   protected onTabKey(event: KeyboardEvent): void {
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-    if (!keys.includes(event.key)) {
-      return;
+    const next = moveAmongTabs(event, ORDER, this.desk.tab());
+    if (next !== null) {
+      void this.desk.selectTab(next);
     }
-    event.preventDefault();
-    const current = ORDER.indexOf(this.desk.tab());
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? ORDER.length - 1
-          : (current + (event.key === 'ArrowRight' ? 1 : -1) + ORDER.length) % ORDER.length;
-    void this.desk.selectTab(ORDER[next]);
-    const tabs = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>(
-      '[role="tab"]',
-    );
-    tabs?.item(next).focus();
   }
 }

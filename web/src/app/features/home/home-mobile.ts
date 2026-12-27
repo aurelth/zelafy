@@ -1,12 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
 import { LogoLink } from '../../shared/ui/logo-link/logo-link';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
-import { AVATAR_TONES, DISCOVER, FAQ, FOR_PROFESSIONALS, QUOTES, SERVICES } from './home-content';
+import {
+  AVATAR_TONES,
+  DISCOVER,
+  FOR_PROFESSIONALS,
+  QUOTES,
+  SERVICE_PLACEHOLDERS,
+  homeFaq,
+} from './home-content';
+import { ServicesMissing } from './services-missing';
 
 /** O quadrado do ícone de cada atalho do "Conheça o Zelafy". */
 const TILE_TONES = {
@@ -16,7 +25,7 @@ const TILE_TONES = {
 
 /**
  * O miolo da Home no celular (abaixo de 768 px): topo com logo, tema e o sino (quem entrou) ou "Entrar" (quem
- * não entrou), a busca, os seis serviços, "Assim chega o seu orçamento" (uma ilustração, não clicável), o
+ * não entrou), a busca, os serviços do catálogo, "Assim chega o seu orçamento" (uma ilustração, não clicável), o
  * cartão de pagamento protegido, as perguntas frequentes, o convite aos profissionais e, só para quem não
  * entrou, o "Conheça o Zelafy" (atalhos para "Como funciona" e "Para profissionais") e o rodapé com o nome e os
  * Termos de Uso e a Política de Privacidade. Os destinos ainda não construídos (serviços, busca, sino, pedir orçamentos,
@@ -25,7 +34,7 @@ const TILE_TONES = {
 @Component({
   selector: 'zf-home-mobile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, LogoLink, RouterLink, SiteFooter, ThemeToggle],
+  imports: [Button, Icon, LogoLink, RouterLink, ServicesMissing, SiteFooter, ThemeToggle],
   host: { class: 'flex flex-col gap-[18px] px-5 pt-5 md:hidden' },
   template: `
     <div class="flex items-center justify-between">
@@ -65,8 +74,11 @@ const TILE_TONES = {
       />
     </form>
 
+    @if (catalog.failed()) {
+      <zf-services-missing />
+    }
     <div class="grid grid-cols-3 gap-2.5">
-      @for (service of services; track service.name) {
+      @for (service of catalog.categories(); track service.code) {
         <a
           routerLink="/em-breve"
           class="border-line bg-surface flex min-h-11 flex-col items-center gap-2 rounded-[18px] border px-0.5 py-3.5"
@@ -78,6 +90,14 @@ const TILE_TONES = {
           </span>
           <span class="text-center text-xs leading-[1.2] font-bold">{{ service.name }}</span>
         </a>
+      }
+      @if (!catalog.ready() && !catalog.failed()) {
+        @for (card of placeholders; track card) {
+          <div
+            aria-hidden="true"
+            class="border-line bg-surface h-[100px] animate-pulse rounded-[18px] border"
+          ></div>
+        }
       }
     </div>
 
@@ -162,7 +182,7 @@ const TILE_TONES = {
 
     <section class="mt-3.5 flex flex-col gap-1">
       <h2 class="m-0 mb-2 text-[22px] leading-[1.15]">Perguntas frequentes</h2>
-      @for (item of faq; track item.question) {
+      @for (item of faq(); track item.question) {
         <div class="border-line flex flex-col gap-1.5 border-t py-4">
           <h3 class="m-0 text-[15px] leading-[1.3]">{{ item.question }}</h3>
           <p class="text-ink-muted m-0 text-sm leading-normal">{{ item.answer }}</p>
@@ -217,9 +237,10 @@ export class HomeMobile {
   protected readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 
-  protected readonly services = SERVICES;
+  protected readonly catalog = inject(CatalogStore);
+  protected readonly placeholders = SERVICE_PLACEHOLDERS;
   protected readonly quotes = QUOTES;
-  protected readonly faq = FAQ;
+  protected readonly faq = computed(() => homeFaq(this.catalog.cities()));
   protected readonly forProfessionals = FOR_PROFESSIONALS;
   protected readonly discover = DISCOVER;
   protected readonly tileTones = TILE_TONES;

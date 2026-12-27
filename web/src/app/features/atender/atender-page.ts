@@ -2,19 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { isProfessional } from '../../core/auth/roles';
+import { cityLabels, onlyInSantaCatarina } from '../../core/catalog/catalog-texts';
+import { CatalogStore } from '../../core/catalog/catalog.store';
 import { Problem, toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
-import { CheckList } from '../../shared/ui/check-list/check-list';
+import { CheckList, CheckOption } from '../../shared/ui/check-list/check-list';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Notice } from '../../shared/ui/notice/notice';
-import { OptionCards } from '../../shared/ui/option-cards/option-cards';
 import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
 import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TextArea } from '../../shared/ui/text-area/text-area';
 import { onlyOptions } from '../../shared/util/selection';
-import { ABOUT_MAX_LENGTH, OFFERED_SERVICES, SERVED_CITIES } from './atender-catalog';
+import { ABOUT_MAX_LENGTH } from './atender-catalog';
 import { ProfessionalProfileApi } from './professional-profile.api';
 import { ProfessionalProfile } from './professional-profile.models';
+import { ServicePicker } from './service-picker';
 
 type Phase = 'loading' | 'ready' | 'failed';
 type FieldProblem = 'empty' | 'invalid';
@@ -23,13 +25,11 @@ type FieldProblem = 'empty' | 'invalid';
 const DOCUMENTS_STEP = '/atender/documentos';
 const PROFILE = '/perfil';
 
-const SERVICE_CODES = OFFERED_SERVICES.map((service) => service.value);
-const CITY_CODES = SERVED_CITIES.map((city) => city.value);
-
 /**
  * "Atender pelo Zelafy", passo 1 de 2 (desenho aprovado em 2026-12-15): os serviços, as cidades e a descrição do
- * profissional. Quem salva pela primeira vez passa a ser profissional (a API dá o papel); quem já é abre a
- * tela com o que guardou e pode mudar.
+ * profissional. O que há para escolher vem do catálogo que o Admin mantém (2026-12-26): sem ele a tela não abre.
+ * Quem salva pela primeira vez passa a ser profissional (a API dá o papel); quem já é abre a tela com o que guardou
+ * e pode mudar.
  *
  * Ao salvar, a sessão é renovada (o token novo leva o papel) e o perfil de quem entrou é lido de novo, para o
  * Perfil já mostrar "Profissional". "Continuar" segue para o passo 2 (documentos) quando ainda faltam documentos
@@ -44,8 +44,8 @@ const CITY_CODES = SERVED_CITIES.map((city) => city.value);
     CheckList,
     Icon,
     Notice,
-    OptionCards,
     RouterLink,
+    ServicePicker,
     SiteFooter,
     SiteHeader,
     TextArea,
@@ -103,12 +103,12 @@ const CITY_CODES = SERVED_CITIES.map((city) => city.value);
                       Escolha um ou mais. Você pode mudar depois.
                     </p>
                   </div>
-                  <zf-option-cards
+                  <zf-service-picker
                     labelledBy="services-title"
                     [describedBy]="
                       servicesProblem() ? 'services-hint services-problem' : 'services-hint'
                     "
-                    [options]="serviceOptions"
+                    [categories]="catalog.categories()"
                     [value]="services()"
                     (valueChange)="chooseServices($event)"
                   />
@@ -123,13 +123,13 @@ const CITY_CODES = SERVED_CITIES.map((city) => city.value);
                       Onde você atende?
                     </h2>
                     <p id="cities-hint" class="text-ink-muted m-0 text-sm leading-[normal]">
-                      Começamos por estas cidades de Santa Catarina.
+                      {{ citiesHint() }}
                     </p>
                   </div>
                   <zf-check-list
                     labelledBy="cities-title"
                     [describedBy]="citiesProblem() ? 'cities-hint cities-problem' : 'cities-hint'"
-                    [options]="cityOptions"
+                    [options]="cityOptions()"
                     [value]="cities()"
                     (valueChange)="chooseCities($event)"
                   />
@@ -204,8 +204,18 @@ export class AtenderPage {
   private readonly api = inject(ProfessionalProfileApi);
   private readonly router = inject(Router);
 
-  protected readonly serviceOptions = OFFERED_SERVICES;
-  protected readonly cityOptions = SERVED_CITIES;
+  protected readonly catalog = inject(CatalogStore);
+
+  protected readonly cityOptions = computed<readonly CheckOption[]>(() => {
+    const cities = this.catalog.cities();
+    const labels = cityLabels(cities);
+    return cities.map((city, index) => ({ value: city.code, label: labels[index] }));
+  });
+  protected readonly citiesHint = computed(() =>
+    onlyInSantaCatarina(this.catalog.cities())
+      ? 'Começamos por estas cidades de Santa Catarina.'
+      : 'Começamos por estas cidades.',
+  );
   protected readonly aboutMaxLength = ABOUT_MAX_LENGTH;
 
   protected readonly phase = signal<Phase>('loading');
@@ -303,7 +313,7 @@ export class AtenderPage {
       await this.auth.loadUser();
     }
     const user = this.auth.user();
-    if (!user) {
+    if (!user || !(await this.catalog.load())) {
       this.phase.set('failed');
       return;
     }
@@ -321,8 +331,20 @@ export class AtenderPage {
   }
 
   private fill(profile: ProfessionalProfile): void {
-    this.services.set(onlyOptions(SERVICE_CODES, profile.services));
-    this.cities.set(onlyOptions(CITY_CODES, profile.cities));
+    this.services.set(
+      onlyOptions(
+        this.catalog
+          .categories()
+          .flatMap(({ services }) => services.map((service) => service.code)),
+        profile.services,
+      ),
+    );
+    this.cities.set(
+      onlyOptions(
+        this.catalog.cities().map((city) => city.code),
+        profile.cities,
+      ),
+    );
     this.about.set(profile.about);
   }
 

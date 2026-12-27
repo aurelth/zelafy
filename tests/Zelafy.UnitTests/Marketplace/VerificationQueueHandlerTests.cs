@@ -16,7 +16,7 @@ public class VerificationQueueHandlerTests
     private ProfessionalProfile Person(string name, string short_, string service = "cleaning", Guid? photoId = null)
     {
         var id = Guid.NewGuid();
-        var profile = ProfessionalProfile.Create(id, [service], ["blumenau", "itajai"], "Sobre.", _start).Value;
+        var profile = ProfessionalProfile.Create(id, [service], ["blumenau", "itajai"], "Sobre.", TestCatalog.Options, _start).Value;
         _world.Profiles.Items.Add(profile);
         _world.Directory.Cards[id] = new UserCard(id, name, short_, "(47) 9****-1234", photoId);
         return profile;

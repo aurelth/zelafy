@@ -1,4 +1,10 @@
 import {
+  ADMIN_CATALOG,
+  CURITIBA,
+  servicesOf,
+  withCategory,
+} from '../../../../testing/catalog-fakes';
+import {
   LATE_AFTER_MS,
   cityNames,
   documentMeta,
@@ -116,19 +122,47 @@ describe('verification-format', () => {
   });
 
   describe('names of services and cities', () => {
-    it('writes the names with a dot between them, in the order of the API', () => {
-      expect(serviceNames(['electrical', 'plumbing'])).toBe('Elétrica · Hidráulica');
-      expect(cityNames(['blumenau', 'itajai'])).toBe('Blumenau · Itajaí');
+    const SOME = ['plumbing-leaks', 'electrical-shower', 'electrical-panel'];
+
+    it('writes only the categories in the queue, in the order of the catalog', () => {
+      expect(serviceNames(ADMIN_CATALOG, SOME)).toBe('Elétrica · Hidráulica');
     });
 
-    it('shows a code the screen does not know as it came, instead of hiding it', () => {
-      expect(serviceNames(['electrical', 'new-service'])).toBe('Elétrica · new-service');
-      expect(cityNames(['nowhere'])).toBe('nowhere');
+    it('writes the services too in the open case, unless the person does all of the category', () => {
+      expect(serviceNames(ADMIN_CATALOG, [...SOME, ...servicesOf('painting')], true)).toBe(
+        'Elétrica: Chuveiro e Quadro de energia · Hidráulica: Vazamentos · Pintura',
+      );
+    });
+
+    it('writes the names of the cities, with the state only when one is outside Santa Catarina', () => {
+      const curitiba = { ...CURITIBA, active: false, professionals: 1 };
+      const wider = { ...ADMIN_CATALOG, cities: [...ADMIN_CATALOG.cities, curitiba] };
+
+      expect(cityNames(wider, ['itajai', 'blumenau'])).toBe('Blumenau · Itajaí');
+      expect(cityNames(wider, ['curitiba', 'blumenau'])).toBe('Blumenau, SC · Curitiba, PR');
+    });
+
+    it('still names what is turned off: the person keeps the choice', () => {
+      const off = withCategory('painting', (category) => ({ ...category, active: false }));
+
+      expect(serviceNames(off, servicesOf('painting'))).toBe('Pintura');
+    });
+
+    it('shows a code the catalog does not know as it came, at the end, instead of hiding it', () => {
+      expect(serviceNames(ADMIN_CATALOG, ['new-service', 'electrical-shower'])).toBe(
+        'Elétrica · new-service',
+      );
+      expect(cityNames(ADMIN_CATALOG, ['nowhere'])).toBe('nowhere');
+    });
+
+    it('shows the codes when the catalog did not come', () => {
+      expect(serviceNames(null, ['electrical-shower'], true)).toBe('electrical-shower');
+      expect(cityNames(null, ['blumenau'])).toBe('blumenau');
     });
 
     it('gives an empty text for an empty list', () => {
-      expect(serviceNames([])).toBe('');
-      expect(cityNames([])).toBe('');
+      expect(serviceNames(ADMIN_CATALOG, [])).toBe('');
+      expect(cityNames(ADMIN_CATALOG, [])).toBe('');
     });
   });
 

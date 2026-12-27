@@ -48,7 +48,7 @@ public class S3VerificationFlowTests(S3ApiFixture fixture) : IClassFixture<S3Api
         var person = await MarketplaceSignIn.SignIn(Factory);
         (await person.Client.SaveProfessionalProfile(
             person.AccessToken,
-            new { services = new[] { "cleaning" }, cities = new[] { "blumenau" }, about = "" })).StatusCode.Should().Be(HttpStatusCode.OK);
+            new { services = new[] { "cleaning-home" }, cities = new[] { "blumenau" }, about = "" })).StatusCode.Should().Be(HttpStatusCode.OK);
         return person;
     }
 

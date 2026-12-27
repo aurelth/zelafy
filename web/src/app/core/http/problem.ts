@@ -108,6 +108,14 @@ export const ProblemCodes = {
   verificationOwnProfile: 'marketplace.verification.own_profile',
   /** O motivo do pedido de ajuste veio vazio, comprido demais ou com algo que não é texto. */
   verificationNoteInvalid: 'marketplace.verification.note_invalid',
+  /** O catálogo do painel: já há outro item com o mesmo nome. */
+  categoryNameTaken: 'marketplace.category.name_taken',
+  serviceNameTaken: 'marketplace.service.name_taken',
+  categoryNameInvalid: 'marketplace.category.name_invalid',
+  categoryDescriptionInvalid: 'marketplace.category.description_invalid',
+  serviceNameInvalid: 'marketplace.service.name_invalid',
+  /** Outra pessoa da equipe pôs a cidade na lista antes. */
+  cityAlreadyAdded: 'marketplace.city.already_added',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

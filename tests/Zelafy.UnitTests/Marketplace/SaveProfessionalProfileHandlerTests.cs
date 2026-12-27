@@ -29,13 +29,15 @@ public class SaveProfessionalProfileHandlerTests
 
         public FakeRoleGrants Roles { get; }
 
+        public InMemoryCatalog Catalog { get; } = TestCatalog.Loaded();
+
         public Task<Result<ProfessionalProfileView>> Save(
             string?[]? services = null,
             string?[]? cities = null,
             string about = "8 anos de experiência.",
             Guid? userId = null)
         {
-            var handler = new SaveProfessionalProfileHandler(Roles, Profiles, Documents, Clock);
+            var handler = new SaveProfessionalProfileHandler(Roles, Profiles, Documents, Catalog, Clock);
             var command = new SaveProfessionalProfileCommand(
                 userId ?? UserId,
                 services ?? ["air-conditioning", "electrical"],
