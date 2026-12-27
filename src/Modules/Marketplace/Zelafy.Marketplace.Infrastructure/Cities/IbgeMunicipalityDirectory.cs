@@ -20,7 +20,13 @@ internal sealed class IbgeMunicipalityDirectory : IMunicipalityDirectory
     private static readonly Lazy<FrozenDictionary<int, Municipality>> ByCode =
         new(() => Entries.Value.ToFrozenDictionary(entry => entry.Municipality.IbgeCode, entry => entry.Municipality));
 
+    // A chave leva o estado, e dois municípios do mesmo estado não têm o mesmo nome.
+    private static readonly Lazy<FrozenDictionary<string, Municipality>> ByName =
+        new(() => Entries.Value.ToFrozenDictionary(entry => entry.Key, entry => entry.Municipality, StringComparer.Ordinal));
+
     public Municipality? Find(int ibgeCode) => ByCode.Value.GetValueOrDefault(ibgeCode);
+
+    public Municipality? Find(string name, string state) => ByName.Value.GetValueOrDefault(CatalogCodes.SlugOf($"{name} {state}"));
 
     public IReadOnlyList<Municipality> Search(string term, int limit)
     {

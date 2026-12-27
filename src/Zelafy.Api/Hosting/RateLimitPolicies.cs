@@ -10,4 +10,6 @@ internal static class RateLimitPolicies
     public const string AuthGeneral = "auth-general";
 
     public const string DocumentUpload = "document-upload";
+
+    public const string PostalCode = "postal-code";
 }

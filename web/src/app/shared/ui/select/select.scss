@@ -28,7 +28,8 @@
   width: 100%;
   height: 52px;
   padding: 0 12px;
-  border: 1px solid var(--zf-border);
+  // A borda firme, como a dos outros campos (aprovada em 2026-12-26 com o "Serviço" ao lado da "Categoria").
+  border: 1.5px solid var(--zf-field-border);
   border-radius: 12px;
   background: var(--zf-surface);
   color: var(--zf-text);
@@ -37,10 +38,9 @@
   cursor: pointer;
 }
 
-// Aberto, a borda fica firme como no hover, sem azul: o painel embaixo já mostra que está aberto.
-.trigger:hover,
-.trigger.open {
-  border-color: var(--zf-field-border);
+// Aberto, a borda não muda: o painel embaixo já mostra que está aberto. Só o erro a troca.
+.trigger.invalid {
+  border-color: var(--zf-error);
 }
 
 // Só com o foco do teclado (quem usa mouse ou toque não vê): borda e anel na cor de destaque, porque num

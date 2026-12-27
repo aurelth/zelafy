@@ -5,7 +5,7 @@
 }
 
 @media (min-width: 768px) {
-  :host {
+  :host(:not(.single)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

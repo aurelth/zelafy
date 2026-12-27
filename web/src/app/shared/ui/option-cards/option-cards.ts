@@ -1,18 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+  model,
+} from '@angular/core';
 import { toggled } from '../../util/selection';
 import { Icon, IconName } from '../icon/icon';
 
 export interface CardOption {
   readonly value: string;
   readonly label: string;
-  readonly icon: IconName;
+  readonly icon?: IconName;
 }
+
+let nextId = 0;
 
 /**
  * Escolha de uma ou mais opções em cartões com ícone (o "Que serviços você faz?" do Atender): a web mostra
  * três colunas, o celular uma só. Cada cartão é uma caixa de marcar de verdade (o leitor de tela anuncia
  * "marcado" e a barra de espaço funciona), escondida atrás do desenho. Marcado, o cartão ganha a borda de 2 px
  * e a bolinha com o visto; o foco do teclado usa o contorno global.
+ *
+ * Com `single` só uma opção vale (o "O que precisa ser feito?" da Home, desenho aprovado em 2026-12-26): os cartões
+ * ficam um embaixo do outro em qualquer tamanho, e cada um é um botão de opção de verdade.
  */
 @Component({
   selector: 'zf-option-cards',
@@ -20,7 +32,8 @@ export interface CardOption {
   imports: [Icon],
   styleUrl: './option-cards.scss',
   host: {
-    role: 'group',
+    '[attr.role]': "single() ? 'radiogroup' : 'group'",
+    '[class.single]': 'single()',
     '[attr.aria-labelledby]': 'labelledBy()',
     '[attr.aria-describedby]': 'describedBy()',
   },
@@ -29,11 +42,14 @@ export interface CardOption {
       <label class="card" [class.selected]="isChosen(option.value)">
         <input
           class="check"
-          type="checkbox"
+          [type]="single() ? 'radio' : 'checkbox'"
+          [name]="name"
           [checked]="isChosen(option.value)"
           (change)="toggle(option.value)"
         />
-        <zf-icon class="icon" [name]="option.icon" [size]="20" />
+        @if (option.icon; as icon) {
+          <zf-icon class="icon" [name]="icon" [size]="20" />
+        }
         <span class="name">{{ option.label }}</span>
         @if (isChosen(option.value)) {
           <span class="mark"><zf-icon name="check" [size]="14" [strokeWidth]="3" /></span>
@@ -43,7 +59,11 @@ export interface CardOption {
   `,
 })
 export class OptionCards {
+  protected readonly name = `zf-option-cards-${nextId++}`;
+
   readonly options = input.required<readonly CardOption[]>();
+  /** Só uma opção pode ficar marcada. */
+  readonly single = input(false, { transform: booleanAttribute });
   /** Os códigos marcados, sempre na ordem das opções. */
   readonly value = model<readonly string[]>([]);
   /** O id do título da seção, que dá nome ao grupo. */
@@ -58,6 +78,6 @@ export class OptionCards {
   }
 
   protected toggle(code: string): void {
-    this.value.set(toggled(this.codes(), this.value(), code));
+    this.value.set(this.single() ? [code] : toggled(this.codes(), this.value(), code));
   }
 }

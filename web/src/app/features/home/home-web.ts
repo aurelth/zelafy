@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { servicesLine } from '../../core/catalog/catalog-texts';
 import { CatalogStore } from '../../core/catalog/catalog.store';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { Notice } from '../../shared/ui/notice/notice';
 import { Select, SelectOption } from '../../shared/ui/select/select';
 import {
   AVATAR_TONES,
@@ -15,6 +16,8 @@ import {
   TRUST,
   homeFaq,
 } from './home-content';
+import { FoundAddress } from './found-address';
+import { RequestDesk } from './request-desk';
 import { ServicesMissing } from './services-missing';
 
 /**
@@ -25,7 +28,7 @@ import { ServicesMissing } from './services-missing';
 @Component({
   selector: 'zf-home-web',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, RouterLink, Select, ServicesMissing],
+  imports: [Button, FoundAddress, Icon, Notice, RouterLink, Select, ServicesMissing],
   host: { class: 'hidden md:block' },
   template: `
     <section class="bg-surface-soft">
@@ -39,32 +42,71 @@ import { ServicesMissing } from './services-missing';
             serviço.
           </p>
           <form
-            class="border-line bg-surface flex flex-wrap items-end gap-3 rounded-[18px] border p-3.5"
-            (submit)="comingSoon($event)"
+            class="border-line bg-surface flex flex-col gap-3 rounded-[18px] border p-4"
+            novalidate
+            (submit)="submit($event)"
           >
-            <zf-select
-              class="flex-[1_1_200px]"
-              label="Serviço"
-              placeholder="Escolha o serviço"
-              searchLabel="Buscar serviço"
-              emptyText="Nenhum serviço encontrado."
-              [options]="serviceOptions()"
-              [(value)]="chosenService"
-            />
-            <div class="flex flex-[1_1_140px] flex-col gap-1.5">
-              <label for="home-cep" class="text-ink-muted text-xs font-bold">CEP</label>
-              <input
-                id="home-cep"
-                type="text"
-                inputmode="numeric"
-                autocomplete="postal-code"
-                placeholder="89010-000"
-                class="border-line bg-surface text-ink placeholder:text-ink-muted box-border h-[52px] rounded-xl border px-3.5 text-[15px]"
+            <div class="flex flex-wrap gap-3">
+              <zf-select
+                class="min-w-0 flex-[1_1_200px]"
+                label="Categoria"
+                placeholder="Escolha a categoria"
+                searchLabel="Buscar categoria"
+                emptyText="Nenhuma categoria encontrada."
+                [options]="categoryOptions()"
+                [invalid]="!behindWindow() && desk.categoryMissing()"
+                [describedBy]="choiceProblem() ? 'home-choice-problem' : null"
+                [value]="desk.category()?.code ?? null"
+                (valueChange)="desk.chooseCategory($event)"
+              />
+              <zf-select
+                class="min-w-0 flex-[1_1_200px]"
+                label="Serviço"
+                emptyText="Escolha antes a categoria."
+                searchLabel="Buscar serviço"
+                [placeholder]="
+                  desk.category() ? 'O que precisa ser feito?' : 'Escolha antes a categoria'
+                "
+                [options]="serviceOptions()"
+                [invalid]="!behindWindow() && desk.category() !== null && desk.serviceMissing()"
+                [describedBy]="choiceProblem() ? 'home-choice-problem' : null"
+                [value]="desk.service()?.code ?? null"
+                (valueChange)="desk.chooseService($event)"
               />
             </div>
-            <button zfButton="compact" type="submit" class="h-[52px] flex-[1_1_180px]">
-              Pedir orçamentos
-            </button>
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="flex min-w-0 flex-[1_1_200px] flex-col gap-1.5">
+                <label for="home-cep" class="text-ink-muted text-xs font-bold">CEP</label>
+                <input
+                  id="home-cep"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  placeholder="89010-000"
+                  class="bg-surface text-ink placeholder:text-ink-muted box-border h-[52px] w-full rounded-xl border-[1.5px] px-3.5 text-[15px] font-semibold placeholder:font-medium"
+                  [class]="postalCodeProblem() ? 'border-danger' : 'border-field-line'"
+                  [attr.aria-invalid]="postalCodeProblem() ? 'true' : null"
+                  [attr.aria-describedby]="postalCodeProblem() ? 'home-cep-problem' : null"
+                  [value]="desk.postalCode()"
+                  (input)="writePostalCode($event)"
+                />
+              </div>
+              <button
+                zfButton="compact"
+                type="submit"
+                class="h-[52px] flex-[1_1_200px]"
+                [attr.aria-busy]="desk.busy() ? 'true' : null"
+              >
+                Pedir orçamentos
+              </button>
+            </div>
+            <zf-found-address [live]="!behindWindow()" />
+            @if (choiceProblem(); as text) {
+              <zf-notice id="home-choice-problem" kind="error">{{ text }}</zf-notice>
+            }
+            @if (postalCodeProblem(); as text) {
+              <zf-notice id="home-cep-problem" kind="error">{{ text }}</zf-notice>
+            }
           </form>
         </div>
 
@@ -124,9 +166,11 @@ import { ServicesMissing } from './services-missing';
       }
       <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
         @for (service of catalog.categories(); track service.code) {
-          <a
-            routerLink="/em-breve"
-            class="border-line bg-surface flex flex-col gap-3 rounded-[20px] border p-6"
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            class="border-line bg-surface flex cursor-pointer flex-col items-start gap-3 rounded-[20px] border p-6 text-left"
+            (click)="desk.open(service.code)"
           >
             <span
               class="bg-surface-soft text-link flex size-[52px] items-center justify-center rounded-2xl"
@@ -136,7 +180,7 @@ import { ServicesMissing } from './services-missing';
             <span class="text-xl font-extrabold tracking-[-0.02em]">{{ service.name }}</span>
             <span class="text-ink-muted text-[15px] leading-[1.45]">{{ service.description }}</span>
             <span class="text-link text-sm font-bold">Pedir orçamento</span>
-          </a>
+          </button>
         }
         @if (!catalog.ready() && !catalog.failed()) {
           @for (card of placeholders; track card) {
@@ -329,11 +373,10 @@ import { ServicesMissing } from './services-missing';
   `,
 })
 export class HomeWeb {
-  private readonly router = inject(Router);
-
   protected readonly catalog = inject(CatalogStore);
   protected readonly placeholders = SERVICE_PLACEHOLDERS;
-  protected readonly serviceOptions = computed<readonly SelectOption[]>(() =>
+  protected readonly desk = inject(RequestDesk);
+  protected readonly categoryOptions = computed<readonly SelectOption[]>(() =>
     this.catalog.categories().map((category) => ({
       value: category.code,
       label: category.name,
@@ -341,8 +384,21 @@ export class HomeWeb {
       icon: category.icon,
     })),
   );
-  /** O serviço escolhido no topo; o pedido ainda não existe, então ele não sai da tela. */
-  protected readonly chosenService = signal<string | null>(null);
+  protected readonly serviceOptions = computed<readonly SelectOption[]>(
+    () =>
+      this.desk.category()?.services.map(({ code, name }) => ({ value: code, label: name })) ?? [],
+  );
+  /** Com a janela aberta, quem diz o que falta é ela: o formulário, atrás, fica quieto. */
+  protected readonly behindWindow = computed(() => this.desk.step() !== null);
+  protected readonly choiceProblem = computed(() => {
+    if (this.behindWindow() || !this.desk.serviceMissing()) {
+      return null;
+    }
+    return this.desk.category() ? 'Escolha o serviço.' : 'Escolha a categoria e o serviço.';
+  });
+  protected readonly postalCodeProblem = computed(() =>
+    this.behindWindow() ? null : this.desk.postalCodeProblem(),
+  );
   protected readonly example = EXAMPLE_REQUEST;
   protected readonly steps = HOW_IT_WORKS;
   protected readonly trust = TRUST;
@@ -351,9 +407,15 @@ export class HomeWeb {
   protected readonly forProfessionals = FOR_PROFESSIONALS;
   protected readonly tones = AVATAR_TONES;
 
-  /** O pedido de orçamento ainda não existe: o formulário leva a "Em breve" e não guarda o que foi digitado. */
-  protected comingSoon(event: Event): void {
+  protected writePostalCode(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    this.desk.writePostalCode(field.value);
+    // Escreve de volta: uma letra recusada não muda o valor guardado, e o Angular não repintaria o campo.
+    field.value = this.desk.postalCode();
+  }
+
+  protected submit(event: Event): void {
     event.preventDefault();
-    void this.router.navigateByUrl('/em-breve');
+    void this.desk.proceed();
   }
 }

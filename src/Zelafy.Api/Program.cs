@@ -3,6 +3,7 @@ using Zelafy.Api.Hosting;
 using Zelafy.Identity.Infrastructure;
 using Zelafy.Marketplace.Infrastructure;
 using Zelafy.Persistence;
+using Zelafy.PostalCodes;
 using Zelafy.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ builder.AddZelafyLogging();
 builder.AddZelafyTelemetry();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddFileStorage(builder.Configuration);
+builder.Services.AddPostalCodes();
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddMarketplaceModule(builder.Configuration);
 builder.Services.AddZelafyForwardedHeaders(builder.Configuration);

@@ -19,7 +19,9 @@ describe('SiteFooter', () => {
   it('has only the name, with no notice about example data (the page is meant to persuade)', async () => {
     const footer = await render();
 
-    expect([...footer.querySelectorAll('span')].map(textOf)).toEqual(['zelafy']);
+    const name = footer.querySelector('a')!;
+    expect([textOf(name), name.getAttribute('href')]).toEqual(['zelafy', '/']);
+    expect(name.getAttribute('aria-label')).toBe('Zelafy, voltar ao início');
     expect(textOf(footer)).toBe('zelafy');
   });
 

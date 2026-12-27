@@ -91,4 +91,16 @@ public static class MarketplaceErrors
 
     public static readonly Error CityNotFound =
         Error.NotFound("marketplace.city.not_found", "Não encontramos essa cidade.");
+
+    public static readonly Error InvalidPostalCode =
+        Error.Validation("marketplace.postal_code.invalid", "Digite o CEP com 8 números.");
+
+    public static readonly Error PostalCodeNotFound =
+        Error.NotFound("marketplace.postal_code.not_found", "Não achamos esse CEP. Confira os números.");
+
+    public static readonly Error PostalCodeUnavailable =
+        Error.Unavailable("marketplace.postal_code.unavailable", "Não deu para conferir o CEP agora. Tente de novo em instantes.");
+
+    public static readonly Error CityAlreadyOpen =
+        Error.Conflict("marketplace.waiting_list.city_open", "O Zelafy já atende essa cidade.");
 }

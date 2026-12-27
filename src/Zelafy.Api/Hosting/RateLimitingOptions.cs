@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 namespace Zelafy.Api.Hosting;
 
 /// <summary>
-/// Quantos pedidos um mesmo endereço pode fazer em cada grupo de rotas (as de <c>/api/auth</c> e o envio de fotos), na seção
+/// Quantos pedidos um mesmo endereço pode fazer em cada grupo de rotas (as de <c>/api/auth</c>, o envio de fotos e a procura de CEP), na seção
 /// <c>RateLimiting</c> (por exemplo, <c>RateLimiting__AuthCode__PermitLimit</c>). Os valores são ponto de partida,
 /// não regra de negócio: ficam em configuração para serem ajustados por ambiente sem mexer no código. O limite por
 /// celular (3 códigos por hora) continua existindo; este é a camada de fora, contra quem pede códigos para muitos
@@ -24,6 +24,9 @@ internal sealed class RateLimitingOptions
 
     /// <summary>Enviar uma foto: a de um documento (<c>PUT /api/marketplace/professional-profile/documents/{type}</c>, até 10 MB) ou a de perfil (<c>PUT /api/profile/photo</c>).</summary>
     public RateLimitRule DocumentUpload { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(15) };
+
+    /// <summary>Procurar o endereço de um CEP (<c>POST /api/marketplace/postal-code</c>): é aberta a todos e consulta serviços gratuitos de fora.</summary>
+    public RateLimitRule PostalCode { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(5) };
 }
 
 /// <summary>
@@ -57,6 +60,7 @@ internal sealed class RateLimitingOptionsValidator : IValidateOptions<RateLimiti
         Check(failures, nameof(RateLimitingOptions.AuthVerify), options.AuthVerify);
         Check(failures, nameof(RateLimitingOptions.AuthGeneral), options.AuthGeneral);
         Check(failures, nameof(RateLimitingOptions.DocumentUpload), options.DocumentUpload);
+        Check(failures, nameof(RateLimitingOptions.PostalCode), options.PostalCode);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

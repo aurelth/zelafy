@@ -6,6 +6,8 @@ import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
 import { HomeMobile } from './home-mobile';
 import { HomeWeb } from './home-web';
+import { RequestDesk } from './request-desk';
+import { RequestWindow } from './request-window';
 
 /**
  * A Home (desenho aprovado em 2026-12-14), a mesma rota para quem entrou e para quem não entrou: a diferença
@@ -13,12 +15,13 @@ import { HomeWeb } from './home-web';
  *
  * Uma rota só, responsiva: a partir de 768 px vale a versão da web; abaixo, a do celular. O rodapé daqui, com o
  * nome e os Termos e a Política, é o da web; o do celular fica dentro da própria Home do celular (só para quem
- * não entrou, porque quem entrou tem as abas).
+ * não entrou, porque quem entrou tem as abas). O começo do pedido (`RequestDesk`) é um só para as duas versões.
  */
 @Component({
   selector: 'zf-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteHeader, SiteFooter, HomeWeb, HomeMobile, TabBar],
+  imports: [SiteHeader, SiteFooter, HomeWeb, HomeMobile, RequestWindow, TabBar],
+  providers: [RequestDesk],
   host: { '[class]': 'hostClass()' },
   template: `
     <zf-site-header />
@@ -27,6 +30,7 @@ import { HomeWeb } from './home-web';
       <zf-home-web />
     </main>
     <zf-site-footer links webOnly />
+    <zf-request-window />
     @if (member()) {
       <zf-tab-bar active="inicio" />
     }
