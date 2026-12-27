@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ApiMock, apiFailure, createApiMock, USER } from '../testing/auth-fakes';
 import { CurrentUser } from './core/auth/auth.models';
@@ -12,6 +12,7 @@ import { AdminAccessApi } from './core/auth/admin-access.api';
 import { AuthApi } from './core/auth/auth.api';
 import { AdminCatalogApi } from './features/admin/catalog/admin-catalog.api';
 import { SESSION_HINT_KEY } from './core/auth/auth.store';
+import { fakeAddressApi } from '../testing/address-fakes';
 import { ADMIN_CATALOG, fakeCatalog } from '../testing/catalog-fakes';
 import { installMatchMedia } from '../testing/match-media';
 
@@ -36,10 +37,11 @@ describe('routes', () => {
     }
     TestBed.configureTestingModule({
       providers: [
-        provideRouter(routes, withComponentInputBinding()),
+        provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
         fakeCatalog().provider,
+        fakeAddressApi().provider,
         { provide: AuthApi, useValue: api },
         { provide: AdminAccessApi, useValue: { check: adminAccess } },
         { provide: AdminCatalogApi, useValue: { get: () => Promise.resolve(ADMIN_CATALOG) } },
@@ -268,6 +270,20 @@ describe('routes', () => {
 
   it('keeps "Para profissionais" open for someone who is already signed in', async () => {
     expect((await open('/para-profissionais', 'complete')).url).toBe('/para-profissionais');
+  });
+
+  it('opens the waiting list of a city for someone who signed in, with its own title', async () => {
+    const { url, page, title } = await open('/lista-de-espera/4204202', 'complete');
+
+    expect(url).toBe('/lista-de-espera/4204202');
+    expect(page.querySelector('main h2')?.textContent).toContain('Ainda não atendemos Chapecó');
+    expect(title).toBe('Lista de espera | Zelafy');
+  });
+
+  it('sends someone who has not signed in from the waiting list to the sign-in page, remembering where to return', async () => {
+    const { url } = await open('/lista-de-espera/4204202');
+
+    expect(url).toBe('/entrar?voltar=%2Flista-de-espera%2F4204202');
   });
 
   it('opens "Em breve" for anyone, with its own title', async () => {

@@ -15,6 +15,7 @@ import {
   SERVICE_PLACEHOLDERS,
   homeFaq,
 } from './home-content';
+import { RequestDesk } from './request-desk';
 import { ServicesMissing } from './services-missing';
 
 /** O quadrado do ícone de cada atalho do "Conheça o Zelafy". */
@@ -28,8 +29,8 @@ const TILE_TONES = {
  * não entrou), a busca, os serviços do catálogo, "Assim chega o seu orçamento" (uma ilustração, não clicável), o
  * cartão de pagamento protegido, as perguntas frequentes, o convite aos profissionais e, só para quem não
  * entrou, o "Conheça o Zelafy" (atalhos para "Como funciona" e "Para profissionais") e o rodapé com o nome e os
- * Termos de Uso e a Política de Privacidade. Os destinos ainda não construídos (serviços, busca, sino, pedir orçamentos,
- * cadastro de profissional) levam a "Em breve".
+ * Termos de Uso e a Política de Privacidade. Tocar numa categoria abre a janela do serviço e
+ * do CEP. Os destinos ainda não construídos (busca, sino, pedir orçamentos) levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-mobile',
@@ -79,9 +80,11 @@ const TILE_TONES = {
     }
     <div class="grid grid-cols-3 gap-2.5">
       @for (service of catalog.categories(); track service.code) {
-        <a
-          routerLink="/em-breve"
-          class="border-line bg-surface flex min-h-11 flex-col items-center gap-2 rounded-[18px] border px-0.5 py-3.5"
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          (click)="desk.open(service.code)"
+          class="border-line bg-surface flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-[18px] border px-0.5 py-3.5"
         >
           <span
             class="bg-surface-soft text-link flex size-12 items-center justify-center rounded-[15px]"
@@ -89,7 +92,7 @@ const TILE_TONES = {
             <zf-icon [name]="service.icon" [size]="24" [strokeWidth]="1.8" />
           </span>
           <span class="text-center text-xs leading-[1.2] font-bold">{{ service.name }}</span>
-        </a>
+        </button>
       }
       @if (!catalog.ready() && !catalog.failed()) {
         @for (card of placeholders; track card) {
@@ -238,6 +241,7 @@ export class HomeMobile {
   private readonly router = inject(Router);
 
   protected readonly catalog = inject(CatalogStore);
+  protected readonly desk = inject(RequestDesk);
   protected readonly placeholders = SERVICE_PLACEHOLDERS;
   protected readonly quotes = QUOTES;
   protected readonly faq = computed(() => homeFaq(this.catalog.cities()));

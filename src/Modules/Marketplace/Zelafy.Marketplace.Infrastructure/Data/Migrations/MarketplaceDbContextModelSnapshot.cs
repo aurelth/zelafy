@@ -333,6 +333,29 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                     b.ToTable("verification_notices", "marketplace");
                 });
 
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.WaitingListEntry", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("IbgeCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("ibge_code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "IbgeCode")
+                        .HasName("pk_waiting_list");
+
+                    b.HasIndex("IbgeCode")
+                        .HasDatabaseName("ix_waiting_list_ibge_code");
+
+                    b.ToTable("waiting_list", "marketplace");
+                });
+
             modelBuilder.Entity("Zelafy.Marketplace.Infrastructure.Data.DiscardedDocument", b =>
                 {
                     b.Property<string>("StorageKey")

@@ -11,4 +11,7 @@ public enum ErrorType
     Conflict,
     Unauthorized,
     Forbidden,
+
+    /// <summary>Algo de que a resposta depende está fora do ar: tentar de novo daqui a pouco pode dar certo.</summary>
+    Unavailable,
 }

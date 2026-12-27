@@ -116,6 +116,11 @@ export const ProblemCodes = {
   serviceNameInvalid: 'marketplace.service.name_invalid',
   /** Outra pessoa da equipe pôs a cidade na lista antes. */
   cityAlreadyAdded: 'marketplace.city.already_added',
+  /** O CEP não existe. Sem resposta dos serviços de CEP, o erro é outro: aí vale tentar de novo. */
+  postalCodeNotFound: 'marketplace.postal_code.not_found',
+  /** A cidade foi ligada entre a procura do CEP e o pedido de entrar na lista de espera dela. */
+  waitingListCityOpen: 'marketplace.waiting_list.city_open',
+  cityNotFound: 'marketplace.city.not_found',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

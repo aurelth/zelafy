@@ -860,6 +860,7 @@ describe('VerificationPage', () => {
 
       const side = $('aside')!;
       expect(side.getAttribute('aria-label')).toBe('Menu do painel administrativo');
+      expect(side.querySelector('zf-logo-link a')?.getAttribute('href')).toBe('/');
       const items = [...side.querySelectorAll('nav a')];
       expect(items.map(textOf)).toEqual([
         'Visão geral',
@@ -999,7 +1000,7 @@ describe('VerificationPage', () => {
       await render('/admin', false);
 
       const top = $('header')!;
-      expect(top.querySelector('zf-logo')).not.toBeNull();
+      expect(top.querySelector('zf-logo-link a')?.getAttribute('href')).toBe('/');
       expect(textOf(top)).toContain('Administração');
       expect(textOf(top.querySelector('a[aria-label="Meu perfil"]')!)).toBe('AT');
     });

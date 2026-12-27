@@ -25,6 +25,8 @@ internal sealed class MarketplaceDbContext(DbContextOptions<MarketplaceDbContext
 
     public DbSet<ServedCity> ServedCities => Set<ServedCity>();
 
+    public DbSet<WaitingListEntry> WaitingList => Set<WaitingListEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

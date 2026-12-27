@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { fakeAddressApi } from '../../../testing/address-fakes';
 import { USER } from '../../../testing/auth-fakes';
 import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { CATALOG, CURITIBA, CatalogFake, fakeCatalog } from '../../../testing/catalog-fakes';
@@ -32,6 +33,7 @@ describe('HomePage', () => {
         provideRouter([{ path: 'em-breve', component: Page }]),
         fakeAuthStore(status, status === 'authenticated' ? USER : null).provider,
         catalog.provider,
+        fakeAddressApi().provider,
       ],
     });
     const fixture = TestBed.createComponent(HomePage);
@@ -41,12 +43,10 @@ describe('HomePage', () => {
 
   const web = (page: HTMLElement): HTMLElement => page.querySelector('zf-home-web')!;
   const mobile = (page: HTMLElement): HTMLElement => page.querySelector('zf-home-mobile')!;
-  const hrefs = (element: Element, selector: string): (string | null)[] =>
-    [...element.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
 
   /** Um rodapé com o nome e os dois documentos legais, na ordem e com os destinos certos. */
   const expectNameAndLegalLinks = (footer: Element): void => {
-    expect(textOf(footer.querySelector('span')!)).toBe('zelafy');
+    expect(textOf(footer.querySelector('a[href="/"]')!)).toBe('zelafy');
     expect(
       [...footer.querySelectorAll('nav[aria-label="Documentos"] a')].map((a) => [
         textOf(a),
@@ -147,14 +147,17 @@ describe('HomePage', () => {
         'Encontre profissionais verificados, pague com proteção e conte com a garantia do serviço.',
       );
       const trigger = page.querySelector('zf-select .trigger')!;
-      expect(page.querySelector('zf-select label')?.textContent).toBe('Serviço');
+      expect([...page.querySelectorAll('zf-select label')].map(textOf)).toEqual([
+        'Categoria',
+        'Serviço',
+      ]);
       expect(page.querySelector('zf-select label')?.getAttribute('for')).toBe(trigger.id);
-      expect(textOf(trigger)).toBe('Escolha o serviço');
+      expect(textOf(trigger)).toBe('Escolha a categoria');
       expect(page.querySelector('label[for="home-cep"]')?.textContent).toBe('CEP');
       expect(page.querySelector('#home-cep')?.getAttribute('placeholder')).toBe('89010-000');
     });
 
-    it('lists the six services to choose from, each with its icon and a line of support', async () => {
+    it('lists the six categories to choose from, each with its icon and a line of support', async () => {
       const page = web(await render('anonymous'));
 
       page.querySelector<HTMLButtonElement>('zf-select .trigger')!.click();
@@ -174,18 +177,18 @@ describe('HomePage', () => {
       expect(rows.every((row) => row.querySelector('.tile zf-icon') !== null)).toBe(true);
     });
 
-    it('has the search in the list, because there are more than five services', async () => {
+    it('has the search in the list, because there are more than five categories', async () => {
       const page = web(await render('anonymous'));
 
       page.querySelector<HTMLButtonElement>('zf-select .trigger')!.click();
       await TestBed.inject(ApplicationRef).whenStable();
 
       const search = page.querySelector<HTMLInputElement>('zf-select .search-input')!;
-      expect(search.getAttribute('aria-label')).toBe('Buscar serviço');
+      expect(search.getAttribute('aria-label')).toBe('Buscar categoria');
       expect(SERVICES.length).toBeGreaterThan(SEARCH_FROM);
     });
 
-    it('shows the service chosen in the list in the field, and keeps it out of the request', async () => {
+    it('shows the category chosen in the list in the field, and stays on the page', async () => {
       const page = await render('anonymous');
       const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
 
@@ -198,25 +201,14 @@ describe('HomePage', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('sends the request form to "Em breve" without keeping what was typed', async () => {
-      const page = await render('anonymous');
-      const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
-
-      const submit = new Event('submit', { cancelable: true });
-      web(page).querySelector('form')!.dispatchEvent(submit);
-
-      expect(submit.defaultPrevented).toBe(true);
-      expect(navigate).toHaveBeenCalledWith('/em-breve');
-    });
-
-    it('shows the six service cards, all going to "Em breve"', async () => {
+    it('shows the six categories in cards that open a window', async () => {
       const page = web(await render('anonymous'));
-      const cards = [...page.querySelectorAll('section:nth-of-type(2) a')];
+      const cards = [...page.querySelectorAll('section:nth-of-type(2) button')];
 
       expect(cards.map((card) => textOf(card.querySelector('span:nth-of-type(2)')!))).toEqual(
         SERVICES.map((s) => s.name),
       );
-      expect(hrefs(page, 'section:nth-of-type(2) a')).toEqual(SERVICES.map(() => '/em-breve'));
+      expect(cards.every((card) => card.getAttribute('aria-haspopup') === 'dialog')).toBe(true);
       expect(cards.every((card) => textOf(card).endsWith('Pedir orçamento'))).toBe(true);
       expect(textOf(cards[3])).toContain('O cartão de Elétrica.');
     });
@@ -395,11 +387,12 @@ describe('HomePage', () => {
       expect(navigate).toHaveBeenCalledWith('/em-breve');
     });
 
-    it('shows the six services in a grid, all going to "Em breve"', async () => {
+    it('shows the six categories in a grid of cards that open a window', async () => {
       const grid = mobile(await render('anonymous')).querySelector('.grid')!;
 
-      expect([...grid.querySelectorAll('a')].map(textOf)).toEqual(SERVICES.map((s) => s.name));
-      expect(hrefs(grid, 'a')).toEqual(SERVICES.map(() => '/em-breve'));
+      const cards = [...grid.querySelectorAll('button')];
+      expect(cards.map(textOf)).toEqual(SERVICES.map((s) => s.name));
+      expect(cards.every((card) => card.getAttribute('aria-haspopup') === 'dialog')).toBe(true);
     });
 
     it('has the protected payment card', async () => {

@@ -16,7 +16,7 @@ public static class MarketplaceModuleExtensions
 {
     /// <summary>
     /// Registra o módulo Marketplace inteiro: o que ele faz (comandos e consultas) e como guarda no banco.
-    /// Precisa da persistência (<c>AddPersistence</c>) e do armazenamento de arquivos (<c>AddFileStorage</c>), e do módulo
+    /// Precisa da persistência (<c>AddPersistence</c>) e do armazenamento de arquivos (<c>AddFileStorage</c>), da procura de CEP (<c>AddPostalCodes</c>) e do módulo
     /// Identity, de quem pede o papel de profissional, os nomes de quem se confere e o envio dos avisos. Uma configuração
     /// de avisos inválida derruba a partida.
     /// </summary>
@@ -41,6 +41,7 @@ public static class MarketplaceModuleExtensions
         services.TryAddScoped<IDiscardedDocumentRepository, DiscardedDocumentRepository>();
         services.TryAddScoped<IVerificationNoticeRepository, VerificationNoticeRepository>();
         services.TryAddScoped<ICatalogRepository, CatalogRepository>();
+        services.TryAddScoped<IWaitingListRepository, WaitingListRepository>();
         services.TryAddSingleton<IMunicipalityDirectory, IbgeMunicipalityDirectory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 

@@ -47,6 +47,9 @@ public interface IMunicipalityDirectory
     /// <summary>O município daquele código, ou nulo se ele não existe.</summary>
     Municipality? Find(int ibgeCode);
 
+    /// <summary>O município daquele nome naquele estado, sem ligar para acento, caixa nem pontuação, ou nulo.</summary>
+    Municipality? Find(string name, string state);
+
     /// <summary>
     /// Os municípios com aquele texto no nome, sem ligar para acento nem caixa, até o limite: primeiro os que começam com
     /// ele. O texto pode terminar com a sigla do estado ("Bom Jesus SC").
@@ -63,4 +66,8 @@ internal static class CatalogReading
         var cities = await catalog.LoadCities(cancellationToken);
         return new ProfileOptions(services.ServiceOptions, [.. cities.Select(city => new CatalogOption(city.Code, city.IsActive))]);
     }
+
+    /// <summary>O Zelafy atende aquele município agora (está na lista de cidades e ligado).</summary>
+    public static async Task<bool> IsServed(this ICatalogRepository catalog, int ibgeCode, CancellationToken cancellationToken)
+        => (await catalog.LoadCities(cancellationToken)).Any(city => city.IbgeCode == ibgeCode && city.IsActive);
 }

@@ -48,6 +48,8 @@ public sealed record Error
 
     public static Error Forbidden(string code, string description) => Create(code, description, ErrorType.Forbidden);
 
+    public static Error Unavailable(string code, string description) => Create(code, description, ErrorType.Unavailable);
+
     // Dois erros são iguais quando têm o mesmo código, descrição, tipo e os mesmos detalhes, na mesma ordem.
     public bool Equals(Error? other)
         => other is not null

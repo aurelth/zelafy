@@ -65,6 +65,9 @@ const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu,
         aria-haspopup="listbox"
         [id]="id"
         [class.open]="open()"
+        [class.invalid]="invalid()"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-describedby]="describedBy()"
         [attr.aria-expanded]="open()"
         [attr.aria-controls]="open() ? listId : null"
         [attr.aria-activedescendant]="activeId()"
@@ -173,6 +176,9 @@ export class Select {
   /** O que a busca diz e o que o leitor de tela lê nela ("Buscar serviço"). */
   readonly searchLabel = input('Buscar');
   readonly emptyText = input('Nenhum resultado encontrado.');
+  readonly invalid = input(false);
+  /** O id do aviso de erro, para o leitor de tela ligá-lo ao campo. */
+  readonly describedBy = input<string | null>(null);
 
   protected readonly open = signal(false);
   protected readonly query = signal('');

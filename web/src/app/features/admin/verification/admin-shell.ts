@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon, IconName } from '../../../shared/ui/icon/icon';
-import { Logo } from '../../../shared/ui/logo/logo';
+import { LogoLink } from '../../../shared/ui/logo-link/logo-link';
 import { AdminWho } from './verification-parts';
 
 interface Section {
@@ -46,16 +46,14 @@ const BOTTOM: readonly Section[] = [
 @Component({
   selector: 'zf-admin-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Logo, RouterLink, AdminWho],
+  imports: [Icon, LogoLink, RouterLink, AdminWho],
   host: { class: 'bg-page text-ink flex min-h-dvh flex-col md:flex-row md:items-stretch' },
   template: `
     <aside
       aria-label="Menu do painel administrativo"
       class="bg-panel hidden flex-none flex-col gap-7 px-4 py-6 text-white md:sticky md:top-0 md:flex md:h-dvh md:w-[250px]"
     >
-      <a routerLink="/admin" aria-label="Zelafy" class="px-2">
-        <zf-logo style="--zf-text: #ffffff; --zf-logo-ring: var(--zf-panel)" />
-      </a>
+      <zf-logo-link class="px-2" style="--zf-text: #ffffff; --zf-logo-ring: var(--zf-panel)" />
       <nav aria-label="Seções" class="flex flex-col gap-1.5">
         @for (section of side; track section.label) {
           <a
@@ -92,7 +90,7 @@ const BOTTOM: readonly Section[] = [
     <div class="flex min-w-0 flex-1 flex-col">
       @if (topBar()) {
         <header class="flex items-center justify-between gap-2.5 px-5 pt-5 md:hidden">
-          <a routerLink="/admin" aria-label="Zelafy"><zf-logo /></a>
+          <zf-logo-link />
           <zf-admin-who [compact]="true" />
         </header>
       }

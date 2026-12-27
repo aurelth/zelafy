@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { Logo } from '../logo/logo';
 
 /**
- * O logo do Zelafy como link para a Home. Todo logo de topo de tela usa este componente, para clicar nele
- * levar sempre ao início (o painel de administração tem o seu próprio, que leva ao `/admin`). A cor do anel
+ * O logo do Zelafy como link para a Home. Todo logo de topo de tela usa este componente, inclusive o do
+ * painel de administração, para clicar nele levar sempre ao início (decisão de 2026-12-26). A cor do anel
  * do ponto amarelo (`--zf-logo-ring`) vale do mesmo jeito: quem usa pode passá-la no `style`.
  */
 @Component({

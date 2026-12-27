@@ -15,13 +15,15 @@ const OPTIONS: readonly CardOption[] = [
     <zf-option-cards
       labelledBy="title"
       [describedBy]="describedBy()"
-      [options]="options"
+      [single]="single()"
+      [options]="options()"
       [(value)]="chosen"
     />
   `,
 })
 class Host {
-  readonly options = OPTIONS;
+  readonly options = signal<readonly CardOption[]>(OPTIONS);
+  readonly single = signal(false);
   readonly chosen = signal<readonly string[]>([]);
   readonly describedBy = signal<string | null>(null);
 }
@@ -133,5 +135,52 @@ describe('OptionCards', () => {
     await settle();
 
     expect(host.chosen()).toEqual(['air', 'repairs']);
+  });
+
+  describe('when only one option can be chosen', () => {
+    const renderSingle = async (chosen: readonly string[] = []) => {
+      const view = await render(chosen);
+      view.host.single.set(true);
+      await view.settle();
+      return {
+        ...view,
+        radios: () => [...view.root.querySelectorAll<HTMLInputElement>('input[type="radio"]')],
+      };
+    };
+
+    it('is a group of real radio buttons that belong together', async () => {
+      const { root, radios, boxes } = await renderSingle(['repairs']);
+      const group = root.querySelector('zf-option-cards')!;
+
+      expect(group.getAttribute('role')).toBe('radiogroup');
+      expect(group.classList.contains('single')).toBe(true);
+      expect(boxes()).toHaveLength(0);
+      expect(radios().map((radio) => radio.checked)).toEqual([false, true, false]);
+      expect(new Set(radios().map((radio) => radio.name)).size).toBe(1);
+    });
+
+    it('changes the choice instead of adding to it', async () => {
+      const { host, cards, radios, settle } = await renderSingle(['air']);
+
+      radios()[2].click();
+      await settle();
+
+      expect(host.chosen()).toEqual(['electric']);
+      expect(cards().map((card) => card.classList.contains('selected'))).toEqual([
+        false,
+        false,
+        true,
+      ]);
+    });
+
+    it('does not need an icon in the card', async () => {
+      const { host, root, settle } = await renderSingle();
+
+      host.options.set([{ value: 'shower', label: 'Chuveiro' }]);
+      await settle();
+
+      expect(root.querySelector('label zf-icon')).toBeNull();
+      expect(root.querySelector('label')?.textContent.trim()).toBe('Chuveiro');
+    });
   });
 });

@@ -34,6 +34,8 @@ public class RateLimitingOptionsTests
         options.AuthCode.PermitLimit.Should().BeLessThan(options.AuthVerify.PermitLimit);
         options.DocumentUpload.PermitLimit.Should().Be(30);
         options.DocumentUpload.Window.Should().Be(TimeSpan.FromMinutes(15));
+        options.PostalCode.PermitLimit.Should().Be(30);
+        options.PostalCode.Window.Should().Be(TimeSpan.FromMinutes(5));
     }
 
     [Fact]
@@ -69,6 +71,7 @@ public class RateLimitingOptionsTests
     [InlineData("AuthVerify")]
     [InlineData("AuthGeneral")]
     [InlineData("DocumentUpload")]
+    [InlineData("PostalCode")]
     public void APermitLimitOutOfRange_FailsAndNamesTheRule(string rule)
     {
         var failures = FailuresOf(($"RateLimiting:{rule}:PermitLimit", "0"));

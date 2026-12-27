@@ -22,7 +22,12 @@ import { RouterLink } from '@angular/router';
   template: `
     <footer class="border-line bg-surface border-t">
       <div class="mx-auto flex max-w-[1228px]" [class]="layout()">
-        <span class="text-ink text-lg font-extrabold tracking-[-0.03em]">zelafy</span>
+        <a
+          routerLink="/"
+          aria-label="Zelafy, voltar ao início"
+          class="text-ink self-start text-lg font-extrabold tracking-[-0.03em] md:self-auto"
+          >zelafy</a
+        >
         @if (links()) {
           <nav aria-label="Documentos" class="flex flex-wrap gap-x-5 text-sm font-semibold">
             <a routerLink="/termos-de-uso" class="inline-flex min-h-11 items-center">

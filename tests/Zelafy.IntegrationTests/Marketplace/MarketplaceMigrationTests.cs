@@ -39,7 +39,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'migrations_history')")).Should().Be(9);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'migrations_history')")).Should().Be(10);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 

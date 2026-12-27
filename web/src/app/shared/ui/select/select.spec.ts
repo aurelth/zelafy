@@ -42,6 +42,8 @@ const SIX: readonly SelectOption[] = [
       searchLabel="Buscar serviço"
       emptyText="Nenhum serviço encontrado."
       [options]="options()"
+      [invalid]="problem() !== null"
+      [describedBy]="problem()"
       [(value)]="value"
     />
   `,
@@ -49,6 +51,7 @@ const SIX: readonly SelectOption[] = [
 class Host {
   readonly options = signal<readonly SelectOption[]>(THREE);
   readonly value = signal<string | null>(null);
+  readonly problem = signal<string | null>(null);
 }
 
 describe('Select', () => {
@@ -535,5 +538,18 @@ describe('Select', () => {
 
       expect(down.defaultPrevented).toBe(false);
     });
+  });
+
+  it('tells the screen reader that the field has a problem, and which', async () => {
+    const { fixture, trigger } = await render();
+    expect(trigger().getAttribute('aria-invalid')).toBeNull();
+    expect(trigger().getAttribute('aria-describedby')).toBeNull();
+
+    fixture.componentInstance.problem.set('service-problem');
+    await fixture.whenStable();
+
+    expect(trigger().getAttribute('aria-invalid')).toBe('true');
+    expect(trigger().getAttribute('aria-describedby')).toBe('service-problem');
+    expect(trigger().classList.contains('invalid')).toBe(true);
   });
 });

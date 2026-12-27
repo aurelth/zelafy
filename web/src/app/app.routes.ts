@@ -48,6 +48,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
   },
   {
+    // Para onde volta quem quis entrar na lista de espera sem ter conta aberta: o caminho não leva consulta, porque
+    // o "voltar" da tela de entrar só aceita caminho simples.
+    path: 'lista-de-espera/:ibge',
+    title: 'Lista de espera | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () =>
+      import('./features/waiting-list/waiting-list-page').then((m) => m.WaitingListPage),
+  },
+  {
     // O painel: quem decide a entrada é o servidor (a guarda pergunta a ele). Por ora ele tem a Verificação
     // dos profissionais (Etapa 2d-b) e os Serviços; os outros lugares do menu levam ao "Em breve".
     path: 'admin',

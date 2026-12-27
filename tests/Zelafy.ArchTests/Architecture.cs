@@ -6,6 +6,7 @@ using Zelafy.Marketplace.Application;
 using Zelafy.Marketplace.Domain;
 using Zelafy.Marketplace.Infrastructure;
 using Zelafy.Persistence;
+using Zelafy.PostalCodes;
 using Zelafy.SharedKernel.Results;
 using Zelafy.Storage;
 
@@ -20,6 +21,7 @@ internal static class Architecture
         typeof(Program).Assembly,
         typeof(PersistenceServiceCollectionExtensions).Assembly,
         typeof(StorageServiceCollectionExtensions).Assembly,
+        typeof(PostalCodeServiceCollectionExtensions).Assembly,
         typeof(User).Assembly,
         typeof(IdentityApplicationExtensions).Assembly,
         typeof(IdentityModuleExtensions).Assembly,

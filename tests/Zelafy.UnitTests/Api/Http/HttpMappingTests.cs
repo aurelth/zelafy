@@ -12,6 +12,7 @@ public class HttpMappingTests
         [ErrorType.Forbidden] = 403,
         [ErrorType.NotFound] = 404,
         [ErrorType.Conflict] = 409,
+        [ErrorType.Unavailable] = 503,
         [ErrorType.Failure] = 500,
     };
 
