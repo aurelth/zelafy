@@ -1,6 +1,5 @@
 using Zelafy.Marketplace.Application.Abstractions;
-using Zelafy.Marketplace.Domain;
-using Zelafy.Marketplace.Domain.Catalog;
+using Zelafy.Marketplace.Application.Orders;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.PostalCodes;
 using Zelafy.SharedKernel.Results;
@@ -21,37 +20,14 @@ internal sealed class FindAddressHandler(IPostalCodeDirectory postalCodes, IMuni
 {
     public async Task<Result<AddressView>> Handle(FindAddressQuery query, CancellationToken cancellationToken)
     {
-        if (Digits(query.PostalCode) is not { } postalCode)
+        var found = await postalCodes.FindPlace(municipalities, query.PostalCode, cancellationToken);
+        if (found.IsFailure)
         {
-            return Result.Failure<AddressView>(MarketplaceErrors.InvalidPostalCode);
+            return Result.Failure<AddressView>(found.Error);
         }
 
-        var lookup = await postalCodes.Find(postalCode, address => MunicipalityOf(address) is not null, cancellationToken);
-        if (lookup.Address is not { } address || MunicipalityOf(address) is not { } municipality)
-        {
-            return Result.Failure<AddressView>(lookup.Outcome == PostalCodeOutcome.NotFound
-                ? MarketplaceErrors.PostalCodeNotFound
-                : MarketplaceErrors.PostalCodeUnavailable);
-        }
-
-        var served = await catalog.IsServed(municipality.IbgeCode, cancellationToken);
-        return new AddressView(postalCode, address.Street, address.Neighborhood, municipality.Name, municipality.State, municipality.IbgeCode, served);
-    }
-
-    // O código do IBGE, se veio, é exato; senão, vale o nome da cidade com o estado.
-    private Municipality? MunicipalityOf(PostalCodeAddress address)
-        => address.IbgeCode is { } code && municipalities.Find(code) is { } exact
-            ? exact
-            : municipalities.Find(address.City, address.State);
-
-    private static string? Digits(string? postalCode)
-    {
-        var text = postalCode?.Trim() ?? string.Empty;
-        if (text.Length == 9 && text[5] == '-')
-        {
-            text = text.Remove(5, 1);
-        }
-
-        return text.Length == 8 && text.All(char.IsAsciiDigit) ? text : null;
+        var place = found.Value;
+        var served = await catalog.IsServed(place.IbgeCode, cancellationToken);
+        return new AddressView(place.PostalCode, place.Street, place.Neighborhood, place.City, place.State, place.IbgeCode, served);
     }
 }

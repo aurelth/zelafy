@@ -65,7 +65,7 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         // Os testes que não falam de limite de pedidos fazem muitos pedidos do mesmo "endereço" (nenhum): sem isto
         // bateriam no limite de produção. Os testes do limite sobrescrevem estes valores.
-        foreach (var rule in new[] { "AuthCode", "AuthVerify", "AuthGeneral", "DocumentUpload", "PostalCode" })
+        foreach (var rule in new[] { "AuthCode", "AuthVerify", "AuthGeneral", "DocumentUpload", "PostalCode", "OrderSubmit" })
         {
             builder.UseSetting($"RateLimiting:{rule}:PermitLimit", "100000");
         }

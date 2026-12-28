@@ -1,18 +1,11 @@
-import { CatalogCategory, CatalogCity, CatalogService } from '../../../core/catalog/catalog.models';
+import {
+  CatalogCategory,
+  CatalogCity,
+  CatalogQuestion,
+  CatalogService,
+  QuestionKind,
+} from '../../../core/catalog/catalog.models';
 import { IconName } from '../../../shared/ui/icon/icon';
-
-/** Como o cliente responde: uma opção, várias, um número ou um texto curto. */
-export type QuestionKind = 'one' | 'many' | 'number' | 'text';
-
-/** Uma pergunta do pedido, de um serviço ou de todos. */
-export interface CatalogQuestion {
-  readonly id: string;
-  readonly text: string;
-  readonly kind: QuestionKind;
-  readonly required: boolean;
-  /** Vazia quando a resposta é um número ou um texto. */
-  readonly options: readonly string[];
-}
 
 /** A pergunta que a tela está escrevendo: sem `id`, ainda não existe no servidor. */
 export type QuestionDraft = Omit<CatalogQuestion, 'id'> & { readonly id?: string };
@@ -32,6 +25,10 @@ export interface AdminCategory extends CatalogCategory {
 export interface AdminCity extends CatalogCity {
   readonly active: boolean;
   readonly professionals: number;
+  /** Quantas pessoas estão na lista de espera dela. */
+  readonly waiting: number;
+  /** O SMS que cada uma recebe, uma vez, quando a cidade é ligada. */
+  readonly openingText: string;
 }
 
 /** O catálogo inteiro, ligado ou não (GET /api/admin/catalog, e a resposta de toda mudança). */

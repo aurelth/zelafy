@@ -41,7 +41,7 @@ internal sealed class CatalogRepository(MarketplaceDb access) : ICatalogReposito
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<CatalogUsage> CountProfessionals(CancellationToken cancellationToken)
+    public async Task<CatalogUsage> CountUsage(CancellationToken cancellationToken)
     {
         await using var db = await access.Open(cancellationToken);
 
@@ -60,7 +60,12 @@ internal sealed class CatalogRepository(MarketplaceDb access) : ICatalogReposito
             GROUP BY c.code
             """).ToDictionaryAsync(row => row.Code, row => row.Total, cancellationToken);
 
-        return new CatalogUsage(categories, cities);
+        var waiting = await db.WaitingList
+            .GroupBy(entry => entry.IbgeCode)
+            .Select(city => new { city.Key, Total = city.Count() })
+            .ToDictionaryAsync(city => city.Key, city => city.Total, cancellationToken);
+
+        return new CatalogUsage(categories, cities, waiting);
     }
 
     public async Task Save(ServiceCatalog catalog, CancellationToken cancellationToken)

@@ -57,24 +57,24 @@ public interface IDiscardedDocumentRepository : IDiscardedFiles;
 
 /// <summary>
 /// Os avisos por SMS das decisões sobre os documentos. O aviso entra na mesma transação da decisão; o envio acontece
-/// depois, fora da transação, e cada tentativa é reservada antes de enviar (ver <see cref="VerificationNotice"/>).
+/// depois, fora da transação, e cada tentativa é reservada antes de enviar (ver <see cref="Notice"/>).
 /// </summary>
-public interface IVerificationNoticeRepository
+public interface INoticeRepository
 {
-    Task Add(VerificationNotice notice, CancellationToken cancellationToken);
+    Task Add(Notice notice, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Os avisos pendentes cuja hora de tentar chegou (<see cref="VerificationNotice.IsDue"/>), do mais antigo ao mais
+    /// Os avisos pendentes cuja hora de tentar chegou (<see cref="Notice.IsDue"/>), do mais antigo ao mais
     /// novo, até o limite. Só lê.
     /// </summary>
-    Task<IReadOnlyList<VerificationNotice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Notice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reserva a próxima tentativa do aviso, e só se ele continua pendente com o mesmo número de tentativas que quem
     /// pede viu: de dois processos que pedem ao mesmo tempo, só um recebe verdadeiro. Em caso de sucesso o aviso dado
-    /// também é atualizado (<see cref="VerificationNotice.StartAttempt"/>). Grava na hora, fora de transação.
+    /// também é atualizado (<see cref="Notice.StartAttempt"/>). Grava na hora, fora de transação.
     /// </summary>
-    Task<bool> TryStartAttempt(VerificationNotice notice, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<bool> TryStartAttempt(Notice notice, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Dá o aviso por enviado; não faz nada se ele já foi encerrado.</summary>
     Task MarkSent(Guid id, DateTimeOffset now, CancellationToken cancellationToken);

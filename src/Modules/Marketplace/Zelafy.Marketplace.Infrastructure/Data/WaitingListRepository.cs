@@ -24,4 +24,21 @@ internal sealed class WaitingListRepository(MarketplaceDb access) : IWaitingList
             """,
             cancellationToken);
     }
+
+    public async Task CallOpenCities(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var db = await access.Open(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            WITH called AS (
+                DELETE FROM marketplace.waiting_list w
+                USING marketplace.served_cities c
+                WHERE c.ibge_code = w.ibge_code AND c.is_active
+                RETURNING w.user_id, w.ibge_code
+            )
+            INSERT INTO marketplace.notices (id, user_id, kind, ibge_code, created_at, attempts)
+            SELECT gen_random_uuid(), user_id, {nameof(NoticeKind.CityOpened)}, ibge_code, {now}, 0 FROM called
+            """,
+            cancellationToken);
+    }
 }

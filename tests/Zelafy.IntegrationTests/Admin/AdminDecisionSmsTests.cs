@@ -71,7 +71,7 @@ public class AdminDecisionSmsThroughBrevoTests(BrevoApiFixture fixture) : IClass
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())
         {
-            (await scope.ServiceProvider.GetRequiredService<IVerificationNoticeDispatcher>().DispatchDue(default)).Should().BeGreaterThanOrEqualTo(1);
+            (await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(default)).Should().BeGreaterThanOrEqualTo(1);
         }
 
         var recipient = person.Phone.E164[1..];
@@ -103,16 +103,16 @@ public class AdminDecisionSmsThroughBrevoTests(BrevoApiFixture fixture) : IClass
         var decided = await admin.Client.Post($"/api/admin/verifications/{person.UserId}/approval", body: null, adminToken);
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IVerificationNoticeDispatcher>().DispatchDue(default);
+            await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(default);
         }
 
         decided.StatusCode.Should().Be(HttpStatusCode.NoContent, "a decisão não depende de o SMS sair");
         var own = await Json(await person.Client.GetProfessionalProfile(person.Token));
         own.GetProperty("verification").GetProperty("status").GetString().Should().Be("approved");
         (await fixture.Database.Scalar<int>(
-            "SELECT attempts FROM marketplace.verification_notices WHERE user_id = @id", new Npgsql.NpgsqlParameter("id", person.UserId))).Should().Be(1);
+            "SELECT attempts FROM marketplace.notices WHERE user_id = @id", new Npgsql.NpgsqlParameter("id", person.UserId))).Should().Be(1);
         (await fixture.Database.Scalar<bool>(
-            "SELECT sent_at IS NULL AND gave_up_at IS NULL FROM marketplace.verification_notices WHERE user_id = @id", new Npgsql.NpgsqlParameter("id", person.UserId)))
+            "SELECT sent_at IS NULL AND gave_up_at IS NULL FROM marketplace.notices WHERE user_id = @id", new Npgsql.NpgsqlParameter("id", person.UserId)))
             .Should().BeTrue("ainda restam tentativas");
         Brevo.Status = HttpStatusCode.Created;
     }

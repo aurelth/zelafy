@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Button } from '../../../shared/ui/button/button';
+import { Chip } from '../../../shared/ui/chip/chip';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Switch } from '../../../shared/ui/switch/switch';
+import { HOME_CATEGORIES, onHome } from '../../home/home-content';
 import { CatalogDesk } from './catalog-desk';
 import { AdminCategory, AdminService } from './admin-catalog.models';
 import { counted } from './catalog-format';
@@ -13,11 +15,14 @@ import { counted } from './catalog-format';
 @Component({
   selector: 'zf-category-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, Switch],
+  imports: [Button, Chip, Icon, Switch],
   host: { class: 'flex flex-col gap-3' },
   template: `
     <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between md:gap-3">
-      <p class="text-ink-muted m-0 text-sm leading-[1.45]">Na ordem em que aparecem na Home.</p>
+      <p class="text-ink-muted m-0 text-sm leading-[1.45]">
+        Na ordem em que aparecem na Home. As {{ limit }} primeiras ligadas ficam nos cartões; as
+        outras, em “Ver todos os serviços”.
+      </p>
       <button
         type="button"
         zfButton="compact"
@@ -47,7 +52,13 @@ import { counted } from './catalog-format';
                 category.name
               }}</span>
               <span class="text-ink-muted text-[13px]">{{ summary(category) }}</span>
+              @if (!desk.isWide() && featured().has(category.code)) {
+                <zf-chip tone="info" class="mt-1">Na Home</zf-chip>
+              }
             </span>
+            @if (desk.isWide() && featured().has(category.code)) {
+              <zf-chip tone="info" class="self-center!">Na Home</zf-chip>
+            }
             <zf-icon [name]="open ? 'chevron-up' : 'chevron-down'" [size]="18" [strokeWidth]="2" />
           </button>
           <zf-switch
@@ -107,6 +118,15 @@ export class CategoryList {
   protected readonly desk = inject(CatalogDesk);
 
   protected readonly selected = computed(() => this.desk.openServiceData()?.code ?? null);
+
+  protected readonly limit = HOME_CATEGORIES;
+  /** As que têm cartão na Home agora. */
+  protected readonly featured = computed(
+    () =>
+      new Set(
+        onHome(this.desk.categories().filter(({ active }) => active)).map(({ code }) => code),
+      ),
+  );
 
   protected summary(category: AdminCategory): string {
     const services = counted(category.services.length, 'serviço', 'serviços');

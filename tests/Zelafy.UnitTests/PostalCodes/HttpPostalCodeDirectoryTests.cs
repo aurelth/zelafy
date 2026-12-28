@@ -235,4 +235,44 @@ public sealed class HttpPostalCodeDirectoryTests : IDisposable
         client.DefaultRequestHeaders.UserAgent.ToString().Should().Contain("Zelafy");
         provider.GetServices<IPostalCodeDirectory>().Should().ContainSingle().Which.Should().BeSameAs(provider.GetRequiredService<IPostalCodeDirectory>());
     }
+
+    [Fact]
+    public async Task AnAddressFromAnotherState_IsNotBelieved_AndTheSpareIsAsked()
+    {
+        // O que a BrasilAPI respondeu de verdade em 2026-12-28 para um CEP que não existe, da faixa do Rio Grande do Sul.
+        _services.BrasilApi(HttpStatusCode.OK, """{"cep":"99999999","state":"PR","city":"Sarandi","neighborhood":"Jardim Centro Cívico","street":"Avenida das Torres"}""")
+            .ViaCep(HttpStatusCode.OK, MissingInViaCep);
+
+        (await Find("99999999")).Outcome.Should().Be(PostalCodeOutcome.NotFound);
+
+        _services.Asked.Should().HaveCount(2);
+        _logs.Entries.Should().ContainSingle(entry => entry.EventId == 6002);
+    }
+}
+
+public class PostalCodeRangesTests
+{
+    [Theory]
+    [InlineData("01001000", "SP")]
+    [InlineData("19999999", "SP")]
+    [InlineData("20000000", "RJ")]
+    [InlineData("69300000", "RR")]
+    [InlineData("69400000", "AM")]
+    [InlineData("72799999", "DF")]
+    [InlineData("72800000", "GO")]
+    [InlineData("73000000", "DF")]
+    [InlineData("73700000", "GO")]
+    [InlineData("76800000", "RO")]
+    [InlineData("87999999", "PR")]
+    [InlineData("88000000", "SC")]
+    [InlineData("89999999", "SC")]
+    [InlineData("90000000", "RS")]
+    public void EachPostalCode_IsOfOneState(string postalCode, string state)
+    {
+        PostalCodeRanges.CanBeIn(postalCode, state).Should().BeTrue();
+        PostalCodeRanges.CanBeIn(postalCode, state == "SC" ? "PR" : "SC").Should().BeFalse();
+    }
+
+    [Fact]
+    public void APostalCodeOutOfEveryRange_DeniesNobody() => PostalCodeRanges.CanBeIn("78900000", "RO").Should().BeTrue();
 }

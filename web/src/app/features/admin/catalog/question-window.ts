@@ -5,13 +5,8 @@ import { Notice } from '../../../shared/ui/notice/notice';
 import { Overlay } from '../../../shared/ui/overlay/overlay';
 import { Switch } from '../../../shared/ui/switch/switch';
 import { TextField } from '../../../shared/ui/text-field/text-field';
-import {
-  LIMITS,
-  QUESTION_KINDS,
-  QuestionDraft,
-  QuestionKind,
-  hasOptions,
-} from './admin-catalog.models';
+import { QuestionKind } from '../../../core/catalog/catalog.models';
+import { LIMITS, QUESTION_KINDS, QuestionDraft, hasOptions } from './admin-catalog.models';
 import { CatalogDesk, NEW_QUESTION } from './catalog-desk';
 
 /**

@@ -149,12 +149,29 @@ internal sealed class LoginClient(HttpClient http)
     public Task<HttpResponseMessage> UploadPhoto(string? bearer, byte[] bytes, string field = "file")
         => Upload("/api/profile/photo", bearer, bytes, "foto.jpg", "image/jpeg", field);
 
+    /// <summary>Envia um pedido como a tela: o campo "order" em JSON e as fotos no campo "photos".</summary>
+    public async Task<HttpResponseMessage> SubmitOrder(string? bearer, object order, params byte[][] photos)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(System.Text.Json.JsonSerializer.Serialize(order)), "order" } };
+        foreach (var photo in photos)
+        {
+            form.Add(new ByteArrayContent(photo), "photos", "foto.jpg");
+        }
+
+        return await SendForm(HttpMethod.Post, "/api/marketplace/orders", bearer, form);
+    }
+
     private async Task<HttpResponseMessage> Upload(string path, string? bearer, byte[] bytes, string fileName, string contentType, string field)
     {
         using var part = new ByteArrayContent(bytes);
         part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
         using var form = new MultipartFormDataContent { { part, field, fileName } };
-        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = form };
+        return await SendForm(HttpMethod.Put, path, bearer, form);
+    }
+
+    private async Task<HttpResponseMessage> SendForm(HttpMethod method, string path, string? bearer, MultipartFormDataContent form)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = form };
         if (bearer is not null)
         {
             request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");

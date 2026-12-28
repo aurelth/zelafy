@@ -12,4 +12,6 @@ internal static class RateLimitPolicies
     public const string DocumentUpload = "document-upload";
 
     public const string PostalCode = "postal-code";
+
+    public const string OrderSubmit = "order-submit";
 }

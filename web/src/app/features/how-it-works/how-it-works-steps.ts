@@ -109,7 +109,7 @@ import { CLIENT, PROFESSIONAL } from './how-it-works-content';
           <p class="m-0 text-[15px] leading-normal opacity-90">{{ content.cta.text }}</p>
           <a
             zfButton="compact"
-            routerLink="/em-breve"
+            routerLink="/pedir"
             class="mt-1.5 h-[52px] self-start bg-white px-6 text-[15px] text-[#0c1343]"
           >
             {{ content.cta.button }}

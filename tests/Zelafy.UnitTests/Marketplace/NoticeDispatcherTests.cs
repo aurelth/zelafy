@@ -1,18 +1,19 @@
 using Microsoft.Extensions.Logging;
 using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Catalog;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.UnitTests.Marketplace;
 
 /// <summary>O envio dos SMS das decisões: o texto de cada um, o reenvio, a desistência e o que nunca se manda.</summary>
-public class VerificationNoticeDispatcherTests
+public class NoticeDispatcherTests
 {
     private static readonly Result Failed = Result.Failure(Error.Failure("identity.text.send_failed", "Falhou."));
 
     private readonly VerificationWorld _world = new();
 
-    private VerificationNotice OnlyNotice => _world.Notices.Items.Single();
+    private Notice OnlyNotice => _world.Notices.Items.Single();
 
     [Fact]
     public async Task AnApproval_SendsTheApprovedText_ToThePerson_AndMarksTheNoticeAsSent()
@@ -23,7 +24,7 @@ public class VerificationNoticeDispatcherTests
         var sent = await _world.Dispatch();
 
         sent.Should().Be(1);
-        _world.Messages.Sent.Should().ContainSingle().Which.Should().Be((VerificationWorld.UserId, VerificationNoticeTexts.Approved));
+        _world.Messages.Sent.Should().ContainSingle().Which.Should().Be((VerificationWorld.UserId, NoticeTexts.Approved));
         OnlyNotice.SentAt.Should().Be(_world.Clock.GetUtcNow());
         OnlyNotice.Attempts.Should().Be(1);
     }
@@ -37,7 +38,7 @@ public class VerificationNoticeDispatcherTests
         await _world.Dispatch();
 
         var (_, text) = _world.Messages.Sent.Should().ContainSingle().Subject;
-        text.Should().Be(VerificationNoticeTexts.NeedsAdjustment);
+        text.Should().Be(NoticeTexts.NeedsAdjustment);
         text.Should().NotContain("desfocada", "o SMS aparece na tela bloqueada: o motivo a pessoa lê dentro do Zelafy");
     }
 
@@ -178,7 +179,7 @@ public class VerificationNoticeDispatcherTests
     public async Task AnApprovalNoticeForAProfileThatIsNotApproved_IsNotSent_AndIsClosed()
     {
         await _world.SubmitForReview();
-        _world.Notices.Items.Add(VerificationNotice.Create(VerificationWorld.UserId, VerificationNoticeKind.Approved, _world.Clock.GetUtcNow()));
+        _world.Notices.Items.Add(Notice.Create(VerificationWorld.UserId, NoticeKind.Approved, _world.Clock.GetUtcNow()));
         _world.Profile.Status.Should().Be(VerificationStatus.InReview);
 
         var sent = await _world.Dispatch();
@@ -271,14 +272,14 @@ public class VerificationNoticeDispatcherTests
     {
         for (var index = 0; index < 25; index++)
         {
-            _world.Notices.Items.Add(VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, _world.Clock.GetUtcNow().AddSeconds(index)));
+            _world.Notices.Items.Add(Notice.Create(Guid.NewGuid(), NoticeKind.Approved, _world.Clock.GetUtcNow().AddSeconds(index)));
         }
 
         _world.Clock.Advance(TimeSpan.FromMinutes(10));
         var firstCall = await _world.Dispatch();
 
-        _world.Notices.Limits.Should().Equal(VerificationNoticeDispatcher.BatchSize);
-        VerificationNoticeDispatcher.BatchSize.Should().Be(20);
+        _world.Notices.Limits.Should().Equal(NoticeDispatcher.BatchSize);
+        NoticeDispatcher.BatchSize.Should().Be(20);
         firstCall.Should().Be(0, "nenhum desses cadastros existe mais: todos os avisos são encerrados, e só 20 por chamada");
         _world.Notices.Items.Count(notice => notice.GaveUpAt != null).Should().Be(20);
         _world.Notices.Items.Count(notice => notice.IsPending).Should().Be(5);
@@ -293,7 +294,7 @@ public class VerificationNoticeDispatcherTests
         _world.Profiles.Items.Add(other);
         other.Submit(VerificationWorld.AllFour, _world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
         other.Approve(VerificationWorld.ReviewerId, _world.Clock.GetUtcNow()).IsSuccess.Should().BeTrue();
-        _world.Notices.Items.Add(VerificationNotice.Create(other.UserId, VerificationNoticeKind.Approved, _world.Clock.GetUtcNow().AddSeconds(1)));
+        _world.Notices.Items.Add(Notice.Create(other.UserId, NoticeKind.Approved, _world.Clock.GetUtcNow().AddSeconds(1)));
         _world.Messages.Script(Failed);
 
         var sent = await _world.Dispatch();
@@ -318,20 +319,76 @@ public class VerificationNoticeDispatcherTests
         {
             var everything = entry.Message + " " + string.Join(' ', entry.Properties.Values);
             everything.Should().NotContain(VerificationWorld.UserId.ToString());
-            everything.Should().NotContain(VerificationNoticeTexts.Approved);
+            everything.Should().NotContain(NoticeTexts.Approved);
             everything.Should().NotContain(OnlyNotice.Id.ToString());
         }
     }
 }
 
-public class VerificationNoticeTextsTests
+/// <summary>O SMS a quem estava na lista de espera de uma cidade que foi ligada.</summary>
+public class CityOpeningNoticeTests
+{
+    private const int Chapeco = 4204202;
+
+    private readonly VerificationWorld _world = new();
+    private readonly Guid _person = Guid.NewGuid();
+    private readonly ServedCity _city;
+
+    public CityOpeningNoticeTests()
+    {
+        _city = ServedCity.Add(new Municipality(Chapeco, "Chapecó", "SC"), []).Value;
+        _world.Catalog.Cities.Add(_city);
+        _world.WaitingList.Entries.Add(new WaitingListEntry(_person, Chapeco, _world.Clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task WhileTheCityIsOff_NobodyIsTexted_AndEveryoneKeepsWaiting()
+    {
+        (await _world.Dispatch()).Should().Be(0);
+
+        _world.Messages.Sent.Should().BeEmpty();
+        _world.WaitingList.Entries.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task WhenTheCityIsOn_WhoWaitedIsTextedOnce_AndLeavesTheList()
+    {
+        _city.SetActive(true);
+
+        (await _world.Dispatch()).Should().Be(1);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+        (await _world.Dispatch()).Should().Be(0);
+
+        _world.Messages.Sent.Should().Equal((_person, "Zelafy: chegamos a Chapeco! Abra zelafy.com para pedir seus orcamentos."));
+        _world.WaitingList.Entries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task IfTheCityIsTurnedOffBeforeTheTextGoes_ThePersonGoesBackToTheList()
+    {
+        _city.SetActive(true);
+        _world.Messages.Script(Result.Failure(Error.Failure("identity.text.send_failed", "Falhou.")));
+        await _world.Dispatch();
+
+        _city.SetActive(false);
+        _world.Clock.Advance(TimeSpan.FromMinutes(1));
+        (await _world.Dispatch()).Should().Be(0);
+
+        _world.Messages.Sent.Should().HaveCount(1, "só a tentativa que falhou");
+        var entry = _world.WaitingList.Entries.Should().ContainSingle().Subject;
+        (entry.UserId, entry.IbgeCode).Should().Be((_person, Chapeco));
+        _world.Notices.Items.Single().GaveUpAt.Should().NotBeNull();
+    }
+}
+
+public class NoticeTextsTests
 {
     [Theory]
-    [InlineData(VerificationNoticeKind.Approved)]
-    [InlineData(VerificationNoticeKind.NeedsAdjustment)]
-    public void EveryKind_HasATextOfASingleSegmentInPlainAscii_WithoutALink(VerificationNoticeKind kind)
+    [InlineData(NoticeKind.Approved)]
+    [InlineData(NoticeKind.NeedsAdjustment)]
+    public void EveryKind_HasATextOfASingleSegmentInPlainAscii_WithoutALink(NoticeKind kind)
     {
-        var text = VerificationNoticeTexts.For(kind);
+        var text = NoticeTexts.For(kind);
 
         text.Length.Should().BeInRange(1, 160, "acima de 160 caracteres o SMS vira dois e custa o dobro");
         text.All(character => character >= ' ' && character <= '~').Should().BeTrue("acentos tornam o SMS de 70 caracteres por segmento");
@@ -340,11 +397,11 @@ public class VerificationNoticeTextsTests
     }
 
     [Fact]
-    public void EveryKindOfTheEnum_HasAText()
+    public void EveryDecision_HasAText()
     {
-        foreach (var kind in Enum.GetValues<VerificationNoticeKind>())
+        foreach (var kind in Enum.GetValues<NoticeKind>().Except([NoticeKind.CityOpened]))
         {
-            var act = () => VerificationNoticeTexts.For(kind);
+            var act = () => NoticeTexts.For(kind);
 
             act.Should().NotThrow(kind.ToString());
         }
@@ -353,15 +410,31 @@ public class VerificationNoticeTextsTests
     [Fact]
     public void TheTwoTexts_AreDifferent()
     {
-        VerificationNoticeTexts.For(VerificationNoticeKind.Approved)
-            .Should().NotBe(VerificationNoticeTexts.For(VerificationNoticeKind.NeedsAdjustment));
+        NoticeTexts.For(NoticeKind.Approved)
+            .Should().NotBe(NoticeTexts.For(NoticeKind.NeedsAdjustment));
     }
 
     [Fact]
     public void AKindOutsideTheEnum_HasNoTextInsteadOfAWrongOne()
     {
-        var act = () => VerificationNoticeTexts.For((VerificationNoticeKind)99);
+        var act = () => NoticeTexts.For((NoticeKind)99);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Theory]
+    [InlineData("Chapecó", "Chapeco")]
+    [InlineData("São João do Itaperiú", "Sao Joao do Itaperiu")]
+    [InlineData("Herval d'Oeste", "Herval d'Oeste")]
+    public void TheTextOfACity_FitsOneSegmentInPlainAscii(string city, string plain)
+    {
+        var text = NoticeTexts.CityOpened(city);
+
+        text.Should().Be($"Zelafy: chegamos a {plain}! Abra zelafy.com para pedir seus orcamentos.");
+        text.All(character => character >= ' ' && character <= '~').Should().BeTrue();
+    }
+
+    [Fact]
+    public void EvenTheLongestCityName_FitsOneSegment()
+        => NoticeTexts.CityOpened(new string('x', ServedCity.MaxNameLength)).Length.Should().BeLessThanOrEqualTo(160);
 }

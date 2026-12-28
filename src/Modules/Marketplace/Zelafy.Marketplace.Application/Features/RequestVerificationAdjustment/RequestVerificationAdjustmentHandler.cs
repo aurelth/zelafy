@@ -7,7 +7,7 @@ namespace Zelafy.Marketplace.Application.Features.RequestVerificationAdjustment;
 
 internal sealed class RequestVerificationAdjustmentHandler(
     IProfessionalProfileRepository profiles,
-    IVerificationNoticeRepository notices,
+    INoticeRepository notices,
     TimeProvider time)
     : ICommandHandler<RequestVerificationAdjustmentCommand>
 {
@@ -29,7 +29,7 @@ internal sealed class RequestVerificationAdjustmentHandler(
         }
 
         await profiles.UpdateVerification(profile, cancellationToken);
-        await notices.Add(VerificationNotice.Create(profile.UserId, VerificationNoticeKind.NeedsAdjustment, now), cancellationToken);
+        await notices.Add(Notice.Create(profile.UserId, NoticeKind.NeedsAdjustment, now), cancellationToken);
         return Result.Success();
     }
 }

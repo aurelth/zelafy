@@ -155,9 +155,9 @@ internal sealed class MovableClock(DateTimeOffset start) : TimeProvider
 }
 
 /// <summary>Os avisos de mentira: os mesmos objetos do domínio fazem de linhas do banco.</summary>
-internal sealed class InMemoryNotices : IVerificationNoticeRepository
+internal sealed class InMemoryNotices : INoticeRepository
 {
-    public List<VerificationNotice> Items { get; } = [];
+    public List<Notice> Items { get; } = [];
 
     /// <summary>Avisos cuja reserva outro processo ganha: a reserva devolve falso e nada muda.</summary>
     public HashSet<Guid> LostToAnotherProcess { get; } = [];
@@ -165,20 +165,20 @@ internal sealed class InMemoryNotices : IVerificationNoticeRepository
     /// <summary>O limite com que o despachante pediu os avisos da vez.</summary>
     public List<int> Limits { get; } = [];
 
-    public Task Add(VerificationNotice notice, CancellationToken cancellationToken)
+    public Task Add(Notice notice, CancellationToken cancellationToken)
     {
         Items.Add(notice);
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<VerificationNotice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<Notice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken)
     {
         Limits.Add(limit);
-        return Task.FromResult<IReadOnlyList<VerificationNotice>>(
+        return Task.FromResult<IReadOnlyList<Notice>>(
             [.. Items.Where(notice => notice.IsDue(now)).OrderBy(notice => notice.CreatedAt).ThenBy(notice => notice.Id).Take(limit)]);
     }
 
-    public Task<bool> TryStartAttempt(VerificationNotice notice, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<bool> TryStartAttempt(Notice notice, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (LostToAnotherProcess.Contains(notice.Id))
         {

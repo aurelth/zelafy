@@ -49,14 +49,14 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
     private async Task<int> Dispatch()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IVerificationNoticeDispatcher>().DispatchDue(default);
+        return await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(default);
     }
 
     private async Task<(string Kind, int Attempts, bool Sent, bool GaveUp)[]> Notices(Guid userId)
     {
         await using var connection = await fixture.Database.Open();
         await using var command = new NpgsqlCommand(
-            "SELECT kind, attempts, sent_at IS NOT NULL, gave_up_at IS NOT NULL FROM marketplace.verification_notices WHERE user_id = @id ORDER BY created_at",
+            "SELECT kind, attempts, sent_at IS NOT NULL, gave_up_at IS NOT NULL FROM marketplace.notices WHERE user_id = @id ORDER BY created_at",
             connection);
         command.Parameters.AddWithValue("id", userId);
         await using var reader = await command.ExecuteReaderAsync();
@@ -478,7 +478,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
         (await Notices(person.UserId)).Should().Equal([("Approved", 1, false, false)]);
 
         await fixture.Database.Execute(
-            $"UPDATE marketplace.verification_notices SET last_attempt_at = now() - interval '2 minutes' WHERE user_id = '{person.UserId}'");
+            $"UPDATE marketplace.notices SET last_attempt_at = now() - interval '2 minutes' WHERE user_id = '{person.UserId}'");
         await Dispatch();
 
         Factory.Texts.TextsTo(person.Phone.E164).Should().ContainSingle();
@@ -497,7 +497,7 @@ public class AdminVerificationFlowTests(IdentityApiFixture fixture) : IClassFixt
         {
             await Dispatch();
             await fixture.Database.Execute(
-                $"UPDATE marketplace.verification_notices SET last_attempt_at = now() - interval '10 minutes' WHERE user_id = '{person.UserId}' AND sent_at IS NULL");
+                $"UPDATE marketplace.notices SET last_attempt_at = now() - interval '10 minutes' WHERE user_id = '{person.UserId}' AND sent_at IS NULL");
         }
 
         Factory.Texts.FailNext(0);

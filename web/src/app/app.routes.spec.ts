@@ -15,6 +15,8 @@ import { SESSION_HINT_KEY } from './core/auth/auth.store';
 import { fakeAddressApi } from '../testing/address-fakes';
 import { ADMIN_CATALOG, fakeCatalog } from '../testing/catalog-fakes';
 import { installMatchMedia } from '../testing/match-media';
+import { fakeObjectUrls } from '../testing/object-urls';
+import { fakeOrdersApi } from '../testing/order-fakes';
 
 describe('routes', () => {
   let api: ApiMock;
@@ -42,6 +44,7 @@ describe('routes', () => {
         provideHttpClientTesting(),
         fakeCatalog().provider,
         fakeAddressApi().provider,
+        fakeOrdersApi().provider,
         { provide: AuthApi, useValue: api },
         { provide: AdminAccessApi, useValue: { check: adminAccess } },
         { provide: AdminCatalogApi, useValue: { get: () => Promise.resolve(ADMIN_CATALOG) } },
@@ -313,4 +316,25 @@ describe('routes', () => {
       'O serviço que você precisa',
     );
   });
+
+  it('opens the order to anyone, but sends someone who did not finish the sign-up to finish it', async () => {
+    const { url, page, title } = await open('/pedir');
+    expect(url).toBe('/pedir');
+    expect(page.querySelector('h1')?.textContent.trim()).toBe('Descreva o que você precisa');
+    expect(title).toBe('Pedir orçamentos | Zelafy');
+
+    TestBed.resetTestingModule();
+    expect((await open('/pedir', 'incomplete')).url).toBe('/cadastro');
+  });
+
+  it.each(['/meus-pedidos', '/meus-pedidos/o-1'])(
+    'asks for the account before %s, and opens it for someone who signed in',
+    async (path) => {
+      fakeObjectUrls();
+      expect((await open(path)).url).toBe(`/entrar?voltar=${encodeURIComponent(path)}`);
+
+      TestBed.resetTestingModule();
+      expect((await open(path, 'complete')).url).toBe(path);
+    },
+  );
 });

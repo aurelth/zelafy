@@ -72,6 +72,23 @@ describe('PhotoFiles', () => {
       ]);
     });
 
+    it.each([
+      [3200, 2400, 1600, 1200],
+      [900, 1600, 900, 1600],
+      [800, 600, 800, 600],
+    ])('shrinks a whole photo of %i x %i to %i x %i', async (width, height, w, h) => {
+      await files.fit({ ...photo, size: { width, height } }, 1600);
+
+      expect(made.size).toEqual([w, h]);
+      expect(calls[1]).toEqual(['draw', 'high', photo.image, 0, 0, w, h]);
+    });
+
+    it('refuses a photo that would end up too thin', async () => {
+      await expect(
+        files.fit({ ...photo, size: { width: 3200, height: 20 } }, 1600),
+      ).rejects.toThrow('pequena demais');
+    });
+
     it('fails when the browser has no canvas or gives no photo back', async () => {
       canvas.toBlob = (done) => {
         done(null);

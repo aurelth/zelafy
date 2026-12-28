@@ -138,4 +138,30 @@ describe('ChoiceGroup', () => {
 
     expect(host.value()).toBe('client');
   });
+
+  it('takes its name from the title of the page, and with `compact` has no check in the dot', async () => {
+    @Component({
+      imports: [ChoiceGroup],
+      template: `<h2 id="when">Quando?</h2>
+        <zf-choice-group
+          compact
+          labelledBy="when"
+          describedBy="wrong"
+          value="client"
+          [options]="options"
+        />`,
+    })
+    class Titled {
+      readonly options = OPTIONS;
+    }
+    const fixture = TestBed.createComponent(Titled);
+    await fixture.whenStable();
+    const group = (fixture.nativeElement as HTMLElement).querySelector('zf-choice-group')!;
+
+    expect(group.getAttribute('aria-labelledby')).toBe('when');
+    expect(group.getAttribute('aria-describedby')).toBe('wrong');
+    expect(group.classList.contains('compact')).toBe(true);
+    expect(group.querySelector('.legend')).toBeNull();
+    expect(group.querySelector('[aria-checked="true"] zf-icon')).toBeNull();
+  });
 });

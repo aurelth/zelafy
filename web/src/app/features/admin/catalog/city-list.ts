@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from '../../../shared/ui/button/button';
 import { Switch } from '../../../shared/ui/switch/switch';
+import { AdminCity } from './admin-catalog.models';
 import { CatalogDesk } from './catalog-desk';
-import { counted } from './catalog-format';
+import { counted, waitingText } from './catalog-format';
 
 /** As cidades atendidas (desenho aprovado em 2026-12-26), com a chave de ligar e quantos profissionais há em cada uma. */
 @Component({
@@ -32,9 +33,7 @@ import { counted } from './catalog-format';
         >
           <div class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="text-base font-bold">{{ city.name }}, {{ city.state }}</span>
-            <span class="text-ink-muted text-[13px]">{{
-              count(city.professionals, 'profissional', 'profissionais')
-            }}</span>
+            <span class="text-ink-muted text-[13px] leading-[1.4]">{{ summary(city) }}</span>
           </div>
           <span
             class="text-[13px] font-bold"
@@ -54,5 +53,11 @@ import { counted } from './catalog-format';
 })
 export class CityList {
   protected readonly desk = inject(CatalogDesk);
-  protected readonly count = counted;
+
+  /** A lista de espera só interessa enquanto a cidade está desligada: ligar é o que a esvazia. */
+  protected summary(city: AdminCity): string {
+    const people = counted(city.professionals, 'profissional', 'profissionais');
+    const text = city.active ? people : `${people} · ${waitingText(city.waiting)}`;
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
 }

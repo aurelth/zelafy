@@ -6,8 +6,10 @@ import { USER, apiFailure, networkFailure } from '../../../testing/auth-fakes';
 import { fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { fakeCatalog } from '../../../testing/catalog-fakes';
 import { installMatchMedia } from '../../../testing/match-media';
+import { fakeOrdersApi } from '../../../testing/order-fakes';
 import { Address } from '../../core/address/address.models';
 import { AuthStatus } from '../../core/auth/auth.store';
+import { OrderDraft } from '../orders/order-draft';
 import { HomePage } from './home-page';
 
 @Component({ template: '' })
@@ -32,12 +34,13 @@ describe('the start of a request on the home page', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'em-breve', component: Page },
+          { path: 'pedir', component: Page },
           { path: 'lista-de-espera/:ibge', component: Page },
         ]),
         fakeAuthStore(status, status === 'authenticated' ? USER : null).provider,
         fakeCatalog().provider,
         address.provider,
+        fakeOrdersApi().provider,
       ],
     });
     const fixture = TestBed.createComponent(HomePage);
@@ -243,10 +246,10 @@ describe('the start of a request on the home page', () => {
 
       await submit(form);
       expect(address.find).toHaveBeenCalledTimes(2);
-      expect(url()).toBe('/em-breve');
+      expect(url()).toBe('/pedir');
     });
 
-    it('goes to "Em breve" with everything chosen in a city we serve, because the order does not exist yet', async () => {
+    it('goes on to the order with everything chosen in a city we serve', async () => {
       const { form, category, service, submit, choose, type, dialog, url } = await open();
       await choose(category, 'Elétrica');
       await choose(service, 'Chuveiro');
@@ -254,8 +257,12 @@ describe('the start of a request on the home page', () => {
 
       await submit(form);
 
-      expect(url()).toBe('/em-breve');
+      expect(url()).toBe('/pedir');
       expect(dialog()).toBeNull();
+      const draft = TestBed.inject(OrderDraft);
+      expect([draft.category()?.name, draft.service()?.name]).toEqual(['Elétrica', 'Chuveiro']);
+      expect(draft.search.address()).toEqual(BLUMENAU);
+      expect(draft.search.postalCode()).toBe('89010-100');
     });
 
     it('waits for the search that is still going on, and goes on once', async () => {
@@ -275,7 +282,7 @@ describe('the start of a request on the home page', () => {
       // A navegação só começa depois da resposta, então espera uma volta do relógio antes da tela parar.
       await new Promise((resolve) => setTimeout(resolve));
       await settle();
-      expect(url()).toBe('/em-breve');
+      expect(url()).toBe('/pedir');
       expect(address.find).toHaveBeenCalledTimes(1);
     });
 
@@ -348,7 +355,7 @@ describe('the start of a request on the home page', () => {
       expect(textOf(trigger(service))).toBe('Chuveiro');
     });
 
-    it('goes to "Em breve" with a service and a city we serve', async () => {
+    it('goes on to the order with a service and a city we serve', async () => {
       const { card, dialog, mark, type, submit, settle, url } = await open();
 
       card('Pintura').click();
@@ -358,7 +365,7 @@ describe('the start of a request on the home page', () => {
       expect(textOf(dialog().querySelector('zf-found-address')!)).toContain('Rua XV de Novembro');
       await submit(dialog());
 
-      expect(url()).toBe('/em-breve');
+      expect(url()).toBe('/pedir');
     });
 
     it('gives the focus back to the card when it closes', async () => {
@@ -433,7 +440,7 @@ describe('the start of a request on the home page', () => {
       expect(textOf(dialog().querySelector('h2')!)).toBe('Elétrica');
 
       await submit(dialog());
-      expect(url()).toBe('/em-breve');
+      expect(url()).toBe('/pedir');
     });
   });
 });

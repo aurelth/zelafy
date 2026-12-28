@@ -3,7 +3,11 @@
 
 /** O que o navegador põe no campo de arquivo: o jsdom não deixa escrever em `files`, então vai por propriedade. */
 export function chooseFile(input: HTMLInputElement, file: File | null): void {
-  const files = file ? [file] : [];
+  chooseFiles(input, file ? [file] : []);
+}
+
+/** O mesmo, com vários arquivos de uma vez. */
+export function chooseFiles(input: HTMLInputElement, files: readonly File[]): void {
   Object.defineProperty(input, 'files', {
     configurable: true,
     value: { length: files.length, item: (index: number) => files[index] ?? null },

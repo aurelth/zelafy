@@ -278,7 +278,7 @@ describe('HomePage', () => {
       expect(page.querySelector('#profissionais')).toBeNull();
     });
 
-    it('lists what the client gets and has one way to ask for quotes, going to "Em breve"', async () => {
+    it('lists what the client gets and has one way to ask for quotes, going to the order', async () => {
       const section = web(await render('anonymous')).querySelector('#orcamentos')!;
       const points = [...section.querySelectorAll('ul li')].map(textOf);
 
@@ -289,7 +289,7 @@ describe('HomePage', () => {
       ]);
       const links = [...section.querySelectorAll('a')];
       expect(links.map(textOf)).toEqual(['Pedir meus orçamentos']);
-      expect(links[0].getAttribute('href')).toBe('/em-breve');
+      expect(links[0].getAttribute('href')).toBe('/pedir');
     });
 
     it('answers the frequent questions only with what is already approved, and says nothing about cost', async () => {
@@ -416,14 +416,14 @@ describe('HomePage', () => {
       expect(illustration.textContent).not.toMatch(/\d[,.]\d|\bkm\b|serviços|avalia/i);
     });
 
-    it('asks for quotes with one button going to "Em breve", and no "Ver todos"', async () => {
+    it('asks for quotes with one button going to the order, and no "Ver todos"', async () => {
       const page = mobile(await render('anonymous'));
       const ask = [...page.querySelectorAll('a')].find(
         (a) => textOf(a) === 'Pedir meus orçamentos',
       );
 
-      expect(ask?.getAttribute('href')).toBe('/em-breve');
-      expect([...page.querySelectorAll('a')].some((a) => textOf(a) === 'Ver todos')).toBe(false);
+      expect(ask?.getAttribute('href')).toBe('/pedir');
+      expect(page.querySelector('zf-all-services a')).toBeNull();
       expect(textOf(page)).not.toContain('Verificados perto de você');
       expect(textOf(page)).not.toMatch(/4,8|estão na (nossa )?plataforma/i);
     });

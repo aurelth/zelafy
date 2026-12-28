@@ -7,7 +7,7 @@ import { fakeObjectUrls } from '../../../testing/object-urls';
 import { CurrentUser, RoleCode } from '../../core/auth/auth.models';
 import { ProfilePhotoApi } from '../../core/auth/profile-photo.api';
 import { PhotoCard, PhotoTexts } from './photo-card';
-import { OpenedPhoto, PhotoFiles } from './photo-files';
+import { OpenedPhoto, PhotoFiles } from '../../shared/util/photo-files';
 
 const CROPPED = new Blob(['jpg'], { type: 'image/jpeg' });
 const OPENED: OpenedPhoto = {
@@ -80,6 +80,7 @@ describe('PhotoCard', () => {
       open: jest.fn<PhotoFiles['open']>().mockResolvedValue(OPENED),
       close: jest.fn<PhotoFiles['close']>(),
       crop: jest.fn<PhotoFiles['crop']>().mockResolvedValue(CROPPED),
+      fit: jest.fn<PhotoFiles['fit']>(),
     };
   });
 

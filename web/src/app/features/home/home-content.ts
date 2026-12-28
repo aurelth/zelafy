@@ -13,6 +13,13 @@ import { IconName } from '../../shared/ui/icon/icon';
  * que o Admin mantém (`CatalogStore`).
  */
 
+/** Quantas categorias viram cartão na Home (pedido do Aurel em 2026-12-28); as outras ficam em "Ver todos". */
+export const HOME_CATEGORIES = 9;
+
+/** As primeiras categorias ligadas, na ordem do painel: as que têm cartão na Home. */
+export const onHome = <T>(categories: readonly T[]): readonly T[] =>
+  categories.slice(0, HOME_CATEGORIES);
+
 /** Quantos cartões vazios a Home desenha enquanto o catálogo não chega: os seis do lançamento, para nada pular. */
 export const SERVICE_PLACEHOLDERS: readonly number[] = [0, 1, 2, 3, 4, 5];
 

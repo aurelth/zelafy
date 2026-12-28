@@ -197,12 +197,37 @@ describe('CatalogPage', () => {
       expect(
         $$('zf-category-list button[aria-expanded]').map((el) => textOf(el).replace(/\s+/g, ' ')),
       ).toEqual([
-        'Ar-condicionado3 serviços · sem profissionais',
-        'Reparos gerais3 serviços · sem profissionais',
-        'Limpeza3 serviços · sem profissionais',
-        'Elétrica4 serviços · 1 profissional',
-        'Hidráulica3 serviços · sem profissionais',
-        'Pintura2 serviços · 2 profissionais',
+        'Ar-condicionado3 serviços · sem profissionaisNa Home',
+        'Reparos gerais3 serviços · sem profissionaisNa Home',
+        'Limpeza3 serviços · sem profissionaisNa Home',
+        'Elétrica4 serviços · 1 profissionalNa Home',
+        'Hidráulica3 serviços · sem profissionaisNa Home',
+        'Pintura2 serviços · 2 profissionaisNa Home',
+      ]);
+    });
+
+    it('marks with "Na Home" only the first nine that are on', async () => {
+      const more = Array.from({ length: 5 }, (_, n) => ({
+        ...GARDENING,
+        code: `extra-${n}`,
+        name: `Extra ${n}`,
+        active: n !== 1,
+      }));
+      api.get.mockResolvedValue({
+        ...ADMIN_CATALOG,
+        categories: [...ADMIN_CATALOG.categories, ...more],
+      });
+
+      await render();
+
+      const marked = $$('zf-category-list button[aria-expanded]')
+        .map(textOf)
+        .filter((text) => text.includes('Na Home'));
+      expect(marked).toHaveLength(9);
+      expect(marked.slice(6).map((text) => text.slice(0, 7))).toEqual([
+        'Extra 0',
+        'Extra 2',
+        'Extra 3',
       ]);
     });
 
@@ -740,7 +765,7 @@ describe('CatalogPage', () => {
       const rows = $$('zf-city-list li').map(textOf);
       expect(rows).toHaveLength(6);
       expect(rows[0]).toBe('Blumenau, SC2 profissionaisLigada');
-      expect(rows[1]).toBe('Florianópolis, SCsem profissionaisLigada');
+      expect(rows[1]).toBe('Florianópolis, SCSem profissionaisLigada');
     });
 
     it('turns off at once a city with no professional, and asks first when there are some', async () => {
@@ -754,6 +779,59 @@ describe('CatalogPage', () => {
       expect(textOf(dialog()!)).toContain('Novos pedidos dessa cidade vão para a lista de espera.');
       await press('Desligar');
       expect(api.setCityActive).toHaveBeenLastCalledWith('blumenau', false);
+    });
+
+    describe('with people on the waiting list', () => {
+      const withWaiting = (waiting: number): AdminCatalog => ({
+        ...ADMIN_CATALOG,
+        cities: ADMIN_CATALOG.cities.map((city) =>
+          city.code === 'itapema' ? { ...city, active: false, waiting } : city,
+        ),
+      });
+
+      it('says how many are waiting only while the city is off', async () => {
+        api.get.mockResolvedValue(withWaiting(3));
+        await render(PAGE);
+
+        expect($$('zf-city-list li').map(textOf)[3]).toBe(
+          'Itapema, SCSem profissionais · 3 pessoas na lista de esperaDesligada',
+        );
+        expect(textOf($('zf-city-list')!).match(/lista de esperaDesligada/g)).toHaveLength(1);
+      });
+
+      it.each([
+        [3, '3 pessoas estão na lista de espera. Cada uma recebe um SMS, uma vez só.'],
+        [1, '1 pessoa está na lista de espera. Ela recebe um SMS, uma vez só.'],
+      ])('shows the text message before turning it on (%i)', async (waiting, text) => {
+        api.get.mockResolvedValue(withWaiting(waiting));
+        await render(PAGE);
+
+        await press('Atender em Itapema');
+        expect(api.setCityActive).not.toHaveBeenCalled();
+        expect(dialogTitle()).toBe('Ligar Itapema?');
+        expect(textOf(dialog()!)).toContain(text);
+        expect(textOf(dialog()!)).toContain('Zelafy: chegamos a Itapema!');
+
+        await press('Cancelar');
+        expect(dialog()).toBeNull();
+        expect(api.setCityActive).not.toHaveBeenCalled();
+
+        await press('Atender em Itapema');
+        await press('Ligar e avisar');
+        expect(api.setCityActive).toHaveBeenCalledWith('itapema', true);
+        expect(dialog()).toBeNull();
+      });
+
+      it('turns it on at once when nobody is waiting', async () => {
+        api.get.mockResolvedValue(withWaiting(0));
+        await render(PAGE);
+        expect(textOf($('zf-city-list')!)).toContain('ninguém na lista de espera');
+
+        await press('Atender em Itapema');
+
+        expect(dialog()).toBeNull();
+        expect(api.setCityActive).toHaveBeenCalledWith('itapema', true);
+      });
     });
 
     it('finds a city in the official list and adds it, turned off', async () => {

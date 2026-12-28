@@ -112,6 +112,8 @@ const ICONS = {
   warning: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17.2v.1'],
   layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
   menu: ['M4 7h16M4 12h16M4 17h16'],
+  // O campo da data do pedido (aprovado em 2026-12-28).
+  calendar: ['M4 5.5h16V20H4z', 'M8 3v5M16 3v5M4 10.5h16'],
   // A foto de perfil (aprovada em 2026-12-26).
   camera: ['M4 8h3.5L9 5.5h6L16.5 8H20v11H4z', 'M12 10a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'],
   // A janela de zoom das fotos (aprovada em 2026-12-26).

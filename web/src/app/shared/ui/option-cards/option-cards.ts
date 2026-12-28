@@ -24,7 +24,8 @@ let nextId = 0;
  * e a bolinha com o visto; o foco do teclado usa o contorno global.
  *
  * Com `single` só uma opção vale (o "O que precisa ser feito?" da Home, desenho aprovado em 2026-12-26): os cartões
- * ficam um embaixo do outro em qualquer tamanho, e cada um é um botão de opção de verdade.
+ * ficam um embaixo do outro em qualquer tamanho, e cada um é um botão de opção de verdade. `columns` devolve a eles as três
+ * colunas da web (as listas do pedido, desenho aprovado em 2026-12-28).
  */
 @Component({
   selector: 'zf-option-cards',
@@ -33,7 +34,7 @@ let nextId = 0;
   styleUrl: './option-cards.scss',
   host: {
     '[attr.role]': "single() ? 'radiogroup' : 'group'",
-    '[class.single]': 'single()',
+    '[class.stacked]': 'single() && !columns()',
     '[attr.aria-labelledby]': 'labelledBy()',
     '[attr.aria-describedby]': 'describedBy()',
   },
@@ -64,6 +65,8 @@ export class OptionCards {
   readonly options = input.required<readonly CardOption[]>();
   /** Só uma opção pode ficar marcada. */
   readonly single = input(false, { transform: booleanAttribute });
+  /** Com `single`: três colunas na web, em vez de um cartão embaixo do outro. */
+  readonly columns = input(false, { transform: booleanAttribute });
   /** Os códigos marcados, sempre na ordem das opções. */
   readonly value = model<readonly string[]>([]);
   /** O id do título da seção, que dá nome ao grupo. */

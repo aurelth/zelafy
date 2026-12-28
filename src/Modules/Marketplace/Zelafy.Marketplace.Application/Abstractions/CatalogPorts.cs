@@ -24,8 +24,8 @@ public interface ICatalogRepository
     /// <summary>As cidades, ligadas ou não, na ordem da lista.</summary>
     Task<IReadOnlyList<ServedCity>> LoadCities(CancellationToken cancellationToken);
 
-    /// <summary>Quantos profissionais escolheram cada categoria, serviço e cidade.</summary>
-    Task<CatalogUsage> CountProfessionals(CancellationToken cancellationToken);
+    /// <summary>Quantos profissionais escolheram cada categoria e cidade, e quantas pessoas esperam por cada cidade.</summary>
+    Task<CatalogUsage> CountUsage(CancellationToken cancellationToken);
 
     /// <summary>Grava o que nasceu e o que mudou nas categorias e nos serviços.</summary>
     Task Save(ServiceCatalog catalog, CancellationToken cancellationToken);
@@ -38,8 +38,14 @@ public interface ICatalogRepository
     Task UpdateCity(ServedCity city, CancellationToken cancellationToken);
 }
 
-/// <summary>Quantos profissionais escolheram cada item, pelo código; quem ninguém escolheu fica de fora.</summary>
-public sealed record CatalogUsage(IReadOnlyDictionary<string, int> Categories, IReadOnlyDictionary<string, int> Cities);
+/// <summary>
+/// Quantos profissionais escolheram cada item, pelo código, e quantas pessoas estão na lista de espera de cada cidade, pelo
+/// código do IBGE (<paramref name="Waiting"/>); o que ninguém escolheu fica de fora.
+/// </summary>
+public sealed record CatalogUsage(
+    IReadOnlyDictionary<string, int> Categories,
+    IReadOnlyDictionary<string, int> Cities,
+    IReadOnlyDictionary<int, int> Waiting);
 
 /// <summary>A lista oficial de municípios do IBGE.</summary>
 public interface IMunicipalityDirectory

@@ -24,7 +24,7 @@ describe('TabBar', () => {
     );
   });
 
-  it('has the four tabs, and the two that do not exist yet go to "Em breve"', async () => {
+  it('has the four tabs, and the one that does not exist yet goes to "Em breve"', async () => {
     const element = await render();
     const tabs = [...element.querySelectorAll('nav a')].map((a) => [
       textOf(a),
@@ -34,7 +34,7 @@ describe('TabBar', () => {
     expect(element.querySelector('nav')?.getAttribute('aria-label')).toBe('Navegação principal');
     expect(tabs).toEqual([
       ['Início', '/'],
-      ['Pedidos', '/em-breve'],
+      ['Pedidos', '/meus-pedidos'],
       ['Mensagens', '/em-breve'],
       ['Perfil', '/perfil'],
     ]);
@@ -42,6 +42,7 @@ describe('TabBar', () => {
 
   it.each<[TabName, string]>([
     ['inicio', 'Início'],
+    ['pedidos', 'Pedidos'],
     ['perfil', 'Perfil'],
   ])('marks only the %s tab as the current page', async (active, label) => {
     const element = await render(active);

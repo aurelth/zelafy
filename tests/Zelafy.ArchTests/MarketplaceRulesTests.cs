@@ -144,7 +144,7 @@ public class MarketplaceRulesTests
             .That().ImplementInterface(typeof(ICommandHandler<>))
             .Or().ImplementInterface(typeof(ICommandHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(18, "salvar o perfil, enviar, tirar e mandar para análise os documentos, a limpeza dos arquivos, aprovar ou pedir ajuste, os dez do catálogo e entrar na lista de espera");
+        handlers.GetTypes().Should().HaveCount(20, "salvar o perfil, enviar, tirar e mandar para análise os documentos, a limpeza dos arquivos, aprovar ou pedir ajuste, os dez do catálogo, entrar na lista de espera, e enviar e cancelar um pedido");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -162,7 +162,7 @@ public class MarketplaceRulesTests
     {
         var commands = Types.InAssembly(Application).That().ImplementInterface(typeof(IBaseCommand));
 
-        commands.GetTypes().Should().HaveCount(18, "a regra não pode passar no vazio");
+        commands.GetTypes().Should().HaveCount(20, "a regra não pode passar no vazio");
         commands.Should().BePublic().And().BeSealed().GetResult().ShouldBeSatisfied();
     }
 
@@ -189,7 +189,7 @@ public class MarketplaceRulesTests
     {
         var handlers = Types.InAssembly(Application).That().ImplementInterface(typeof(IQueryHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(9, "o perfil, a fila e o cadastro do Admin, a foto de um documento, os dois catálogos, a procura de municípios, o endereço de um CEP e a lista de espera");
+        handlers.GetTypes().Should().HaveCount(13, "o perfil, a fila e o cadastro do Admin, a foto de um documento, os dois catálogos, a procura de municípios, o endereço de um CEP, a lista de espera, as perguntas de um serviço, e a lista, o pedido e a foto do cliente");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 

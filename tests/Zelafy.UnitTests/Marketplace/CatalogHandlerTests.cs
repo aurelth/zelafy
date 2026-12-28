@@ -49,7 +49,7 @@ public class CatalogHandlerTests
     public async Task TheAdminCatalog_ShowsEverything_WithTheQuestionsAndHowManyProfessionals()
     {
         var world = AWorld();
-        world.Usage = new CatalogUsage(new Dictionary<string, int> { ["cleaning"] = 3 }, new Dictionary<string, int> { ["blumenau-sc"] = 2 });
+        world.Usage = new CatalogUsage(new Dictionary<string, int> { ["cleaning"] = 3 }, new Dictionary<string, int> { ["blumenau-sc"] = 2 }, new Dictionary<int, int> { [4202404] = 5 });
         await new UpdateServiceHandler(world).Handle(new UpdateServiceCommand("cleaning-home", "Residencial", [Question("Tem elevador?")]), default);
         await new SaveCommonQuestionsHandler(world).Handle(new SaveCommonQuestionsCommand([Question("Como é o imóvel?", "many")]), default);
 
@@ -61,7 +61,7 @@ public class CatalogHandlerTests
         (own.Text, own.Kind, own.Required).Should().Be(("Tem elevador?", "one", true));
         own.Options.Should().Equal("Sim", "Não");
         view.CommonQuestions.Should().ContainSingle().Which.Kind.Should().Be("many");
-        view.Cities.Should().Equal(new AdminCityView("blumenau-sc", "Blumenau", "SC", false, 2));
+        view.Cities.Should().Equal(new AdminCityView("blumenau-sc", "Blumenau", "SC", false, 2, 5, "Zelafy: chegamos a Blumenau! Abra zelafy.com para pedir seus orcamentos."));
     }
 
     [Fact]

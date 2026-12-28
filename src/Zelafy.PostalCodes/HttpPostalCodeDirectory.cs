@@ -60,7 +60,7 @@ internal sealed class HttpPostalCodeDirectory : IPostalCodeDirectory, IDisposabl
         foreach (var source in _sources)
         {
             var answer = await Ask(source, postalCode, cancellationToken);
-            if (answer.Outcome == PostalCodeOutcome.NotFound || (answer.Address is { } address && isUsable(address)))
+            if (answer.Outcome == PostalCodeOutcome.NotFound || (answer.Address is { } address && PostalCodeRanges.CanBeIn(postalCode, address.State) && isUsable(address)))
             {
                 return Remember(postalCode, answer);
             }

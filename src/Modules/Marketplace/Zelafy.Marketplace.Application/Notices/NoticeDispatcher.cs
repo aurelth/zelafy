@@ -6,12 +6,15 @@ using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Marketplace.Application.Notices;
 
-internal sealed class VerificationNoticeDispatcher(
-    IVerificationNoticeRepository notices,
+internal sealed class NoticeDispatcher(
+    INoticeRepository notices,
     IProfessionalProfileRepository profiles,
+    IWaitingListRepository waitingList,
+    ICatalogRepository catalog,
+    IMunicipalityDirectory municipalities,
     IUserTextMessages messages,
     TimeProvider time,
-    ILogger<VerificationNoticeDispatcher> logger) : IVerificationNoticeDispatcher
+    ILogger<NoticeDispatcher> logger) : INoticeDispatcher
 {
     /// <summary>Quantos avisos uma chamada olha: o que passar disso fica para a próxima.</summary>
     internal const int BatchSize = 20;
@@ -19,6 +22,9 @@ internal sealed class VerificationNoticeDispatcher(
     public async Task<int> DispatchDue(CancellationToken cancellationToken)
     {
         var sent = 0;
+
+        // Quem esperava por uma cidade ligada desde a última rodada (ou antes de este aviso existir) ganha o aviso agora.
+        await waitingList.CallOpenCities(time.GetUtcNow(), cancellationToken);
 
         foreach (var notice in await notices.ListDue(time.GetUtcNow(), BatchSize, cancellationToken))
         {
@@ -33,7 +39,7 @@ internal sealed class VerificationNoticeDispatcher(
         return sent;
     }
 
-    private async Task<bool> Dispatch(VerificationNotice notice, CancellationToken cancellationToken)
+    private async Task<bool> Dispatch(Notice notice, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
 
@@ -52,16 +58,21 @@ internal sealed class VerificationNoticeDispatcher(
             return false;
         }
 
-        var profile = await profiles.Find(notice.UserId, cancellationToken);
-        if (!StillApplies(profile, notice.Kind))
+        if (await TextOf(notice, cancellationToken) is not { } text)
         {
-            // A situação mudou desde a decisão (a pessoa já mandou os documentos de novo, por exemplo): um SMS velho confundiria.
+            // O que o aviso conta mudou (a pessoa já mandou os documentos de novo, por exemplo): um SMS velho confundiria.
             await notices.GiveUp(notice.Id, now, cancellationToken);
+            if (notice.IbgeCode is { } closedCity)
+            {
+                // A cidade foi desligada antes de o SMS sair: a pessoa volta a esperar por ela.
+                await waitingList.Add(new WaitingListEntry(notice.UserId, closedCity, notice.CreatedAt), cancellationToken);
+            }
+
             MarketplaceLog.NoticeNoLongerApplies(logger, notice.Kind.ToString());
             return false;
         }
 
-        var sent = await Send(notice, cancellationToken);
+        var sent = await Send(notice.UserId, text, cancellationToken);
         if (sent)
         {
             await notices.MarkSent(notice.Id, time.GetUtcNow(), cancellationToken);
@@ -76,18 +87,18 @@ internal sealed class VerificationNoticeDispatcher(
         }
         else
         {
-            MarketplaceLog.NoticeWillBeRetried(logger, notice.Kind.ToString(), notice.Attempts, VerificationNotice.MaxAttempts);
+            MarketplaceLog.NoticeWillBeRetried(logger, notice.Kind.ToString(), notice.Attempts, Notice.MaxAttempts);
         }
 
         return false;
     }
 
-    private async Task<bool> Send(VerificationNotice notice, CancellationToken cancellationToken)
+    private async Task<bool> Send(Guid userId, string text, CancellationToken cancellationToken)
     {
         Result result;
         try
         {
-            result = await messages.Send(notice.UserId, VerificationNoticeTexts.For(notice.Kind), cancellationToken);
+            result = await messages.Send(userId, text, cancellationToken);
         }
 #pragma warning disable CA1031 // Um aviso que quebra não pode impedir os outros: ele é repetido, e depois desistido, como qualquer falha.
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -100,11 +111,25 @@ internal sealed class VerificationNoticeDispatcher(
         return result.IsSuccess;
     }
 
-    /// <summary>Se o cadastro ainda está como estava quando o aviso nasceu (o aprovado fica aprovado; o ajuste, até a pessoa mandar de novo).</summary>
-    private static bool StillApplies(ProfessionalProfile? profile, VerificationNoticeKind kind) => kind switch
+    /// <summary>O texto do aviso, ou nulo se o que ele conta não vale mais.</summary>
+    private async Task<string?> TextOf(Notice notice, CancellationToken cancellationToken)
     {
-        VerificationNoticeKind.Approved => profile?.Status == VerificationStatus.Approved,
-        VerificationNoticeKind.NeedsAdjustment => profile?.Status == VerificationStatus.NeedsAdjustment,
+        if (notice.IbgeCode is { } ibgeCode)
+        {
+            return municipalities.Find(ibgeCode) is { } city && await catalog.IsServed(ibgeCode, cancellationToken)
+                ? NoticeTexts.CityOpened(city.Name)
+                : null;
+        }
+
+        var profile = await profiles.Find(notice.UserId, cancellationToken);
+        return StillApplies(profile, notice.Kind) ? NoticeTexts.For(notice.Kind) : null;
+    }
+
+    /// <summary>Se o cadastro ainda está como estava quando o aviso nasceu (o aprovado fica aprovado; o ajuste, até a pessoa mandar de novo).</summary>
+    private static bool StillApplies(ProfessionalProfile? profile, NoticeKind kind) => kind switch
+    {
+        NoticeKind.Approved => profile?.Status == VerificationStatus.Approved,
+        NoticeKind.NeedsAdjustment => profile?.Status == VerificationStatus.NeedsAdjustment,
         _ => false,
     };
 }

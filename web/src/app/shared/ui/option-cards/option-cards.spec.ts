@@ -16,6 +16,7 @@ const OPTIONS: readonly CardOption[] = [
       labelledBy="title"
       [describedBy]="describedBy()"
       [single]="single()"
+      [columns]="columns()"
       [options]="options()"
       [(value)]="chosen"
     />
@@ -24,6 +25,7 @@ const OPTIONS: readonly CardOption[] = [
 class Host {
   readonly options = signal<readonly CardOption[]>(OPTIONS);
   readonly single = signal(false);
+  readonly columns = signal(false);
   readonly chosen = signal<readonly string[]>([]);
   readonly describedBy = signal<string | null>(null);
 }
@@ -153,10 +155,19 @@ describe('OptionCards', () => {
       const group = root.querySelector('zf-option-cards')!;
 
       expect(group.getAttribute('role')).toBe('radiogroup');
-      expect(group.classList.contains('single')).toBe(true);
+      expect(group.classList.contains('stacked')).toBe(true);
       expect(boxes()).toHaveLength(0);
       expect(radios().map((radio) => radio.checked)).toEqual([false, true, false]);
       expect(new Set(radios().map((radio) => radio.name)).size).toBe(1);
+    });
+
+    it('is in columns on the web only when the page asks for them', async () => {
+      const { root, host, settle } = await renderSingle();
+
+      host.columns.set(true);
+      await settle();
+
+      expect(root.querySelector('zf-option-cards')!.classList.contains('stacked')).toBe(false);
     });
 
     it('changes the choice instead of adding to it', async () => {

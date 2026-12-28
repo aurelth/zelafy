@@ -121,6 +121,14 @@ export const ProblemCodes = {
   /** A cidade foi ligada entre a procura do CEP e o pedido de entrar na lista de espera dela. */
   waitingListCityOpen: 'marketplace.waiting_list.city_open',
   cityNotFound: 'marketplace.city.not_found',
+  /** O pedido do cliente: o que mudou no servidor depois que a tela foi preenchida. */
+  orderServiceUnavailable: 'marketplace.order.service_unavailable',
+  orderAnswersInvalid: 'marketplace.order.answers_invalid',
+  orderScheduleInvalid: 'marketplace.order.schedule_invalid',
+  orderPhotosInvalid: 'marketplace.order.photos_invalid',
+  orderCityNotServed: 'marketplace.order.city_not_served',
+  orderTooManyOpen: 'marketplace.order.too_many_open',
+  orderNotFound: 'marketplace.order.not_found',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

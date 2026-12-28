@@ -4,7 +4,7 @@ import { textOf } from '../../../testing/auth-store-fake';
 import { allowPointerCapture, firePointer } from '../../../testing/pointer';
 import { Crop } from '../../shared/util/zoom-view';
 import { PhotoCrop } from './photo-crop';
-import { OpenedPhoto } from './photo-files';
+import { OpenedPhoto } from '../../shared/util/photo-files';
 
 /** Uma foto em pé de 1400 x 2800: em 100%, a largura toda cabe no círculo de 280, e cada ponto da tela são 5 da foto. */
 const PHOTO: OpenedPhoto = {

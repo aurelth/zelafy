@@ -2,19 +2,19 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon, IconName } from '../icon/icon';
 
-export type TabName = 'inicio' | 'perfil';
+export type TabName = 'inicio' | 'pedidos' | 'perfil';
 
 interface Tab {
-  readonly id: TabName | 'pedidos' | 'mensagens';
+  readonly id: TabName | 'mensagens';
   readonly label: string;
   readonly icon: IconName;
   readonly link: string;
 }
 
-/** Pedidos e Mensagens ainda não existem: levam à página "Em breve" (decidido com o Aurel em 2026-12-14). */
+/** Mensagens ainda não existe: leva à página "Em breve" (decidido com o Aurel em 2026-12-14). */
 const TABS: readonly Tab[] = [
   { id: 'inicio', label: 'Início', icon: 'home', link: '/' },
-  { id: 'pedidos', label: 'Pedidos', icon: 'orders', link: '/em-breve' },
+  { id: 'pedidos', label: 'Pedidos', icon: 'orders', link: '/meus-pedidos' },
   { id: 'mensagens', label: 'Mensagens', icon: 'messages', link: '/em-breve' },
   { id: 'perfil', label: 'Perfil', icon: 'user', link: '/perfil' },
 ];
