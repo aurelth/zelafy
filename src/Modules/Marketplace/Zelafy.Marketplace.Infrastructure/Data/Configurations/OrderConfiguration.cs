@@ -65,6 +65,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         // "Meus pedidos" e a contagem dos abertos leem pela pessoa.
         order.HasIndex(o => new { o.ClientId, o.CreatedAt });
+
+        // O painel do profissional procura os abertos pelo serviço.
+        order.HasIndex(o => new { o.ServiceCode, o.CreatedAt }).HasFilter("status = 'Open'");
     }
 }
 

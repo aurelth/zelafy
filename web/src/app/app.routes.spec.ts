@@ -195,6 +195,13 @@ describe('routes', () => {
     expect((await open('/atender/documentos', 'incomplete')).url).toBe('/cadastro');
   });
 
+  it.each(['/painel', '/painel/pedidos/o-1', '/meus-pedidos/o-1/propostas/p-1'])(
+    'sends someone who has not signed in from %s to the sign-in page',
+    async (path) => {
+      expect((await open(path)).url).toBe(`/entrar?voltar=${encodeURIComponent(path)}`);
+    },
+  );
+
   describe('the admin panel', () => {
     it('sends someone who has not signed in to the sign-in page, remembering where to return', async () => {
       const { url, page } = await open('/admin');

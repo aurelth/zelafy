@@ -56,6 +56,16 @@ describe('UserMenu', () => {
     expect(items[0].getAttribute('href')).toBe('/perfil');
   });
 
+  it('takes who serves to the panel of the professional', async () => {
+    const menu = await render({ ...USER, roles: ['client', 'professional'] });
+
+    await open(menu);
+
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    expect(items.map(textOf)).toEqual(['Painel do profissional', 'Meu perfil', 'Sair']);
+    expect(items[0].getAttribute('href')).toBe('/painel');
+  });
+
   it('turns the arrow up while open', async () => {
     const menu = await render();
     const arrow = (): string | null | undefined =>

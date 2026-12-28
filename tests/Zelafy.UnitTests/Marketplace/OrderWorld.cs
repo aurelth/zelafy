@@ -134,6 +134,8 @@ internal sealed class OrderWorld
 
     public InMemoryOrders Orders { get; } = new();
 
+    public InMemoryNotices Notices { get; } = new();
+
     public InMemoryStorage Storage { get; } = new();
 
     public InMemoryDiscards Discards { get; } = new();
@@ -163,10 +165,13 @@ internal sealed class OrderWorld
     }
 
     /// <summary>Um pedido que serve, para o teste estragar uma coisa só.</summary>
-    public OrderInput AnOrder(Guid? id = null) => new(
+    public OrderInput AnOrder(Guid? id = null) => AnOrderOf("O que você precisa?", "Trocar", id);
+
+    /// <summary>O mesmo pedido, com a pergunta própria do serviço trocada (ver <see cref="Ask"/>).</summary>
+    public OrderInput AnOrderOf(string question, string answer, Guid? id = null) => new(
         id ?? Guid.NewGuid(),
         "electrical-shower",
-        [new AnswerInput(Question("O que você precisa?").Id, ["Trocar"]), new AnswerInput(Question("Como é o imóvel?").Id, ["Apartamento"])],
+        [new AnswerInput(Question(question).Id, [answer]), new AnswerInput(Question("Como é o imóvel?").Id, ["Apartamento"])],
         "89010-100",
         null,
         null,
@@ -179,7 +184,7 @@ internal sealed class OrderWorld
 
     public Task<Result<OrderView>> Submit(OrderInput? order, Guid? client = null, params byte[][] photos)
         => new SubmitOrderHandler(
-                Orders, Catalog, PostalCodes, new IbgeMunicipalityDirectory(), Storage, Clock, new RecordingLogger<SubmitOrderHandler>(Sink))
+                Orders, Catalog, PostalCodes, new IbgeMunicipalityDirectory(), Notices, Storage, Clock, new RecordingLogger<SubmitOrderHandler>(Sink))
             .Handle(new SubmitOrderCommand(client ?? Client, order, [.. photos.Select(photo => new MemoryStream(photo))]), default);
 
     public Task<Result<OrderView>> Cancel(Guid id, Guid? client = null)

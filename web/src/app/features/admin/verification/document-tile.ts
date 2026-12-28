@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Icon, IconName } from '../../../shared/ui/icon/icon';
 import { DocumentSlot } from '../../atender/atender-catalog';
 import { DocumentType } from '../../atender/professional-profile.models';
-import { Photo } from './verification-desk';
+import { Photo } from '../../../shared/ui/photo-zoom/photo-zoom';
 
 /** O ícone que ocupa o quadrado enquanto a foto não chegou (os desenhos dos quadros aprovados). */
 const ICONS: Readonly<Record<DocumentType, IconName>> = {

@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
@@ -18,15 +11,19 @@ import { SiteHeader } from '../../shared/ui/site-header/site-header';
 import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
 import { formatPostalCode } from '../../shared/util/postal-code';
 import { CANCELLED_STATE } from './my-orders-page';
+import { OfferList } from './offer-list';
+import { Offer } from './offer.models';
+import { OffersApi } from './offers.api';
+import { OrderFacts } from './order-facts';
 import { OrderStatusChip } from './order-status-chip';
-import { momentText, placeText, scheduleText, serviceText } from './order-texts';
+import { momentText, orderRows, placeText, serviceText } from './order-texts';
 import { Order } from './order.models';
 import { OrdersApi } from './orders.api';
 
 const LIST = '/meus-pedidos';
 
 /**
- * Um pedido aberto em "Meus pedidos" (desenho aprovado em 2026-12-28): o estado, as propostas (ainda nenhuma), tudo o que a
+ * Um pedido aberto em "Meus pedidos" (desenho aprovado em 2026-12-28): o estado, as propostas para comparar, tudo o que a
  * pessoa respondeu e "Cancelar pedido", com confirmação. Um pedido que não existe ou é de outra pessoa volta à lista.
  */
 @Component({
@@ -36,6 +33,8 @@ const LIST = '/meus-pedidos';
     Button,
     Icon,
     Notice,
+    OfferList,
+    OrderFacts,
     OrderStatusChip,
     Overlay,
     RouterLink,
@@ -73,70 +72,29 @@ const LIST = '/meus-pedidos';
           </h1>
         </div>
         @if (order(); as it) {
-          <zf-order-status-chip class="md:order-1" [status]="it.status" />
+          <zf-order-status-chip
+            class="md:order-1"
+            [status]="it.status"
+            [proposals]="offers()?.length ?? 0"
+          />
           <span class="text-ink-muted text-sm md:order-3">{{ moments() }}</span>
         }
       </div>
       @if (order(); as it) {
-        @if (it.status === 'open') {
-          <section
-            aria-labelledby="proposals-title"
-            class="border-line bg-surface flex items-start gap-3.5 rounded-[18px] border p-5"
-          >
-            <span
-              class="bg-surface-soft text-link flex size-11 flex-none items-center justify-center rounded-full"
-            >
-              <zf-icon name="clock" [size]="22" />
-            </span>
-            <div class="flex flex-col gap-1">
-              <h2 id="proposals-title" class="m-0 text-lg leading-[1.3] tracking-[-0.02em]">
-                Nenhuma proposta ainda
-              </h2>
-              <p class="text-ink-muted m-0 text-sm leading-normal">
-                Quando um profissional verificado enviar uma proposta, ela aparece aqui.
-              </p>
-            </div>
-          </section>
+        @if (offers(); as all) {
+          <zf-offer-list [order]="it.id" [offers]="all" />
+        } @else if (offersFailed()) {
+          <div class="flex flex-col items-start gap-3">
+            <zf-notice kind="error">Não deu para carregar as propostas agora.</zf-notice>
+            <button type="button" zfButton="outline" (click)="loadOffers()">Tentar de novo</button>
+          </div>
         }
         <section
           aria-labelledby="order-title"
           class="border-line bg-surface rounded-[18px] border p-5"
         >
           <h2 id="order-title" class="m-0 mb-3.5 text-lg tracking-[-0.02em]">O seu pedido</h2>
-          <dl class="m-0">
-            @for (row of rows(); track $index) {
-              <div class="border-line flex flex-col gap-0.5 border-t py-3.5 last:pb-0">
-                <dt class="text-ink-muted text-[13px]">{{ row.name }}</dt>
-                <dd
-                  class="m-0 text-base leading-[1.45] font-semibold break-words whitespace-pre-line"
-                >
-                  {{ row.text }}
-                </dd>
-              </div>
-            }
-            @if (it.photos > 0) {
-              <div class="border-line flex flex-col gap-2 border-t pt-3.5">
-                <dt class="text-ink-muted text-[13px]">Fotos</dt>
-                <dd class="m-0 flex flex-wrap gap-3">
-                  @for (url of photos(); track $index; let n = $index) {
-                    <span
-                      class="border-line bg-surface-soft text-link flex size-[92px] items-center justify-center overflow-hidden rounded-[14px] border"
-                    >
-                      @if (url) {
-                        <img
-                          [src]="url"
-                          [alt]="'Foto ' + (n + 1) + ' do pedido'"
-                          class="size-full object-cover"
-                        />
-                      } @else {
-                        <zf-icon name="image" [size]="28" />
-                      }
-                    </span>
-                  }
-                </dd>
-              </div>
-            }
-          </dl>
+          <zf-order-facts [rows]="rows()" [photos]="it.photos" [readPhoto]="readPhoto" />
         </section>
         @if (it.status === 'open') {
           <button
@@ -202,14 +160,17 @@ const LIST = '/meus-pedidos';
 })
 export class MyOrderPage {
   private readonly api = inject(OrdersApi);
+  private readonly proposals = inject(OffersApi);
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  private closed = false;
 
   protected readonly order = signal<Order | null>(null);
   protected readonly failed = signal(false);
-  /** O endereço local de cada foto, na ordem; nulo enquanto ela não chega (ou se não chegou). */
-  protected readonly photos = signal<readonly (string | null)[]>([]);
+  /** As propostas de um pedido aberto; nulo enquanto não chegam. */
+  protected readonly offers = signal<readonly Offer[] | null>(null);
+  protected readonly offersFailed = signal(false);
+  protected readonly readPhoto = (position: number): Promise<Blob> =>
+    this.api.photo(this.id, position);
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
   protected readonly cancelFailed = signal(false);
@@ -226,28 +187,15 @@ export class MyOrderPage {
     const sent = `Enviado em ${momentText(order.createdAt)}`;
     return order.cancelledAt ? `${sent} · Cancelado em ${momentText(order.cancelledAt)}` : sent;
   });
-  /** Na ordem em que a pessoa preencheu: as perguntas do serviço, o endereço, as de todos, a descrição e quando. */
   protected readonly rows = computed(() => {
     const order = this.order();
     if (!order) {
       return [];
     }
-    const answers = (common: boolean) =>
-      order.answers
-        .filter((answer) => answer.common === common)
-        .map(({ question, values }) => ({ name: question, text: values.join(', ') }));
     const { address } = order;
     const street = [address.street, address.number, address.complement].filter(Boolean).join(', ');
-    return [
-      ...answers(false),
-      {
-        name: 'Onde',
-        text: `${street}\n${placeText(address)} · ${formatPostalCode(address.postalCode)}`,
-      },
-      ...answers(true),
-      { name: 'Descrição', text: order.description },
-      { name: 'Quando', text: scheduleText(order.schedule) },
-    ];
+    const place = `${placeText(address)} · ${formatPostalCode(address.postalCode)}`;
+    return orderRows(order, { name: 'Onde', text: `${street}\n${place}` });
   });
 
   constructor() {
@@ -255,14 +203,6 @@ export class MyOrderPage {
     if (!auth.user()) {
       void auth.loadUser();
     }
-    inject(DestroyRef).onDestroy(() => {
-      this.closed = true;
-      this.photos().forEach((url) => {
-        if (url) {
-          URL.revokeObjectURL(url);
-        }
-      });
-    });
     void this.load();
   }
 
@@ -271,7 +211,9 @@ export class MyOrderPage {
     try {
       const order = await this.api.get(this.id);
       this.order.set(order);
-      this.loadPhotos(order.photos);
+      if (order.status === 'open') {
+        void this.loadOffers();
+      }
     } catch (error: unknown) {
       const { code, status } = toProblem(error);
       if (code === ProblemCodes.orderNotFound || status === 404) {
@@ -303,18 +245,12 @@ export class MyOrderPage {
     }
   }
 
-  private loadPhotos(count: number): void {
-    this.photos.set(Array.from({ length: count }, () => null));
-    this.photos().forEach((_, index) => {
-      void this.loadPhoto(index);
-    });
-  }
-
-  private async loadPhoto(index: number): Promise<void> {
-    const photo = await this.api.photo(this.id, index + 1).catch(() => null);
-    if (photo !== null && !this.closed) {
-      const url = URL.createObjectURL(photo);
-      this.photos.update((urls) => urls.map((old, at) => (at === index ? url : old)));
+  protected async loadOffers(): Promise<void> {
+    this.offersFailed.set(false);
+    try {
+      this.offers.set(await this.proposals.list(this.id));
+    } catch {
+      this.offersFailed.set(true);
     }
   }
 }

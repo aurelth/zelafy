@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/button/button';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Notice } from '../../../shared/ui/notice/notice';
 import { Overlay } from '../../../shared/ui/overlay/overlay';
+import { PhotoZoom, ZoomPhoto } from '../../../shared/ui/photo-zoom/photo-zoom';
 import { RemovePhoto } from '../../../shared/ui/remove-photo/remove-photo';
 import { DOCUMENT_SLOTS } from '../../atender/atender-catalog';
 import { moveAmongTabs } from '../../../shared/util/tab-keys';
@@ -14,12 +15,12 @@ import { AdminShell } from './admin-shell';
 import { ApprovalConfirm } from './approval-confirm';
 import { CaseView } from './case-view';
 import { PeoplePhotos } from './people-photos';
-import { PhotoZoom, ZoomPhoto } from './photo-zoom';
 import { QueueList } from './queue-list';
 import { TAB_PARAMS, VerificationDesk } from './verification-desk';
 import { documentMeta } from './verification-format';
 import { AdminWho } from './verification-parts';
 import { QueueStatus } from './verification.models';
+import { DocumentType } from '../../atender/professional-profile.models';
 
 interface TabView {
   readonly status: QueueStatus;
@@ -295,6 +296,7 @@ const CARD = 'bg-surface border-line rounded-[18px] border';
       <zf-photo-zoom
         [photos]="zoomPhotos()"
         [current]="type"
+        group="Documentos"
         (picked)="desk.enlarged.set($event)"
         (retry)="desk.retryPhoto($event)"
         (closed)="desk.closePhoto()"
@@ -316,7 +318,7 @@ export class VerificationPage {
   protected readonly currentParam = computed(() => TAB_PARAMS[this.desk.tab()]);
 
   /** Os documentos enviados, na ordem da tela, para a janela de zoom passar de um ao outro. */
-  protected readonly zoomPhotos = computed<readonly ZoomPhoto[]>(() => {
+  protected readonly zoomPhotos = computed<readonly ZoomPhoto<DocumentType>[]>(() => {
     const documents = this.desk.caseData()?.documents ?? [];
     const photos = this.desk.photos();
     return DOCUMENT_SLOTS.flatMap(({ type, title }) => {

@@ -247,6 +247,25 @@ describe('OrderPage', () => {
       expect(alerts()).toEqual([]);
     });
 
+    it('refuses a phone or a link where the professionals read', async () => {
+      const contact = 'Tire telefone, e-mail ou link. O contato é liberado depois do pagamento.';
+      await open('authenticated', { prepare: fromHome });
+      await fill();
+      await write(field('Descrição'), 'Me chama no 47 90000-0000, por favor.');
+      await write($('input[aria-labelledby="question-q-text"]') as HTMLInputElement, 'loja.com');
+
+      await send();
+
+      expect(alerts()).toEqual([contact, contact, 'Faltam 2 itens. Veja o que está em vermelho.']);
+      expect(orders.submit).not.toHaveBeenCalled();
+
+      await write(field('Descrição'), 'O chuveiro de 5500 W parou.');
+      await write($('input[aria-labelledby="question-q-text"]') as HTMLInputElement, 'Marca X');
+      orders.submit.mockRejectedValueOnce(apiFailure(400, 'marketplace.order.contact'));
+      await send();
+      expect(alerts()).toEqual([contact]);
+    });
+
     it('sends what the person chose and wrote, and says what happens now', async () => {
       await open('authenticated', { prepare: fromHome });
       await fill();
@@ -581,7 +600,7 @@ describe('OrderPage', () => {
 
   describe('the date', () => {
     const today = dayOf(new Date());
-    const dateField = (): HTMLElement => $('#date-field')!;
+    const dateField = (): HTMLElement => $('zf-day-field button')!;
 
     it('is chosen in a calendar under the field on the web, with the part of the day', async () => {
       await open('authenticated', { prepare: fromHome });
@@ -636,7 +655,7 @@ describe('OrderPage', () => {
       dateField().click();
       await settle();
 
-      expect(textOf($('#calendar-title')!)).toBe('Escolha a data');
+      expect(textOf($('[role="dialog"] h2')!)).toBe('Escolha a data');
       expect(textOf($('zf-overlay')!)).toContain('Hoje é ');
       await press('Próximo mês');
       expect($('zf-overlay')).not.toBeNull();

@@ -47,6 +47,7 @@ internal sealed class SubmitOrderHandler(
     ICatalogRepository catalog,
     IPostalCodeDirectory postalCodes,
     IMunicipalityDirectory municipalities,
+    INoticeRepository notices,
     IFileStorage storage,
     TimeProvider time,
     ILogger<SubmitOrderHandler> logger) : ICommandHandler<SubmitOrderCommand, OrderView>
@@ -173,6 +174,7 @@ internal sealed class SubmitOrderHandler(
             }
 
             await orders.Add(order, rows, cancellationToken);
+            await notices.AddForNewOrder(order, order.CreatedAt, cancellationToken);
         }
 #pragma warning disable CA1031 // Caminho de erro: apagar o que já subiu nunca pode esconder a falha que o motivou.
         catch (Exception)

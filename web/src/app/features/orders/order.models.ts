@@ -36,6 +36,8 @@ export interface OrderSummary {
   readonly city: string;
   readonly state: string;
   readonly schedule: OrderSchedule;
+  /** Quantas propostas há para comparar. */
+  readonly proposals: number;
   readonly createdAt: string;
 }
 

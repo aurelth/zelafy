@@ -67,6 +67,27 @@ export const routes: Routes = [
     loadComponent: () => import('./features/orders/my-order-page').then((m) => m.MyOrderPage),
   },
   {
+    // O perfil de quem enviou uma proposta: só o cliente que a recebeu o vê.
+    path: 'meus-pedidos/:id/propostas/:proposta',
+    title: 'Perfil do profissional | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/orders/offer-page').then((m) => m.OfferPage),
+  },
+  {
+    // O painel do profissional: quem ainda não foi aprovado vê em que pé está a verificação.
+    path: 'painel',
+    title: 'Painel do profissional | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/professional/panel-page').then((m) => m.PanelPage),
+  },
+  {
+    path: 'painel/pedidos/:id',
+    title: 'Proposta | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () =>
+      import('./features/professional/open-order-page').then((m) => m.OpenOrderPage),
+  },
+  {
     // Para onde volta quem quis entrar na lista de espera sem ter conta aberta: o caminho não leva consulta, porque
     // o "voltar" da tela de entrar só aceita caminho simples.
     path: 'lista-de-espera/:ibge',

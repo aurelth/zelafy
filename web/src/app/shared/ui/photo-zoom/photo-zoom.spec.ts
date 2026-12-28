@@ -1,7 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { allowPointerCapture, firePointer } from '../../../../testing/pointer';
-import { DocumentType } from '../../atender/professional-profile.models';
 import { PhotoZoom, ZoomPhoto } from './photo-zoom';
 
 const PHOTOS: readonly ZoomPhoto[] = [
@@ -25,6 +24,7 @@ type Tail<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : nev
       <zf-photo-zoom
         [photos]="photos()"
         [current]="current()"
+        group="Documentos"
         (picked)="current.set($event)"
         (retry)="retried.push($event)"
         (closed)="open.set(false)"
@@ -35,8 +35,8 @@ type Tail<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : nev
 class Host {
   readonly open = signal(true);
   readonly photos = signal(PHOTOS);
-  readonly current = signal<DocumentType>('id-front');
-  readonly retried: DocumentType[] = [];
+  readonly current = signal<string>('id-front');
+  readonly retried: string[] = [];
 }
 
 /** O espaço da foto nos testes: 800 x 600 na posição (100, 50), com uma foto de 1600 x 1200 (cabe inteira, exata). */

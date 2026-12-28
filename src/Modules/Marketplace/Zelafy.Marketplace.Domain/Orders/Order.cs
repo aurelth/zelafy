@@ -26,6 +26,9 @@ public sealed class Order
     /// <summary>Quantos pedidos abertos uma pessoa pode ter ao mesmo tempo.</summary>
     public const int MaxOpenPerClient = 10;
 
+    /// <summary>Por quantos dias um pedido sem dia marcado recebe propostas; o de dia marcado recebe até esse dia.</summary>
+    public const int DaysTakingProposals = 30;
+
     // O banco cria por aqui e preenche o resto; o código cria por Submit.
     private Order(Guid id, Guid clientId, DateTimeOffset createdAt)
     {
@@ -91,6 +94,12 @@ public sealed class Order
             return MarketplaceErrors.InvalidOrderDescription;
         }
 
+        // Os profissionais leem as duas coisas antes do pagamento.
+        if (ContactDetails.AreIn(text) || answers.Any(answer => answer.Values.Any(ContactDetails.AreIn)))
+        {
+            return MarketplaceErrors.OrderHasContact;
+        }
+
         return new Order(id, clientId, now)
         {
             CategoryCode = category.Code,
@@ -104,6 +113,17 @@ public sealed class Order
             Schedule = schedule,
         };
     }
+
+    /// <summary>
+    /// Se os profissionais ainda podem propor: o pedido está aberto e o dia que a pessoa queria não passou ou, sem dia
+    /// marcado, ele tem no máximo <see cref="DaysTakingProposals"/> dias. Para quem pediu, ele continua aberto.
+    /// </summary>
+    public bool TakesProposals(DateTimeOffset now)
+        => Status == OrderStatus.Open
+            && (Schedule.Date is { } date ? date >= OrderSchedule.TodayAt(now) : CreatedAt >= OldestTakingProposals(now));
+
+    /// <summary>O pedido sem dia marcado mais antigo que ainda recebe propostas.</summary>
+    public static DateTimeOffset OldestTakingProposals(DateTimeOffset now) => now.AddDays(-DaysTakingProposals);
 
     /// <summary>Cancela o pedido. Falso se ele já estava cancelado: repetir não muda nada.</summary>
     public bool Cancel(DateTimeOffset now)

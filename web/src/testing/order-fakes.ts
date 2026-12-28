@@ -1,6 +1,8 @@
 import { jest } from '@jest/globals';
 import { Provider } from '@angular/core';
 import { CatalogQuestion } from '../app/core/catalog/catalog.models';
+import { Offer } from '../app/features/orders/offer.models';
+import { OffersApi } from '../app/features/orders/offers.api';
 import { Order, OrderQuestions, OrderSummary } from '../app/features/orders/order.models';
 import { OrdersApi } from '../app/features/orders/orders.api';
 
@@ -58,6 +60,7 @@ export const summaryOf = (change: Partial<OrderSummary> = {}): OrderSummary => (
   city: 'Blumenau',
   state: 'SC',
   schedule: ORDER.schedule,
+  proposals: 0,
   createdAt: ORDER.createdAt,
   ...change,
 });
@@ -79,4 +82,35 @@ export function fakeOrdersApi(): OrdersFake {
     photo: jest.fn<OrdersApi['photo']>().mockResolvedValue(new Blob(['jpg'])),
   };
   return { ...api, provider: { provide: OrdersApi, useValue: api } };
+}
+
+/** Uma proposta de R$ 210,00 com material, para a manhã de 5 de janeiro. */
+export const OFFER: Offer = {
+  id: 'p-1',
+  professional: 'Rafael P.',
+  hasPhoto: false,
+  priceCents: 21_000,
+  includesMaterial: true,
+  details: 'Chuveiro novo, troca e teste.',
+  date: '2027-01-05',
+  period: 'morning',
+  createdAt: '2026-12-28T20:00:00Z',
+};
+
+export type OffersFake = { readonly [K in keyof OffersApi]: jest.Mock<OffersApi[K]> } & {
+  readonly provider: Provider;
+};
+
+export function fakeOffersApi(): OffersFake {
+  const api = {
+    list: jest.fn<OffersApi['list']>().mockResolvedValue([]),
+    get: jest.fn<OffersApi['get']>().mockResolvedValue({
+      offer: OFFER,
+      about: 'Eletricista há 12 anos.',
+      services: ['electrical-shower'],
+      cities: ['blumenau', 'itajai'],
+    }),
+    photo: jest.fn<OffersApi['photo']>().mockResolvedValue(new Blob(['jpg'])),
+  };
+  return { ...api, provider: { provide: OffersApi, useValue: api } };
 }

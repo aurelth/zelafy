@@ -133,4 +133,34 @@ public static class MarketplaceErrors
 
     public static readonly Error OrderPhotoUnavailable =
         Error.NotFound("marketplace.order.photo_unavailable", "A foto não está disponível agora.");
+
+    public static readonly Error OrderHasContact =
+        Error.Validation("marketplace.order.contact", "Tire telefone, e-mail ou link. O contato é liberado depois do pagamento.");
+
+    public static readonly Error ProfessionalNotVerified =
+        Error.Forbidden("marketplace.professional.not_verified", "Os pedidos aparecem depois que o seu cadastro for aprovado.");
+
+    public static readonly Error OrderClosedToProposals =
+        Error.Conflict("marketplace.proposal.order_closed", "Este pedido não recebe mais propostas.");
+
+    public static readonly Error ProposalAlreadySent =
+        Error.Conflict("marketplace.proposal.already_sent", "Você já enviou uma proposta para este pedido.");
+
+    public static readonly Error InvalidProposalPrice =
+        Error.Validation("marketplace.proposal.price_invalid", "Digite o valor, a partir de R$ 10,00.");
+
+    public static readonly Error InvalidProposalMaterial =
+        Error.Validation("marketplace.proposal.material_invalid", "Diga se o valor inclui o material.");
+
+    public static readonly Error InvalidProposalDetails =
+        Error.Validation("marketplace.proposal.details_invalid", "Conte o que está incluso, com 10 a 500 letras.");
+
+    public static readonly Error ProposalHasContact =
+        Error.Validation("marketplace.proposal.contact", "Tire telefone, e-mail ou link. O contato é liberado depois do pagamento.");
+
+    public static readonly Error InvalidProposalSchedule =
+        Error.Validation("marketplace.proposal.schedule_invalid", "Escolha quando você pode fazer: um dia de hoje até 90 dias, e o período.");
+
+    public static readonly Error ProposalNotFound =
+        Error.NotFound("marketplace.proposal.not_found", "Não encontramos essa proposta.");
 }

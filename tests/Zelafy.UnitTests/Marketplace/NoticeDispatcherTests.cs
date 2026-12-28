@@ -399,7 +399,7 @@ public class NoticeTextsTests
     [Fact]
     public void EveryDecision_HasAText()
     {
-        foreach (var kind in Enum.GetValues<NoticeKind>().Except([NoticeKind.CityOpened]))
+        foreach (var kind in Enum.GetValues<NoticeKind>().Except([NoticeKind.CityOpened, NoticeKind.NewOrder, NoticeKind.FirstProposal]))
         {
             var act = () => NoticeTexts.For(kind);
 
@@ -437,4 +437,28 @@ public class NoticeTextsTests
     [Fact]
     public void EvenTheLongestCityName_FitsOneSegment()
         => NoticeTexts.CityOpened(new string('x', ServedCity.MaxNameLength)).Length.Should().BeLessThanOrEqualTo(160);
+
+    [Fact]
+    public void ANewOrder_SaysWhatAndWhere_InPlainAscii()
+        => NoticeTexts.NewOrder("Balneário Camboriú", "Elétrica", "Chuveiro")
+            .Should().Be("Zelafy: novo pedido em Balneario Camboriu: Eletrica, Chuveiro. Abra zelafy.com para enviar sua proposta.");
+
+    [Theory]
+    [InlineData(60, 60, 60)]
+    [InlineData(60, 10, 60)]
+    [InlineData(20, 30, 40)]
+    public void ANewOrder_WithLongNames_StillFitsOneSegment(int city, int category, int service)
+    {
+        var text = NoticeTexts.NewOrder(new string('c', city), new string('k', category), new string('s', service));
+
+        text.Length.Should().BeLessThanOrEqualTo(160);
+        text.Should().StartWith($"Zelafy: novo pedido em {new string('c', city)}").And.EndWith(". Abra zelafy.com para enviar sua proposta.");
+    }
+
+    [Fact]
+    public void TheFirstProposal_SaysOfWhatOrder_AndFitsOneSegment()
+    {
+        NoticeTexts.FirstProposal("Elétrica").Should().Be("Zelafy: seu pedido de Eletrica recebeu a primeira proposta. Abra zelafy.com para comparar.");
+        NoticeTexts.FirstProposal(new string('x', ServiceCategory.MaxNameLength)).Length.Should().BeLessThanOrEqualTo(160);
+    }
 }

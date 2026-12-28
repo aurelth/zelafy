@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Zelafy.Marketplace.Domain;
 using Zelafy.Marketplace.Domain.Catalog;
 using Zelafy.Marketplace.Domain.Orders;
+using Zelafy.Marketplace.Domain.Proposals;
 
 namespace Zelafy.Marketplace.Infrastructure.Data;
 
@@ -31,6 +32,8 @@ internal sealed class MarketplaceDbContext(DbContextOptions<MarketplaceDbContext
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderPhoto> OrderPhotos => Set<OrderPhoto>();
+
+    public DbSet<Proposal> Proposals => Set<Proposal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

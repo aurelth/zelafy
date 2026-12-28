@@ -3,8 +3,8 @@ using Zelafy.SharedKernel.Cqrs;
 namespace Zelafy.Identity.Application.Features.GetProfilePhoto;
 
 /// <summary>
-/// A foto de perfil de uma pessoa. Quem pode vê-la é decidido na rota: hoje a própria pessoa e o painel do Admin; o perfil
-/// público do profissional e os pedidos do cliente ainda não existem.
+/// A foto de perfil de uma pessoa. Quem pode vê-la é decidido na rota: a própria pessoa, o painel do Admin e o cliente
+/// que recebeu uma proposta dela.
 /// </summary>
 public sealed record GetProfilePhotoQuery(Guid UserId) : IQuery<ProfilePhotoContent>;
 

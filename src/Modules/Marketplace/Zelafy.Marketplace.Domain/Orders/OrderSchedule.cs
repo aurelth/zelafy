@@ -46,6 +46,9 @@ public sealed record OrderSchedule
     /// <summary>O dia de hoje em Brasília.</summary>
     public static DateOnly TodayAt(DateTimeOffset now) => DateOnly.FromDateTime(now.ToOffset(BrasiliaOffset).DateTime);
 
+    /// <summary>O começo do dia de hoje em Brasília.</summary>
+    public static DateTimeOffset StartOfToday(DateTimeOffset now) => new DateTimeOffset(now.ToOffset(BrasiliaOffset).Date, BrasiliaOffset).ToUniversalTime();
+
     /// <summary>
     /// O "Quando?" conferido, ou nulo se não serve: um dia escolhido vai de hoje a <see cref="MaxDaysAhead"/> dias e pede o
     /// período. Nas outras escolhas o dia e o período que vierem são ignorados.

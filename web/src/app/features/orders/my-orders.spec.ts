@@ -6,7 +6,17 @@ import { USER, apiFailure, networkFailure } from '../../../testing/auth-fakes';
 import { AuthStoreFake, fakeAuthStore, textOf } from '../../../testing/auth-store-fake';
 import { installMatchMedia } from '../../../testing/match-media';
 import { fakeObjectUrls } from '../../../testing/object-urls';
-import { ORDER, OrdersFake, fakeOrdersApi, summaryOf } from '../../../testing/order-fakes';
+import {
+  OFFER,
+  ORDER,
+  OffersFake,
+  OrdersFake,
+  fakeOffersApi,
+  fakeOrdersApi,
+  summaryOf,
+} from '../../../testing/order-fakes';
+import { CatalogFake, fakeCatalog } from '../../../testing/catalog-fakes';
+import { OfferPage } from './offer-page';
 import { MyOrderPage } from './my-order-page';
 import { MyOrdersPage } from './my-orders-page';
 
@@ -16,12 +26,16 @@ class Elsewhere {}
 /** "Meus pedidos": a lista e um pedido aberto, com as mesmas rotas do app. */
 describe('my orders', () => {
   let orders: OrdersFake;
+  let offers: OffersFake;
+  let catalog: CatalogFake;
   let auth: AuthStoreFake;
   let urls: Set<string>;
   let harness: RouterTestingHarness;
 
   beforeEach(() => {
     orders = fakeOrdersApi();
+    offers = fakeOffersApi();
+    catalog = fakeCatalog();
     urls = fakeObjectUrls().open;
   });
 
@@ -42,10 +56,13 @@ describe('my orders', () => {
         provideRouter([
           { path: 'meus-pedidos', component: MyOrdersPage },
           { path: 'meus-pedidos/:id', component: MyOrderPage },
+          { path: 'meus-pedidos/:id/propostas/:proposta', component: OfferPage },
           { path: '**', component: Elsewhere },
         ]),
         auth.provider,
         orders.provider,
+        offers.provider,
+        catalog.provider,
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -87,6 +104,32 @@ describe('my orders', () => {
         'Pedidos',
       );
       expect(textOf(main())).not.toContain('Pedido cancelado.');
+      expect(textOf(main().querySelector('a[href="/pedir"]')!)).toBe('Pedir orçamentos');
+    });
+
+    it('says how many proposals there are to compare, in blue', async () => {
+      orders.list.mockResolvedValue([
+        summaryOf({ proposals: 3 }),
+        summaryOf({ id: 'o-2', proposals: 1 }),
+        summaryOf({ id: 'o-3', proposals: 0 }),
+        summaryOf({ id: 'o-4', status: 'cancelled', proposals: 2 }),
+      ]);
+
+      await open('/meus-pedidos');
+
+      const chips = [...main().querySelectorAll('zf-chip')];
+      expect(chips.map(textOf)).toEqual([
+        '3 propostas',
+        '1 proposta',
+        'Aguardando propostas',
+        'Cancelado',
+      ]);
+      expect(chips.map((chip) => chip.classList.contains('bg-info'))).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
     });
 
     it('invites who has no order yet to make the first one', async () => {
@@ -96,6 +139,7 @@ describe('my orders', () => {
 
       expect(textOf(main().querySelector('h2')!)).toBe('Você ainda não fez nenhum pedido');
       expect(main().querySelector('section a')?.getAttribute('href')).toBe('/pedir');
+      expect(main().querySelectorAll('a[href="/pedir"]')).toHaveLength(1);
       expect(auth.loadUser).toHaveBeenCalled();
     });
 
@@ -131,12 +175,9 @@ describe('my orders', () => {
         ['Como é o imóvel?', 'Apartamento'],
         ['Descrição', 'O chuveiro parou de esquentar.'],
         ['Quando', 'Ter, 5 de janeiro · qualquer horário'],
-        ['Fotos', ''],
+        ['Fotos (toque para ampliar)', ''],
       ]);
-      expect([...main().querySelectorAll('dd img')].map((img) => img.getAttribute('alt'))).toEqual([
-        'Foto 1 do pedido',
-        'Foto 2 do pedido',
-      ]);
+      expect(main().querySelectorAll('dd img')).toHaveLength(2);
       expect(orders.photo.mock.calls).toEqual([
         ['o-1', 1],
         ['o-1', 2],
@@ -188,6 +229,7 @@ describe('my orders', () => {
 
       expect(textOf(main())).toContain('Cancelado em 28 de dezembro, às 17h00');
       expect(textOf(main())).not.toContain('Nenhuma proposta ainda');
+      expect(offers.list).not.toHaveBeenCalled();
       expect(main().querySelector('button')).toBeNull();
       expect(textOf(main().querySelector('dl')!)).not.toContain('Fotos');
     });
@@ -213,6 +255,145 @@ describe('my orders', () => {
       expect(textOf(main().querySelector('h1')!)).toBe('Elétrica · Chuveiro');
       expect(main().querySelectorAll('dd img')).toHaveLength(1);
       expect(main().querySelectorAll('dd zf-icon')).toHaveLength(1);
+    });
+  });
+
+  describe('the photos of the order', () => {
+    it('open larger, one after the other, and one that did not come can be tried again', async () => {
+      orders.photo.mockRejectedValueOnce(networkFailure());
+      await open('/meus-pedidos/o-1');
+
+      main().querySelector<HTMLElement>('[aria-label="Ampliar a foto 1"]')!.click();
+      await settle();
+      expect(textOf(dialog()!.querySelector('h2')!)).toBe('Foto 1 do pedido');
+      await press('Não carregou. Tentar de novo', dialog()!);
+      expect(orders.photo).toHaveBeenLastCalledWith('o-1', 1);
+      expect(dialog()!.querySelector('[data-stage] img')).not.toBeNull();
+
+      dialog()!.querySelector<HTMLElement>('[aria-label="Próxima foto"]')!.click();
+      await settle();
+      expect(textOf(dialog()!.querySelector('h2')!)).toBe('Foto 2 do pedido');
+      dialog()!.querySelector<HTMLElement>('[aria-label="Fechar"]')!.click();
+      await settle();
+      expect(dialog()).toBeNull();
+    });
+  });
+
+  describe('the proposals', () => {
+    const THIAGO = {
+      ...OFFER,
+      id: 'p-2',
+      professional: 'Thiago A.',
+      hasPhoto: true,
+      priceCents: 9_000,
+      includesMaterial: false,
+      date: '2027-01-06',
+    };
+    const names = (): string[] => [...main().querySelectorAll('zf-offer-list h3')].map(textOf);
+
+    it('are compared by price or by day, each with its terms and its two ways on', async () => {
+      offers.list.mockResolvedValue([OFFER, THIAGO]);
+
+      await open('/meus-pedidos/o-1');
+
+      expect(offers.list).toHaveBeenCalledWith('o-1');
+      expect(textOf(main().querySelector('zf-order-status-chip')!)).toBe('2 propostas');
+      expect(textOf(main().querySelector('zf-offer-list h2')!)).toBe('2 propostas para comparar');
+      expect(names()).toEqual(['Thiago A.', 'Rafael P.']);
+      const [first, second] = main().querySelectorAll('zf-offer-list li');
+      expect(textOf(first)).toContain('R$ 90,00só mão de obra');
+      expect(textOf(first)).toContain('Pode fazer qua, 6 de janeiro · manhã');
+      expect(textOf(second)).toContain('R$ 210,00com material');
+      expect(textOf(second)).toContain('Documento verificado');
+      expect(textOf(second)).toContain('Chuveiro novo, troca e teste.');
+      expect([...second.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+        '/meus-pedidos/o-1/propostas/p-1',
+        '/em-breve',
+      ]);
+      expect(offers.photo.mock.calls).toEqual([['o-1', 'p-2']]);
+      expect(first.querySelector('zf-avatar img')).not.toBeNull();
+
+      const [, byDay] = main().querySelectorAll<HTMLInputElement>('zf-offer-list input');
+      byDay.click();
+      await settle();
+      expect(names()).toEqual(['Rafael P.', 'Thiago A.']);
+
+      await harness.navigateByUrl('/');
+      expect(urls.size).toBe(0);
+    });
+
+    it('have nothing to sort when there is only one, and a photo that does not come leaves the initials', async () => {
+      offers.list.mockResolvedValue([THIAGO]);
+      offers.photo.mockRejectedValue(networkFailure());
+
+      await open('/meus-pedidos/o-1');
+
+      expect(textOf(main().querySelector('zf-offer-list h2')!)).toBe('1 proposta');
+      expect(main().querySelector('zf-offer-list input')).toBeNull();
+      expect(textOf(main().querySelector('zf-offer-avatar')!)).toBe('TA');
+    });
+
+    it('can be tried again without losing the order', async () => {
+      offers.list.mockRejectedValueOnce(networkFailure());
+      await open('/meus-pedidos/o-1');
+      expect(textOf(main().querySelector('[role="alert"]')!)).toBe(
+        'Não deu para carregar as propostas agora.',
+      );
+      expect(textOf(main())).toContain('O seu pedido');
+
+      await press('Tentar de novo');
+
+      expect(textOf(main())).toContain('Nenhuma proposta ainda');
+    });
+  });
+
+  describe('the profile of who proposed', () => {
+    const PATH = '/meus-pedidos/o-1/propostas/p-1';
+
+    it('shows who it is, what they do and where, and the proposal', async () => {
+      await open(PATH, null);
+
+      expect(offers.get).toHaveBeenCalledWith('o-1', 'p-1');
+      expect(textOf(main().querySelector('h1')!)).toBe('Rafael P.');
+      expect(textOf(main())).toContain('Eletricista há 12 anos.');
+      expect([...main().querySelectorAll('zf-tag-list li')].map(textOf)).toEqual([
+        'Elétrica: Chuveiro',
+        'Blumenau',
+        'Itajaí',
+      ]);
+      expect(textOf(main())).toContain('Ainda não há avaliações.');
+      expect(textOf(main())).toContain('Ter, 5 de janeiro · manhã');
+      expect(textOf(main())).toContain('R$ 210,00com material');
+      expect(main().querySelector('a')?.getAttribute('href')).toBe('/meus-pedidos/o-1');
+      expect(auth.loadUser).toHaveBeenCalled();
+    });
+
+    it('leaves out "Sobre" when there is nothing written', async () => {
+      offers.get.mockResolvedValue({ offer: OFFER, about: '', services: [], cities: [] });
+
+      await open(PATH);
+
+      expect([...main().querySelectorAll('h2')].map(textOf)).not.toContain('Sobre');
+    });
+
+    it('goes back to the order when the proposal is gone', async () => {
+      offers.get.mockRejectedValue(apiFailure(404, 'marketplace.proposal.not_found'));
+
+      await open(PATH);
+
+      expect(url()).toBe('/meus-pedidos/o-1');
+    });
+
+    it('says when it could not load, and tries again', async () => {
+      offers.get.mockRejectedValueOnce(networkFailure());
+      await open(PATH);
+      expect(textOf(main().querySelector('[role="alert"]')!)).toBe(
+        'Não deu para carregar o perfil agora.',
+      );
+
+      await press('Tentar de novo');
+
+      expect(textOf(main().querySelector('h1')!)).toBe('Rafael P.');
     });
   });
 });

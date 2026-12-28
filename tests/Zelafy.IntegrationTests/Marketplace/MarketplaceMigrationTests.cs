@@ -39,7 +39,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'orders', 'order_photos', 'migrations_history')")).Should().Be(12);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'orders', 'order_photos', 'proposals', 'migrations_history')")).Should().Be(13);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -112,7 +112,7 @@ public class MarketplaceMigrationTests
             + "AND constraint_name = 'pk_professional_profiles'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%' AND table_name <> 'order_photos'")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%' AND table_name NOT IN ('order_photos', 'proposals')")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public class MarketplaceMigrationTests
         await Migrate(database);
         (await database.Scalar<int>($"SELECT attempts FROM marketplace.notices WHERE id = '{id}' AND ibge_code IS NULL")).Should().Be(2);
         (await database.Scalar<string[]>("SELECT array_agg(indexname::text ORDER BY indexname) FROM pg_indexes WHERE schemaname = 'marketplace' AND tablename = 'notices'"))
-            .Should().Equal("ix_notices_created_at", "pk_notices");
+            .Should().Equal("ix_notices_created_at", "ix_notices_user_id_created_at", "pk_notices");
         await database.Execute(
             "INSERT INTO marketplace.notices (id, user_id, kind, ibge_code, created_at, attempts) "
             + "VALUES (gen_random_uuid(), gen_random_uuid(), 'CityOpened', 4204202, now(), 0)");

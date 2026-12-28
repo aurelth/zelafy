@@ -62,6 +62,8 @@ internal sealed class VerificationWorld
 
     public InMemoryWaitingList WaitingList { get; }
 
+    public InMemoryProposals Proposals { get; } = new(new InMemoryOrders());
+
     public FakeDirectory Directory { get; } = new();
 
     public FakeTextMessages Messages { get; }
@@ -113,7 +115,7 @@ internal sealed class VerificationWorld
             .Handle(new GetVerificationDocumentQuery(userId ?? UserId, type), default);
 
     public NoticeDispatcher Dispatcher()
-        => new(Notices, Profiles, WaitingList, Catalog, new IbgeMunicipalityDirectory(), Messages, Clock, new RecordingLogger<NoticeDispatcher>(Sink));
+        => new(Notices, Profiles, WaitingList, Catalog, new IbgeMunicipalityDirectory(), Proposals, Messages, Clock, new RecordingLogger<NoticeDispatcher>(Sink));
 
     /// <summary>Manda o que está na hora e devolve quantos SMS o provedor aceitou.</summary>
     public Task<int> Dispatch() => Dispatcher().DispatchDue(default);

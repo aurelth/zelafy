@@ -3,8 +3,9 @@ import { RouterLink } from '@angular/router';
 import { AdminCatalogStore } from '../catalog/admin-catalog.store';
 import { ChipKind, LATE_CHIP, PersonAvatar, STATUS_CHIPS, StatusChip } from './verification-parts';
 import { VerificationDesk } from './verification-desk';
-import { isLate, serviceNames, timeAgo } from './verification-format';
+import { isLate, serviceNames } from './verification-format';
 import { CaseStatus, QueueItem, QueueStatus } from './verification.models';
+import { timeAgo } from '../../../shared/util/time-ago';
 
 interface Row {
   readonly id: string;

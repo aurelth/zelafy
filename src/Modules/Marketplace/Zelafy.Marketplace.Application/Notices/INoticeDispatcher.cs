@@ -1,8 +1,8 @@
 namespace Zelafy.Marketplace.Application.Notices;
 
 /// <summary>
-/// Manda por SMS os avisos que ainda não saíram: as decisões sobre os documentos e a chegada do Zelafy a uma cidade com
-/// gente na lista de espera. Quem chama (uma rotina em segundo
+/// Manda por SMS os avisos que ainda não saíram: as decisões sobre os documentos, a chegada do Zelafy a uma cidade com
+/// gente na lista de espera, os pedidos novos para os profissionais e a primeira proposta de cada pedido. Quem chama (uma rotina em segundo
 /// plano, a cada poucos segundos) não precisa saber de tentativas, esperas nem desistências: está tudo aqui. Roda fora
 /// de transação, de propósito: uma chamada ao provedor de SMS nunca fica com uma transação do banco aberta.
 /// </summary>
