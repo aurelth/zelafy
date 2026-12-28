@@ -8,24 +8,20 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { Icon } from '../../../shared/ui/icon/icon';
-import { Overlay } from '../../../shared/ui/overlay/overlay';
-import { PhotoGestures, distance, fromCenter } from '../../../shared/util/photo-gestures';
-import {
-  FIT,
-  Point,
-  ZoomRange,
-  ZoomView,
-  fitted,
-  hold,
-  zoomStep,
-} from '../../../shared/util/zoom-view';
-import { DocumentType } from '../../atender/professional-profile.models';
-import { Photo } from './verification-desk';
+import { Icon } from '../icon/icon';
+import { Overlay } from '../overlay/overlay';
+import { PhotoGestures, distance, fromCenter } from '../../util/photo-gestures';
+import { FIT, Point, ZoomRange, ZoomView, fitted, hold, zoomStep } from '../../util/zoom-view';
 
-/** Uma foto da janela: qual documento é, o arquivo com o tamanho e em que pé está a leitura dela. */
-export interface ZoomPhoto {
-  readonly type: DocumentType;
+/** Em que pé está a leitura de uma foto; a pronta tem o endereço local dela. */
+export type Photo =
+  | { readonly state: 'loading' }
+  | { readonly state: 'failed' }
+  | { readonly state: 'ready'; readonly url: string };
+
+/** Uma foto da janela: qual é (o código de quem a usa), o arquivo com o tamanho e em que pé está a leitura dela. */
+export interface ZoomPhoto<T extends string = string> {
+  readonly type: T;
   readonly title: string;
   /** "IMG_2041.jpg · 2,4 MB". */
   readonly meta: string | null;
@@ -48,11 +44,11 @@ const ROUND = `${BUTTON} absolute top-1/2 -mt-6 size-12 rounded-full max-md:hidd
 const OFF = 'aria-disabled:cursor-default aria-disabled:opacity-45';
 
 /**
- * A janela do "Ampliar" (quadros aprovados em 2026-12-26): a foto do documento por cima do painel, sem abrir outra
- * aba e sem baixar de novo. No computador é uma janela grande; no celular, a tela toda.
+ * A janela do "Ampliar" (quadros aprovados em 2026-12-26): a foto por cima da página, sem abrir outra aba e sem baixar de
+ * novo. É a dos documentos no painel do Admin e a das fotos de um pedido. No computador é uma janela grande; no celular, a tela toda.
  *
  * O zoom vai de 100% a 400% pelos botões, pela roda do mouse, por dois dedos e pelo toque duplo; ampliada, a foto é
- * arrastada até a borda dela. As setas e as miniaturas trocam de documento sem fechar, e cada foto abre inteira. No
+ * arrastada até a borda dela. As setas e as miniaturas trocam de foto sem fechar, e cada foto abre inteira. No
  * teclado: "+", "−" e "0" mudam o zoom, as setas trocam de foto (ou andam na foto ampliada) e Esc fecha.
  */
 @Component({
@@ -161,7 +157,7 @@ const OFF = 'aria-disabled:cursor-default aria-disabled:opacity-45';
           </button>
           <div
             role="group"
-            aria-label="Documentos"
+            [attr.aria-label]="group()"
             class="flex min-w-0 flex-1 justify-center gap-2.5 md:gap-3"
           >
             @for (item of photos(); track item.type) {
@@ -231,13 +227,15 @@ const OFF = 'aria-disabled:cursor-default aria-disabled:opacity-45';
     </zf-overlay>
   `,
 })
-export class PhotoZoom {
-  readonly photos = input.required<readonly ZoomPhoto[]>();
-  /** O documento que está aberto; quem usa a janela o troca ao ouvir `picked`. */
-  readonly current = input.required<DocumentType>();
+export class PhotoZoom<T extends string> {
+  readonly photos = input.required<readonly ZoomPhoto<T>[]>();
+  /** A foto que está aberta; quem usa a janela a troca ao ouvir `picked`. */
+  readonly current = input.required<T>();
+  /** O nome da fila de miniaturas, para o leitor de tela. */
+  readonly group = input('Fotos');
 
-  readonly picked = output<DocumentType>();
-  readonly retry = output<DocumentType>();
+  readonly picked = output<T>();
+  readonly retry = output<T>();
   readonly closed = output();
 
   protected readonly square = SQUARE;
@@ -247,8 +245,8 @@ export class PhotoZoom {
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly image = viewChild<ElementRef<HTMLImageElement>>('image');
 
-  /** O zoom e o arrasto da foto aberta: trocar de documento volta à foto inteira. */
-  private readonly view = linkedSignal<DocumentType, ZoomView>({
+  /** O zoom e o arrasto da foto aberta: trocar de foto volta à foto inteira. */
+  private readonly view = linkedSignal<T, ZoomView>({
     source: this.current,
     computation: () => FIT,
   });
@@ -291,7 +289,7 @@ export class PhotoZoom {
 
   private lastTap: { readonly at: Point; readonly time: number } | null = null;
 
-  protected urlOf(item: ZoomPhoto): string | null {
+  protected urlOf(item: ZoomPhoto<T>): string | null {
     return item.photo?.state === 'ready' ? item.photo.url : null;
   }
 

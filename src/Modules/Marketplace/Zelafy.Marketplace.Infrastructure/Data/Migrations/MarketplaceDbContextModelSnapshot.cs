@@ -217,6 +217,10 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_attempt_at");
 
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -231,6 +235,10 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_notices_created_at")
                         .HasFilter("sent_at IS NULL AND gave_up_at IS NULL");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_notices_user_id_created_at")
+                        .HasFilter("kind = 'NewOrder'");
 
                     b.ToTable("notices", "marketplace");
                 });
@@ -377,6 +385,10 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                     b.HasIndex("ClientId", "CreatedAt")
                         .HasDatabaseName("ix_orders_client_id_created_at");
 
+                    b.HasIndex("ServiceCode", "CreatedAt")
+                        .HasDatabaseName("ix_orders_service_code_created_at")
+                        .HasFilter("status = 'Open'");
+
                     b.ToTable("orders", "marketplace");
                 });
 
@@ -464,6 +476,72 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .HasName("pk_professional_profiles");
 
                     b.ToTable("professional_profiles", "marketplace");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Proposals.Proposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("offered_date");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("details");
+
+                    b.Property<bool>("IncludesMaterial")
+                        .HasColumnType("boolean")
+                        .HasColumnName("includes_material");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("offered_period");
+
+                    b.Property<int>("PriceCents")
+                        .HasColumnType("integer")
+                        .HasColumnName("price_cents");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("professional_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proposals");
+
+                    b.HasIndex("OrderId", "ProfessionalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_proposals_order_id_professional_id")
+                        .HasFilter("status = 'Sent'");
+
+                    b.HasIndex("ProfessionalId", "CreatedAt")
+                        .HasDatabaseName("ix_proposals_professional_id_created_at");
+
+                    b.ToTable("proposals", "marketplace");
                 });
 
             modelBuilder.Entity("Zelafy.Marketplace.Domain.VerificationDocument", b =>
@@ -579,6 +657,16 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_photos_orders_order_id");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Proposals.Proposal", b =>
+                {
+                    b.HasOne("Zelafy.Marketplace.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposals_orders_order_id");
                 });
 #pragma warning restore 612, 618
         }

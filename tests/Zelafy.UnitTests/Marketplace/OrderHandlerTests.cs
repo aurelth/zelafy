@@ -54,6 +54,7 @@ public class OrderHandlerTests
         { "short-description", MarketplaceErrors.InvalidOrderDescription },
         { "no-description", MarketplaceErrors.InvalidOrderDescription },
         { "long-description", MarketplaceErrors.InvalidOrderDescription },
+        { "phone-in-description", MarketplaceErrors.OrderHasContact },
     };
 
     [Theory]
@@ -79,6 +80,7 @@ public class OrderHandlerTests
             "no-number" => good with { Number = null },
             "short-description" => good with { Description = "  Chuveiro " },
             "no-description" => good with { Description = null },
+            "phone-in-description" => good with { Description = "Me chama no (47) 90000-0000." },
             "long-description" => good with { Description = new string('a', 501) },
             _ => good,
         };
@@ -94,6 +96,28 @@ public class OrderHandlerTests
     {
         (await _world.Submit(null)).Error.Should().Be(MarketplaceErrors.InvalidOrderAnswers);
         (await _world.Submit(_world.AnOrder(Guid.Empty))).Error.Should().Be(MarketplaceErrors.InvalidOrderAnswers);
+    }
+
+    [Fact]
+    public async Task APhoneInAnAnswer_IsRefusedToo()
+    {
+        _world.Ask("electrical-shower", ("Qual é a marca?", QuestionKind.Text, true, []));
+        var order = _world.AnOrderOf("Qual é a marca?", "liga 47 90000-0000");
+
+        (await _world.Submit(order)).Error.Should().Be(MarketplaceErrors.OrderHasContact);
+        (await _world.Submit(_world.AnOrderOf("Qual é a marca?", "Lorenzetti 5500 W"))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ANewOrder_IsToldToTheProfessionals_OnceEvenIfItIsSentAgain()
+    {
+        var input = _world.AnOrder();
+
+        await _world.Submit(input);
+        await _world.Submit(input);
+        await _world.Submit(_world.AnOrder() with { Description = "curta" });
+
+        _world.Notices.NewOrders.Should().Equal((input.Id, _world.Clock.GetUtcNow()));
     }
 
     [Fact]
@@ -211,7 +235,7 @@ public class OrderHandlerTests
         (await _world.Cancel(id, stranger)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
         (await new GetOrderHandler(_world.Orders).Handle(new GetOrderQuery(stranger, id), default)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
         (await _world.OpenPhoto(id, 1, stranger)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
-        (await new ListOrdersHandler(_world.Orders).Handle(new ListOrdersQuery(stranger), default)).Value.Should().BeEmpty();
+        (await new ListOrdersHandler(_world.Orders, new InMemoryProposals(_world.Orders), _world.Clock).Handle(new ListOrdersQuery(stranger), default)).Value.Should().BeEmpty();
         _world.Orders.Items.Single().Status.Should().Be(OrderStatus.Open);
     }
 
@@ -221,8 +245,8 @@ public class OrderHandlerTests
         var sent = (await _world.Submit(_world.AnOrder(), null, OrderWorld.Photo())).Value;
 
         (await new GetOrderHandler(_world.Orders).Handle(new GetOrderQuery(OrderWorld.Client, sent.Id), default)).Value.Should().BeEquivalentTo(sent);
-        var line = (await new ListOrdersHandler(_world.Orders).Handle(new ListOrdersQuery(OrderWorld.Client), default)).Value.Should().ContainSingle().Subject;
-        line.Should().Be(new OrderSummaryView(sent.Id, "open", sent.Service, "Centro", "Blumenau", "SC", sent.Schedule, sent.CreatedAt));
+        var line = (await new ListOrdersHandler(_world.Orders, new InMemoryProposals(_world.Orders), _world.Clock).Handle(new ListOrdersQuery(OrderWorld.Client), default)).Value.Should().ContainSingle().Subject;
+        line.Should().Be(new OrderSummaryView(sent.Id, "open", sent.Service, "Centro", "Blumenau", "SC", sent.Schedule, 0, sent.CreatedAt));
     }
 
     [Fact]

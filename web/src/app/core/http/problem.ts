@@ -129,6 +129,14 @@ export const ProblemCodes = {
   orderCityNotServed: 'marketplace.order.city_not_served',
   orderTooManyOpen: 'marketplace.order.too_many_open',
   orderNotFound: 'marketplace.order.not_found',
+  /** Há telefone, e-mail ou link num texto que os profissionais leem. */
+  orderHasContact: 'marketplace.order.contact',
+  /** O cadastro do profissional não está aprovado: ele não vê pedidos. */
+  professionalNotVerified: 'marketplace.professional.not_verified',
+  proposalOrderClosed: 'marketplace.proposal.order_closed',
+  proposalAlreadySent: 'marketplace.proposal.already_sent',
+  proposalScheduleInvalid: 'marketplace.proposal.schedule_invalid',
+  proposalHasContact: 'marketplace.proposal.contact',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

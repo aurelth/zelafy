@@ -13,9 +13,9 @@ import {
   endSentence,
   formatDateTime,
   serviceNames,
-  timeAgo,
 } from './verification-format';
 import { PersonAvatar, STATUS_CHIPS, StatusChip } from './verification-parts';
+import { timeAgo } from '../../../shared/util/time-ago';
 
 /** O aviso do pé do cadastro, dos quadros aprovados: o que fica registrado e o que a tela esconde. */
 export const RECORD_NOTE =

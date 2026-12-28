@@ -20,6 +20,7 @@ internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
         notice.Property(n => n.Kind).HasConversion<string>().HasMaxLength(20).IsRequired();
 
         notice.Property(n => n.IbgeCode);
+        notice.Property(n => n.OrderId);
         notice.Property(n => n.CreatedAt);
         notice.Property(n => n.Attempts);
         notice.Property(n => n.LastAttemptAt);
@@ -28,5 +29,8 @@ internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
 
         // A rotina de envio só olha os pendentes, os mais antigos primeiro: o índice só tem essas linhas.
         notice.HasIndex(n => n.CreatedAt).HasFilter("sent_at IS NULL AND gave_up_at IS NULL");
+
+        // Quantos pedidos novos um profissional já soube hoje.
+        notice.HasIndex(n => new { n.UserId, n.CreatedAt }).HasFilter("kind = 'NewOrder'");
     }
 }

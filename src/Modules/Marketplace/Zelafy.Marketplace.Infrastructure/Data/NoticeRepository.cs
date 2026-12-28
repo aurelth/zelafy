@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Orders;
 
 namespace Zelafy.Marketplace.Infrastructure.Data;
 
@@ -10,6 +11,29 @@ internal sealed class NoticeRepository(MarketplaceDb access) : INoticeRepository
     {
         await using var db = await access.Open(cancellationToken);
         await db.SaveNew(notice, cancellationToken);
+    }
+
+    public async Task AddForNewOrder(Order order, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var today = OrderSchedule.StartOfToday(now);
+        await using var db = await access.Open(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO marketplace.notices (id, user_id, kind, order_id, created_at, attempts)
+            SELECT gen_random_uuid(), p.user_id, {nameof(NoticeKind.NewOrder)}, {order.Id}, {now}, 0
+            FROM marketplace.professional_profiles p
+            JOIN marketplace.served_cities c ON c.code = ANY (p.cities) AND c.ibge_code = {order.Address.IbgeCode}
+            WHERE p.status = {nameof(VerificationStatus.Approved)}
+                AND p.user_id <> {order.ClientId}
+                AND {order.ServiceCode} = ANY (p.services)
+                AND (
+                    SELECT count(*) FROM marketplace.notices n
+                    WHERE n.user_id = p.user_id AND n.kind = {nameof(NoticeKind.NewOrder)} AND n.created_at >= {today}
+                ) < {Notice.MaxNewOrdersPerDay}
+            """,
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<Notice>> ListDue(DateTimeOffset now, int limit, CancellationToken cancellationToken)

@@ -128,11 +128,7 @@ internal sealed class OrderEndpoints : IEndpointModule
         }
 
         var result = await queries.Dispatch(new GetOrderPhotoQuery(userId, id, position), cancellationToken);
-        return result.ToHttpResult(photo =>
-        {
-            http.Response.Headers.XContentTypeOptions = "nosniff";
-            return Results.Stream(photo.Content, photo.ContentType);
-        });
+        return result.ToPhoto(http);
     }
 
     private static OrderInput? ReadOrder(string? json, JsonSerializerOptions options)

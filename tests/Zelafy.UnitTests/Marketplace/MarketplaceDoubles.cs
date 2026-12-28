@@ -1,6 +1,7 @@
 using Zelafy.Identity.Application.Contracts;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.UnitTests.Marketplace;
@@ -168,6 +169,15 @@ internal sealed class InMemoryNotices : INoticeRepository
     public Task Add(Notice notice, CancellationToken cancellationToken)
     {
         Items.Add(notice);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Os pedidos novos contados aos profissionais: quem recebe é regra do banco, provada na integração.</summary>
+    public List<(Guid OrderId, DateTimeOffset At)> NewOrders { get; } = [];
+
+    public Task AddForNewOrder(Order order, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        NewOrders.Add((order.Id, now));
         return Task.CompletedTask;
     }
 

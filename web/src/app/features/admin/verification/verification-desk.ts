@@ -13,6 +13,7 @@ import {
   VerificationCase,
   VerificationQueue,
 } from './verification.models';
+import { Photo } from '../../../shared/ui/photo-zoom/photo-zoom';
 
 /** O que vai em `?aba=` para cada aba (o endereço fala português; a API, não). */
 export const TAB_PARAMS: Readonly<Record<QueueStatus, string>> = {
@@ -58,10 +59,6 @@ export const ADJUSTMENT_SHORTCUTS: readonly { readonly label: string; readonly t
 
 export type Phase = 'loading' | 'ready' | 'failed';
 export type CasePhase = 'none' | 'loading' | 'ready' | 'missing' | 'failed';
-export type Photo =
-  | { readonly state: 'loading' }
-  | { readonly state: 'failed' }
-  | { readonly state: 'ready'; readonly url: string };
 export type Decision = 'approved' | 'adjustment';
 
 const SIXTY_SECONDS = 60_000;

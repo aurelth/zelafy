@@ -1,4 +1,5 @@
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Storage;
 
 namespace Zelafy.Marketplace.Application.Abstractions;
@@ -56,12 +57,18 @@ public interface IVerificationDocumentRepository
 public interface IDiscardedDocumentRepository : IDiscardedFiles;
 
 /// <summary>
-/// Os avisos por SMS das decisões sobre os documentos. O aviso entra na mesma transação da decisão; o envio acontece
+/// Os avisos por SMS. O aviso entra na mesma transação do que ele conta; o envio acontece
 /// depois, fora da transação, e cada tentativa é reservada antes de enviar (ver <see cref="Notice"/>).
 /// </summary>
 public interface INoticeRepository
 {
     Task Add(Notice notice, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cria o aviso do pedido novo para cada profissional verificado que faz o serviço e atende a cidade, menos quem pediu e
+    /// quem já foi avisado de <see cref="Notice.MaxNewOrdersPerDay"/> pedidos hoje.
+    /// </summary>
+    Task AddForNewOrder(Order order, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>
     /// Os avisos pendentes cuja hora de tentar chegou (<see cref="Notice.IsDue"/>), do mais antigo ao mais

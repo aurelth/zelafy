@@ -59,6 +59,7 @@ describe('the texts of the catalog', () => {
       expect(onlyInSantaCatarina(CATALOG.cities)).toBe(true);
       expect(cityLabels([blumenau, florianopolis])).toEqual(['Blumenau', 'Florianópolis']);
       expect(citiesInSentence([blumenau, florianopolis])).toBe('Blumenau e Florianópolis');
+      expect(citiesInSentence([blumenau, florianopolis], 'ou')).toBe('Blumenau ou Florianópolis');
     });
 
     it('take the state once one of them is outside it', () => {

@@ -18,7 +18,7 @@ public sealed record OrderView(
     DateTimeOffset CreatedAt,
     DateTimeOffset? CancelledAt);
 
-/// <summary>Uma linha de "Meus pedidos": o bastante para reconhecer o pedido.</summary>
+/// <summary>Uma linha de "Meus pedidos": o bastante para reconhecer o pedido, e quantas propostas há para comparar.</summary>
 public sealed record OrderSummaryView(
     Guid Id,
     string Status,
@@ -27,6 +27,7 @@ public sealed record OrderSummaryView(
     string City,
     string State,
     OrderScheduleView Schedule,
+    int Proposals,
     DateTimeOffset CreatedAt);
 
 /// <summary>O serviço pedido, com os nomes de quando o pedido foi feito.</summary>
@@ -77,6 +78,9 @@ internal static class OrderCodes
         => timing is not null && Timings.TryGetValue(timing, out var when)
             ? OrderSchedule.Create(when, date, period is not null && Periods.TryGetValue(period, out var part) ? part : null, now)
             : null;
+
+    /// <summary>Um dia e um período conferidos pela mesma regra; nulo se não servem.</summary>
+    public static OrderSchedule? DayOf(DateOnly? date, string? period, DateTimeOffset now) => ScheduleOf("date", date, period, now);
 }
 
 internal static class OrderViews
@@ -86,7 +90,7 @@ internal static class OrderViews
             order.Id,
             OrderCodes.Of(order.Status),
             ServiceOf(order),
-            [.. order.Answers.Select(answer => new OrderAnswerView(answer.Question, answer.Values, answer.Common))],
+            AnswersOf(order),
             new OrderAddressView(
                 order.Address.PostalCode,
                 order.Address.Street,
@@ -101,7 +105,7 @@ internal static class OrderViews
             order.CreatedAt,
             order.CancelledAt);
 
-    public static OrderSummaryView SummaryOf(Order order)
+    public static OrderSummaryView SummaryOf(Order order, int proposals)
         => new(
             order.Id,
             OrderCodes.Of(order.Status),
@@ -110,11 +114,15 @@ internal static class OrderViews
             order.Address.City,
             order.Address.State,
             ScheduleOf(order),
+            proposals,
             order.CreatedAt);
 
-    private static OrderServiceView ServiceOf(Order order) => new(order.CategoryName, order.ServiceName, order.CategoryIcon);
+    public static IReadOnlyList<OrderAnswerView> AnswersOf(Order order)
+        => [.. order.Answers.Select(answer => new OrderAnswerView(answer.Question, answer.Values, answer.Common))];
 
-    private static OrderScheduleView ScheduleOf(Order order)
+    public static OrderServiceView ServiceOf(Order order) => new(order.CategoryName, order.ServiceName, order.CategoryIcon);
+
+    public static OrderScheduleView ScheduleOf(Order order)
         => new(
             OrderCodes.Of(order.Schedule.Timing),
             order.Schedule.Date,

@@ -10,6 +10,7 @@ import { CatalogStore } from '../../core/catalog/catalog.store';
 import { ServiceChoice } from '../../core/catalog/service-choice';
 import { Problem, ProblemCodes, toProblem } from '../../core/http/problem';
 import { CalendarDay } from '../../shared/util/calendar-day';
+import { CONTACT_PROBLEM, hasContact } from '../../shared/util/contact-details';
 import { PhotoFiles } from '../../shared/util/photo-files';
 import { postalCodeDigits } from '../../shared/util/postal-code';
 import { OrderPhotosTray } from './order-photos-tray';
@@ -36,12 +37,20 @@ type Answers = Readonly<Record<string, readonly string[]>>;
 const SEND_FAILED =
   'Não conseguimos enviar o seu pedido agora. Confira sua conexão e tente de novo.';
 
+const UNANSWERED: Readonly<Record<CatalogQuestion['kind'], string>> = {
+  one: 'Escolha uma resposta.',
+  many: 'Escolha uma resposta.',
+  number: 'Diga quantos.',
+  text: 'Escreva a resposta.',
+};
+
 /** O que dizer de cada recusa do servidor que a tela não tinha como saber antes. */
 const REFUSALS: Readonly<Record<string, string>> = {
   [ProblemCodes.orderServiceUnavailable]:
     'Este serviço não está mais disponível. Escolha outro e envie.',
   [ProblemCodes.orderAnswersInvalid]:
     'As perguntas deste serviço mudaram. Confira as respostas e envie de novo.',
+  [ProblemCodes.orderHasContact]: CONTACT_PROBLEM,
   [ProblemCodes.orderScheduleInvalid]: 'A data escolhida não serve mais. Escolha outra.',
   [ProblemCodes.orderPhotosInvalid]:
     'Não conseguimos ler uma das fotos. Tire e escolha outra, ou envie sem ela.',
@@ -126,11 +135,15 @@ export class OrderDraft {
     }
     return this.tried() ? this.missingPlace() : null;
   });
-  readonly descriptionProblem = computed(() =>
-    this.tried() && this.shortDescription()
-      ? 'Conte um pouco mais, com pelo menos 10 letras.'
-      : null,
-  );
+  readonly descriptionProblem = computed(() => {
+    if (!this.tried()) {
+      return null;
+    }
+    if (this.shortDescription()) {
+      return 'Conte um pouco mais, com pelo menos 10 letras.';
+    }
+    return hasContact(this.description()) ? CONTACT_PROBLEM : null;
+  });
   readonly timingProblem = computed(() =>
     this.tried() && this.timing() === null ? 'Escolha quando.' : null,
   );
@@ -167,13 +180,13 @@ export class OrderDraft {
   });
   private readonly missing = computed(() => {
     const unanswered = [...this.ownQuestions(), ...this.commonQuestions()].filter(
-      (question) => question.required && this.answerOf(question).length === 0,
+      (question) => this.problemOf(question) !== null,
     ).length;
     const others = [
       this.service() === null,
       this.questionsFailed(),
       this.search.failure() !== null || this.missingPlace() !== null,
-      this.shortDescription(),
+      this.shortDescription() || hasContact(this.description()),
       this.tray.problem() !== null,
       this.timing() === null || (this.timing() === 'date' && this.date() === null),
     ].filter(Boolean).length;
@@ -277,17 +290,7 @@ export class OrderDraft {
   }
 
   questionProblem(question: CatalogQuestion): string | null {
-    if (!this.tried() || !question.required || this.answerOf(question).length > 0) {
-      return null;
-    }
-    switch (question.kind) {
-      case 'number':
-        return 'Diga quantos.';
-      case 'text':
-        return 'Escreva a resposta.';
-      default:
-        return 'Escolha uma resposta.';
-    }
+    return this.tried() ? this.problemOf(question) : null;
   }
 
   chooseTiming(timing: OrderTiming): void {
@@ -322,6 +325,14 @@ export class OrderDraft {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private problemOf(question: CatalogQuestion): string | null {
+    const answer = this.answerOf(question).at(0);
+    if (answer === undefined) {
+      return question.required ? UNANSWERED[question.kind] : null;
+    }
+    return question.kind === 'text' && hasContact(answer) ? CONTACT_PROBLEM : null;
   }
 
   private async ask(service: string | null): Promise<void> {

@@ -43,6 +43,7 @@ public static class MarketplaceModuleExtensions
         services.TryAddScoped<ICatalogRepository, CatalogRepository>();
         services.TryAddScoped<IWaitingListRepository, WaitingListRepository>();
         services.TryAddScoped<IOrderRepository, OrderRepository>();
+        services.TryAddScoped<IProposalRepository, ProposalRepository>();
         services.TryAddSingleton<IMunicipalityDirectory, IbgeMunicipalityDirectory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 

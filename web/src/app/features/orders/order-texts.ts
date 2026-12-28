@@ -1,5 +1,12 @@
-import { BRASILIA, dayAndMonth, dayOf, sayDay } from '../../shared/util/calendar-day';
-import { DayPeriod, OrderSchedule, OrderService, OrderStatus, OrderTiming } from './order.models';
+import { BRASILIA, CalendarDay, dayAndMonth, dayOf, sayDay } from '../../shared/util/calendar-day';
+import {
+  DayPeriod,
+  OrderAnswer,
+  OrderSchedule,
+  OrderService,
+  OrderStatus,
+  OrderTiming,
+} from './order.models';
 
 export const TIMINGS: readonly {
   readonly value: OrderTiming;
@@ -37,13 +44,17 @@ export const placeText = (place: {
   readonly state: string;
 }): string => `${place.neighborhood}, ${place.city}, ${place.state}`;
 
-/** "O quanto antes", "Sou flexível" ou "Ter, 5 de janeiro · qualquer horário". */
-export function scheduleText({ timing, date, period }: OrderSchedule): string {
-  if (date === null) {
-    return TIMINGS.find(({ value }) => value === timing)?.title ?? '';
-  }
+/** "Ter, 5 de janeiro · manhã". */
+export function dayText(date: CalendarDay, period: DayPeriod | null): string {
   const part = PERIODS.find(({ value }) => value === period)?.label.toLocaleLowerCase('pt-BR');
   return part ? `${sayDay(date)} · ${part}` : sayDay(date);
+}
+
+/** "O quanto antes", "Sou flexível" ou "Ter, 5 de janeiro · qualquer horário". */
+export function scheduleText({ timing, date, period }: OrderSchedule): string {
+  return date === null
+    ? (TIMINGS.find(({ value }) => value === timing)?.title ?? '')
+    : dayText(date, period);
 }
 
 const time = new Intl.DateTimeFormat('pt-BR', {
@@ -57,4 +68,35 @@ const time = new Intl.DateTimeFormat('pt-BR', {
 export function momentText(iso: string): string {
   const instant = new Date(iso);
   return `${dayAndMonth(dayOf(instant))}, às ${time.format(instant).replace(':', 'h')}`;
+}
+
+/** Uma linha do pedido aberto: o nome do que é e o texto. */
+export interface OrderRow {
+  readonly name: string;
+  readonly text: string;
+}
+
+/**
+ * O pedido na ordem em que a pessoa o preencheu: as perguntas do serviço, o endereço (só quem pediu o vê), as perguntas de
+ * todos, a descrição e quando.
+ */
+export function orderRows(
+  order: {
+    readonly answers: readonly OrderAnswer[];
+    readonly description: string;
+    readonly schedule: OrderSchedule;
+  },
+  where: OrderRow | null,
+): readonly OrderRow[] {
+  const answers = (common: boolean): readonly OrderRow[] =>
+    order.answers
+      .filter((answer) => answer.common === common)
+      .map(({ question, values }) => ({ name: question, text: values.join(', ') }));
+  return [
+    ...answers(false),
+    ...(where ? [where] : []),
+    ...answers(true),
+    { name: 'Descrição', text: order.description },
+    { name: 'Quando', text: scheduleText(order.schedule) },
+  ];
 }

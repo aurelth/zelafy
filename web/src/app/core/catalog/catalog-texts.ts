@@ -15,6 +15,7 @@ export interface ChosenCategory<T extends NamedCategory> {
 }
 
 const list = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
+const either = new Intl.ListFormat('pt-BR', { type: 'disjunction' });
 
 /** "Blumenau, Itapema e Itajaí". */
 export const joinNames = (names: readonly string[]): string => list.format(names);
@@ -57,8 +58,12 @@ export function cityLabels(cities: readonly CatalogCity[]): readonly string[] {
   return cities.map((city) => (plain ? city.name : `${city.name}, ${city.state}`));
 }
 
-/** As cidades no meio de uma frase: "Blumenau e Itajaí" ou, com outro estado, "Blumenau (SC) e Curitiba (PR)". */
-export function citiesInSentence(cities: readonly CatalogCity[]): string {
+/**
+ * As cidades no meio de uma frase: "Blumenau e Itajaí" (ou "Blumenau ou Itajaí") ou, com outro estado, "Blumenau (SC) e
+ * Curitiba (PR)".
+ */
+export function citiesInSentence(cities: readonly CatalogCity[], last: 'e' | 'ou' = 'e'): string {
   const plain = onlyInSantaCatarina(cities);
-  return joinNames(cities.map((city) => (plain ? city.name : `${city.name} (${city.state})`)));
+  const names = cities.map((city) => (plain ? city.name : `${city.name} (${city.state})`));
+  return (last === 'e' ? list : either).format(names);
 }

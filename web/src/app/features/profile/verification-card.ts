@@ -70,8 +70,7 @@ const VIEWS: Readonly<Record<VerificationStatus, View>> = {
     chipStroke: 2,
     chipLabel: 'Documento verificado',
     title: 'Você foi aprovado',
-    // Ainda não há painel do profissional: "Em breve" até a Etapa dos pedidos existir.
-    action: { label: 'Ir para o painel', link: '/em-breve' },
+    action: { label: 'Ir para o painel', link: '/painel' },
   },
   'needs-adjustment': {
     card: `${CARD} border-danger bg-surface border-[1.5px]`,

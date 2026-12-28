@@ -113,9 +113,9 @@ describe('VerificationCard', () => {
       expect(chip(page).classList.contains('text-on-verified')).toBe(true);
     });
 
-    it('has "Ir para o painel", which goes to "Em breve" while there is no panel', () => {
+    it('has "Ir para o painel", which goes to the panel of the professional', () => {
       expect(textOf(action(page)!)).toBe('Ir para o painel');
-      expect(action(page)!.getAttribute('href')).toBe('/em-breve');
+      expect(action(page)!.getAttribute('href')).toBe('/painel');
     });
   });
 

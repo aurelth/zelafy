@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { chosenCategories, cityLabels } from '../../core/catalog/catalog-texts';
 import { CatalogStore } from '../../core/catalog/catalog.store';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
 import { Button } from '../../shared/ui/button/button';
 import { Icon } from '../../shared/ui/icon/icon';
+import { TagList } from '../../shared/ui/tag-list/tag-list';
+import { cityTags, serviceTags } from './professional-tags';
 
 /**
  * "Seu perfil de profissional" (desenho aprovado em 2026-12-15): o que o profissional escolheu no passo 1, como
@@ -15,7 +16,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 @Component({
   selector: 'zf-professional-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon, RouterLink, TagList],
   host: { class: 'block' },
   template: `
     <section
@@ -52,32 +53,14 @@ import { Icon } from '../../shared/ui/icon/icon';
           <h3 class="text-ink-muted m-0 text-[13px] leading-[normal] font-bold tracking-normal">
             Serviços
           </h3>
-          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-            @for (service of services(); track service.category.code) {
-              <li
-                class="bg-surface-soft text-ink flex min-h-9 items-center gap-2 rounded-xl px-3 py-1.5 text-sm leading-[1.35] font-bold"
-              >
-                <zf-icon [name]="service.category.icon" [size]="18" class="text-link" />
-                {{ service.label }}
-              </li>
-            }
-          </ul>
+          <zf-tag-list [tags]="services()" />
         </div>
 
         <div class="flex flex-col gap-2">
           <h3 class="text-ink-muted m-0 text-[13px] leading-[normal] font-bold tracking-normal">
             Cidades
           </h3>
-          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
-            @for (city of cities(); track city) {
-              <li
-                class="bg-surface-soft text-ink flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-bold"
-              >
-                <zf-icon name="pin" [size]="18" class="text-link" />
-                {{ city }}
-              </li>
-            }
-          </ul>
+          <zf-tag-list [tags]="cities()" />
         </div>
 
         @if (about(); as text) {
@@ -109,10 +92,10 @@ export class ProfessionalCard {
   private readonly catalog = inject(CatalogStore);
 
   protected readonly services = computed(() =>
-    chosenCategories(this.catalog.categories(), this.profile().services),
+    serviceTags(this.catalog.categories(), this.profile().services),
   );
   protected readonly cities = computed(() =>
-    cityLabels(this.catalog.cities().filter((city) => this.profile().cities.includes(city.code))),
+    cityTags(this.catalog.cities(), this.profile().cities),
   );
   protected readonly about = computed(() => this.profile().about.trim());
 

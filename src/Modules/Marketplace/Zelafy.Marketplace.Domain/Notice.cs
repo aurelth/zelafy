@@ -11,10 +11,17 @@ public enum NoticeKind
 
     /// <summary>O Zelafy chegou à cidade em cuja lista de espera a pessoa estava.</summary>
     CityOpened,
+
+    /// <summary>Um pedido novo de um serviço que o profissional faz, numa cidade que ele atende.</summary>
+    NewOrder,
+
+    /// <summary>O pedido da pessoa recebeu a primeira proposta.</summary>
+    FirstProposal,
 }
 
 /// <summary>
-/// Um aviso por SMS: a decisão sobre os documentos ou a chegada do Zelafy à cidade de quem esperava. Nasce na mesma
+/// Um aviso por SMS: a decisão sobre os documentos, a chegada do Zelafy à cidade de quem esperava, um pedido novo para o
+/// profissional ou a primeira proposta para o cliente. Nasce na mesma
 /// transação do que ele conta (por isso nunca há decisão sem aviso, nem aviso sem decisão) e é enviado depois, fora da
 /// transação: o SMS que falha não desfaz nada, e o aviso é repetido algumas vezes (<see cref="MaxAttempts"/>) com intervalos crescentes antes de se desistir dele.
 /// Um aviso nunca é enviado duas vezes por causa de pressa: cada tentativa é reservada antes do envio.
@@ -23,6 +30,9 @@ public sealed class Notice
 {
     /// <summary>Quantas vezes se tenta enviar o SMS antes de desistir.</summary>
     public const int MaxAttempts = 3;
+
+    /// <summary>De quantos pedidos novos um profissional é avisado por dia; os outros ele vê no painel.</summary>
+    public const int MaxNewOrdersPerDay = 3;
 
     /// <summary>A espera depois da primeira tentativa que falhou.</summary>
     public static readonly TimeSpan FirstRetryDelay = TimeSpan.FromMinutes(1);
@@ -35,6 +45,7 @@ public sealed class Notice
         Guid userId,
         NoticeKind kind,
         int? ibgeCode,
+        Guid? orderId,
         DateTimeOffset createdAt,
         int attempts,
         DateTimeOffset? lastAttemptAt,
@@ -45,6 +56,7 @@ public sealed class Notice
         UserId = userId;
         Kind = kind;
         IbgeCode = ibgeCode;
+        OrderId = orderId;
         CreatedAt = createdAt;
         Attempts = attempts;
         LastAttemptAt = lastAttemptAt;
@@ -61,6 +73,9 @@ public sealed class Notice
 
     /// <summary>A cidade do aviso <see cref="NoticeKind.CityOpened"/>; nulo nos outros.</summary>
     public int? IbgeCode { get; }
+
+    /// <summary>O pedido dos avisos <see cref="NoticeKind.NewOrder"/> e <see cref="NoticeKind.FirstProposal"/>; nulo nos outros.</summary>
+    public Guid? OrderId { get; }
 
     public DateTimeOffset CreatedAt { get; }
 
@@ -82,19 +97,22 @@ public sealed class Notice
     public bool IsOutOfAttempts => Attempts >= MaxAttempts;
 
     /// <summary>O aviso de uma decisão sobre os documentos.</summary>
-    public static Notice Create(Guid userId, NoticeKind kind, DateTimeOffset now) => New(userId, kind, ibgeCode: null, now);
+    public static Notice Create(Guid userId, NoticeKind kind, DateTimeOffset now) => New(userId, kind, null, null, now);
 
     /// <summary>O aviso de que o Zelafy chegou à cidade.</summary>
-    public static Notice ForOpenCity(Guid userId, int ibgeCode, DateTimeOffset now) => New(userId, NoticeKind.CityOpened, ibgeCode, now);
+    public static Notice ForOpenCity(Guid userId, int ibgeCode, DateTimeOffset now) => New(userId, NoticeKind.CityOpened, ibgeCode, null, now);
 
-    private static Notice New(Guid userId, NoticeKind kind, int? ibgeCode, DateTimeOffset now)
+    /// <summary>O aviso de um pedido: <see cref="NoticeKind.NewOrder"/> ou <see cref="NoticeKind.FirstProposal"/>.</summary>
+    public static Notice ForOrder(Guid userId, NoticeKind kind, Guid orderId, DateTimeOffset now) => New(userId, kind, null, orderId, now);
+
+    private static Notice New(Guid userId, NoticeKind kind, int? ibgeCode, Guid? orderId, DateTimeOffset now)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("O aviso precisa de uma pessoa.", nameof(userId));
         }
 
-        return new Notice(Guid.CreateVersion7(now), userId, kind, ibgeCode, now, 0, null, null, null);
+        return new Notice(Guid.CreateVersion7(now), userId, kind, ibgeCode, orderId, now, 0, null, null, null);
     }
 
     /// <summary>A espera depois de <paramref name="attemptsMade"/> tentativas que falharam.</summary>

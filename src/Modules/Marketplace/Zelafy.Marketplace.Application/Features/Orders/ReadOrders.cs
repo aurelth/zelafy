@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Application.Orders;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Cqrs;
 using Zelafy.SharedKernel.Images;
 using Zelafy.SharedKernel.Results;
@@ -20,14 +21,20 @@ public sealed record GetOrderPhotoQuery(Guid ClientId, Guid OrderId, int Positio
 /// <summary>A foto aberta para leitura. Quem recebe é dono do fluxo e o descarta.</summary>
 public sealed record OrderPhotoContent(Stream Content, string ContentType);
 
-internal sealed class ListOrdersHandler(IOrderRepository orders) : IQueryHandler<ListOrdersQuery, IReadOnlyList<OrderSummaryView>>
+internal sealed class ListOrdersHandler(IOrderRepository orders, IProposalRepository proposals, TimeProvider time) : IQueryHandler<ListOrdersQuery, IReadOnlyList<OrderSummaryView>>
 {
     /// <summary>Muito além do que uma pessoa pede em anos: é só um teto para a consulta.</summary>
     internal const int Limit = 200;
 
     public async Task<Result<IReadOnlyList<OrderSummaryView>>> Handle(ListOrdersQuery query, CancellationToken cancellationToken)
-        => Result.Success<IReadOnlyList<OrderSummaryView>>(
-            [.. (await orders.List(query.ClientId, Limit, cancellationToken)).Select(OrderViews.SummaryOf)]);
+    {
+        var listed = await orders.List(query.ClientId, Limit, cancellationToken);
+        var open = listed.Where(order => order.Status == OrderStatus.Open).Select(order => order.Id).ToList();
+        var offered = (await proposals.ListOffered(open, time.GetUtcNow(), cancellationToken)).ToLookup(proposal => proposal.OrderId);
+
+        return Result.Success<IReadOnlyList<OrderSummaryView>>(
+            [.. listed.Select(order => OrderViews.SummaryOf(order, offered[order.Id].Count()))]);
+    }
 }
 
 internal sealed class GetOrderHandler(IOrderRepository orders) : IQueryHandler<GetOrderQuery, OrderView>
@@ -42,13 +49,23 @@ internal sealed class GetOrderPhotoHandler(IOrderRepository orders, IFileStorage
     : IQueryHandler<GetOrderPhotoQuery, OrderPhotoContent>
 {
     public async Task<Result<OrderPhotoContent>> Handle(GetOrderPhotoQuery query, CancellationToken cancellationToken)
-    {
-        if (await orders.Find(query.ClientId, query.OrderId, cancellationToken) is not { } order)
-        {
-            return MarketplaceErrors.OrderNotFound;
-        }
+        => await orders.Find(query.ClientId, query.OrderId, cancellationToken) is { } order
+            ? await orders.OpenPhoto(storage, logger, order.Id, query.Position, cancellationToken)
+            : MarketplaceErrors.OrderNotFound;
+}
 
-        var photo = (await orders.ListPhotos(order.Id, cancellationToken)).SingleOrDefault(candidate => candidate.Position == query.Position);
+internal static class OrderPhotoFiles
+{
+    /// <summary>A foto do pedido, pela posição. Quem chama já conferiu que a pessoa pode ver o pedido.</summary>
+    public static async Task<Result<OrderPhotoContent>> OpenPhoto(
+        this IOrderRepository orders,
+        IFileStorage storage,
+        ILogger logger,
+        Guid orderId,
+        int position,
+        CancellationToken cancellationToken)
+    {
+        var photo = (await orders.ListPhotos(orderId, cancellationToken)).SingleOrDefault(candidate => candidate.Position == position);
         if (photo is null)
         {
             return MarketplaceErrors.OrderPhotoUnavailable;

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Zelafy.Identity.Application.Contracts;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.Marketplace.Application.Notices;
@@ -12,6 +13,7 @@ internal sealed class NoticeDispatcher(
     IWaitingListRepository waitingList,
     ICatalogRepository catalog,
     IMunicipalityDirectory municipalities,
+    IProposalRepository proposals,
     IUserTextMessages messages,
     TimeProvider time,
     ILogger<NoticeDispatcher> logger) : INoticeDispatcher
@@ -121,8 +123,29 @@ internal sealed class NoticeDispatcher(
                 : null;
         }
 
+        if (notice.OrderId is { } orderId)
+        {
+            return await TextOfOrder(notice.Kind, orderId, cancellationToken);
+        }
+
         var profile = await profiles.Find(notice.UserId, cancellationToken);
         return StillApplies(profile, notice.Kind) ? NoticeTexts.For(notice.Kind) : null;
+    }
+
+    private async Task<string?> TextOfOrder(NoticeKind kind, Guid orderId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var order = await proposals.FindOrder(orderId, cancellationToken);
+        return kind switch
+        {
+            NoticeKind.NewOrder when order?.TakesProposals(now) == true
+                => NoticeTexts.NewOrder(order.Address.City, order.CategoryName, order.ServiceName),
+
+            // Retirada antes de o SMS sair: não há o que comparar.
+            NoticeKind.FirstProposal when order?.Status == OrderStatus.Open && (await proposals.ListOffered([orderId], now, cancellationToken)).Count > 0
+                => NoticeTexts.FirstProposal(order.CategoryName),
+            _ => null,
+        };
     }
 
     /// <summary>Se o cadastro ainda está como estava quando o aviso nasceu (o aprovado fica aprovado; o ajuste, até a pessoa mandar de novo).</summary>

@@ -15,7 +15,7 @@ import { OrdersApi } from './orders.api';
 /** O que a página de um pedido deixa na navegação ao voltar depois de cancelar. */
 export const CANCELLED_STATE = { cancelled: true } as const;
 
-/** "Meus pedidos" (desenho aprovado em 2026-12-28): os abertos e os encerrados, do mais novo para o mais antigo. */
+/** "Meus pedidos" (desenho aprovado em 2026-12-28): os abertos e os encerrados, do mais novo para o mais antigo, e o atalho para pedir de novo. */
 @Component({
   selector: 'zf-my-orders-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,9 +28,21 @@ export const CANCELLED_STATE = { cancelled: true } as const;
     <main
       class="mx-auto flex w-full max-w-[768px] flex-1 flex-col gap-3.5 px-5 pt-3 md:gap-5 md:px-6 md:pt-10 md:pb-16"
     >
-      <h1 class="m-0 flex min-h-[46px] items-center text-[22px] leading-[1.15] md:text-4xl">
-        Meus pedidos
-      </h1>
+      <div class="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between md:gap-4">
+        <h1 class="m-0 flex min-h-[46px] items-center text-[22px] leading-[1.15] md:text-4xl">
+          Meus pedidos
+        </h1>
+        @if (orders()?.length !== 0) {
+          <a
+            zfButton
+            routerLink="/pedir"
+            class="gap-2 rounded-[14px] font-extrabold md:h-[50px] md:w-auto md:px-5"
+          >
+            <zf-icon name="plus" [strokeWidth]="2.4" />
+            Pedir orçamentos
+          </a>
+        }
+      </div>
       @if (cancelled) {
         <p
           role="status"
@@ -55,7 +67,7 @@ export const CANCELLED_STATE = { cancelled: true } as const;
                   <zf-icon [name]="order.service.icon" [size]="22" />
                 </span>
                 <span class="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <zf-order-status-chip [status]="order.status" />
+                  <zf-order-status-chip [status]="order.status" [proposals]="order.proposals" />
                   <span
                     class="text-[17px] leading-[1.3] font-extrabold tracking-[-0.02em] break-words"
                     >{{ service(order.service) }}</span
@@ -87,9 +99,7 @@ export const CANCELLED_STATE = { cancelled: true } as const;
                 Conte o que precisa e receba propostas de profissionais verificados da sua cidade.
               </p>
             </div>
-            <a zfButton="primary" routerLink="/pedir" class="h-14 font-extrabold">
-              Pedir orçamentos
-            </a>
+            <a zfButton routerLink="/pedir" class="h-14 font-extrabold"> Pedir orçamentos </a>
           </section>
         }
       } @else if (failed()) {
