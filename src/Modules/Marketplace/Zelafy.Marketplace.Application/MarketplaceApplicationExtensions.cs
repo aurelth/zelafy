@@ -16,7 +16,7 @@ public static class MarketplaceApplicationExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddScoped<IVerificationNoticeDispatcher, VerificationNoticeDispatcher>();
+        services.TryAddScoped<INoticeDispatcher, NoticeDispatcher>();
 
         return services.AddCqrs(typeof(MarketplaceApplicationExtensions).Assembly);
     }

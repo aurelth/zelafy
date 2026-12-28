@@ -1,4 +1,5 @@
 using Zelafy.Marketplace.Application.Abstractions;
+using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Domain.Catalog;
 
 namespace Zelafy.Marketplace.Application.Catalog;
@@ -25,9 +26,17 @@ public sealed record AdminCategoryView(
 public sealed record AdminServiceView(string Code, string Name, bool Active, IReadOnlyList<QuestionView> Questions);
 
 /// <summary>Uma pergunta. O <paramref name="Kind"/> é um código estável: <c>one</c>, <c>many</c>, <c>number</c> ou <c>text</c>.</summary>
-public sealed record QuestionView(Guid Id, string Text, string Kind, bool Required, IReadOnlyList<string> Options);
+public sealed record QuestionView(Guid Id, string Text, string Kind, bool Required, IReadOnlyList<string> Options)
+{
+    internal static QuestionView Of(CatalogQuestion question)
+        => new(question.Id, question.Text, QuestionKinds.CodeOf(question.Kind), question.IsRequired, question.Options);
+}
 
-public sealed record AdminCityView(string Code, string Name, string State, bool Active, int Professionals);
+/// <summary>
+/// Uma cidade. <paramref name="Waiting"/> é quantas pessoas estão na lista de espera dela, e <paramref name="OpeningText"/>, o
+/// SMS que elas recebem quando ela for ligada.
+/// </summary>
+public sealed record AdminCityView(string Code, string Name, string State, bool Active, int Professionals, int Waiting, string OpeningText);
 
 /// <summary>Monta a <see cref="AdminCatalogView"/> a partir do banco: um lugar só para a consulta e para todos os comandos.</summary>
 internal static class AdminCatalogViews
@@ -37,7 +46,7 @@ internal static class AdminCatalogViews
         var catalog = await repository.LoadServices(cancellationToken);
         var questions = (await repository.LoadQuestions(cancellationToken)).ToLookup(question => question.ServiceCode);
         var cities = await repository.LoadCities(cancellationToken);
-        var usage = await repository.CountProfessionals(cancellationToken);
+        var usage = await repository.CountUsage(cancellationToken);
 
         return new AdminCatalogView(
             [.. catalog.Categories.Select(category => new AdminCategoryView(
@@ -48,12 +57,10 @@ internal static class AdminCatalogViews
                 category.IsActive,
                 usage.Categories.GetValueOrDefault(category.Code),
                 [.. catalog.ServicesOf(category).Select(service => new AdminServiceView(
-                    service.Code, service.Name, service.IsActive, [.. questions[service.Code].Select(ViewOf)]))]))],
-            [.. questions[null].Select(ViewOf)],
+                    service.Code, service.Name, service.IsActive, [.. questions[service.Code].Select(QuestionView.Of)]))]))],
+            [.. questions[null].Select(QuestionView.Of)],
             [.. cities.Select(city => new AdminCityView(
-                city.Code, city.Name, city.State, city.IsActive, usage.Cities.GetValueOrDefault(city.Code)))]);
+                city.Code, city.Name, city.State, city.IsActive, usage.Cities.GetValueOrDefault(city.Code),
+                usage.Waiting.GetValueOrDefault(city.IbgeCode), NoticeTexts.CityOpened(city.Name)))]);
     }
-
-    private static QuestionView ViewOf(CatalogQuestion question)
-        => new(question.Id, question.Text, QuestionKinds.CodeOf(question.Kind), question.IsRequired, question.Options);
 }

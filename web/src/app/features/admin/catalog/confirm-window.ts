@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { Button } from '../../../shared/ui/button/button';
 import { Overlay } from '../../../shared/ui/overlay/overlay';
 
-/** A janela que confirma antes de desligar algo ou de descartar o que foi escrito (desenho aprovado em 2026-12-26). */
+/**
+ * A janela que confirma antes de desligar algo ou de descartar o que foi escrito (desenho aprovado em 2026-12-26), e antes de
+ * ligar uma cidade que tem gente esperando (2026-12-28). O conteúdo de dentro vai entre o texto e os botões.
+ */
 @Component({
   selector: 'zf-confirm-window',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,6 +17,7 @@ import { Overlay } from '../../../shared/ui/overlay/overlay';
         {{ title() }}
       </h2>
       <p class="text-ink-muted m-0 text-[15px] leading-normal">{{ text() }}</p>
+      <ng-content />
       <div class="flex gap-2.5">
         <button
           type="button"

@@ -10,7 +10,7 @@ using Zelafy.UnitTests.SharedKernel.Cqrs.Behaviors;
 
 namespace Zelafy.UnitTests.Marketplace;
 
-internal sealed class CountingDispatcher : IVerificationNoticeDispatcher
+internal sealed class CountingDispatcher : INoticeDispatcher
 {
     public int Calls;
 
@@ -35,7 +35,7 @@ internal sealed class CountingDispatcher : IVerificationNoticeDispatcher
     }
 }
 
-public class VerificationNoticeWorkerTests
+public class NoticeWorkerTests
 {
     private readonly LogSink _sink = new();
 
@@ -43,19 +43,19 @@ public class VerificationNoticeWorkerTests
 
     private int _scopesCreated;
 
-    private VerificationNoticeWorker Worker(TimeSpan interval)
+    private NoticeWorker Worker(TimeSpan interval)
     {
         var services = new ServiceCollection();
-        services.AddScoped<IVerificationNoticeDispatcher>(_ =>
+        services.AddScoped<INoticeDispatcher>(_ =>
         {
             Interlocked.Increment(ref _scopesCreated);
             return _dispatcher;
         });
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        return new VerificationNoticeWorker(
+        return new NoticeWorker(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Options.Create(new NoticeDispatchOptions { PollInterval = interval }),
-            new RecordingLogger<VerificationNoticeWorker>(_sink));
+            new RecordingLogger<NoticeWorker>(_sink));
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public class NoticeDispatchOptionsTests
 
         ServiceLifetime LifetimeOf<T>() => services.Single(descriptor => descriptor.ServiceType == typeof(T)).Lifetime;
 
-        LifetimeOf<Zelafy.Marketplace.Application.Abstractions.IVerificationNoticeRepository>().Should().Be(ServiceLifetime.Scoped);
-        LifetimeOf<IVerificationNoticeDispatcher>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<Zelafy.Marketplace.Application.Abstractions.INoticeRepository>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<INoticeDispatcher>().Should().Be(ServiceLifetime.Scoped);
     }
 }

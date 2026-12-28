@@ -7,14 +7,14 @@ using Zelafy.Marketplace.Application.Notices;
 namespace Zelafy.Marketplace.Infrastructure.Notices;
 
 /// <summary>
-/// A rotina em segundo plano que manda os avisos por SMS das decisões: a cada <see cref="NoticeDispatchOptions.PollInterval"/>
-/// pede ao <see cref="IVerificationNoticeDispatcher"/> que envie o que está na hora. Uma rodada que falha (o banco fora
+/// A rotina em segundo plano que manda os avisos por SMS: a cada <see cref="NoticeDispatchOptions.PollInterval"/>
+/// pede ao <see cref="INoticeDispatcher"/> que envie o que está na hora. Uma rodada que falha (o banco fora
 /// do ar, por exemplo) é registrada e a próxima tenta de novo; a rotina nunca cai por isso.
 /// </summary>
-internal sealed class VerificationNoticeWorker(
+internal sealed class NoticeWorker(
     IServiceScopeFactory scopes,
     IOptions<NoticeDispatchOptions> options,
-    ILogger<VerificationNoticeWorker> logger) : BackgroundService
+    ILogger<NoticeWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -45,7 +45,7 @@ internal sealed class VerificationNoticeWorker(
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IVerificationNoticeDispatcher>().DispatchDue(cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

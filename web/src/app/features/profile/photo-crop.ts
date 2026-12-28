@@ -12,7 +12,7 @@ import {
   hold,
   zoomStep,
 } from '../../shared/util/zoom-view';
-import { OpenedPhoto } from './photo-files';
+import { OpenedPhoto } from '../../shared/util/photo-files';
 
 /** O diâmetro do círculo na tela, igual no computador e no celular. */
 const CIRCLE = 280;

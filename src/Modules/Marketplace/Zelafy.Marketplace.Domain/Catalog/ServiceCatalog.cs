@@ -44,6 +44,12 @@ public sealed class ServiceCatalog
         return service.IsActive && _categories.Exists(category => category.Code == service.CategoryCode && category.IsActive);
     }
 
+    /// <summary>O serviço daquele código e a categoria dele, se os dois estão ligados; senão, nulo.</summary>
+    public (ServiceCategory Category, CatalogService Service)? FindOffered(string? code)
+        => _services.Find(service => service.Code == code) is { } service && IsOffered(service)
+            ? (_categories.Single(category => category.Code == service.CategoryCode), service)
+            : null;
+
     /// <summary>Os serviços como opções do perfil do profissional, na ordem da tela (categoria por categoria).</summary>
     public IReadOnlyList<CatalogOption> ServiceOptions
         => [.. _categories.SelectMany(ServicesOf).Select(service => new CatalogOption(service.Code, IsOffered(service)))];

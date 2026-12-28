@@ -1,4 +1,5 @@
 import { chosenCategories, cityLabels } from '../../../core/catalog/catalog-texts';
+import { BRASILIA, dayOf } from '../../../shared/util/calendar-day';
 import { formatFileSize } from '../../../shared/util/file-size';
 import { AdminCatalog } from '../catalog/admin-catalog.models';
 import { CaseDocument } from './verification.models';
@@ -7,7 +8,7 @@ import { CaseDocument } from './verification.models';
  * Datas e textos curtos da tela do Admin, como nos quadros aprovados em 2026-12-17. As horas são sempre as de
  * Brasília (o painel é de quem atende o Brasil; assim o mesmo cadastro mostra a mesma hora em qualquer computador).
  */
-export const REVIEW_TIME_ZONE = 'America/Sao_Paulo';
+export const REVIEW_TIME_ZONE = BRASILIA;
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -43,18 +44,10 @@ export function formatDateTime(iso: string): string {
   return `${dateFormat.format(date)} às ${timeFormat.format(date)}`;
 }
 
-/** O dia do calendário de Brasília, como "2026-12-17" (o formato en-CA já vem ano-mês-dia). */
-const dayKey = new Intl.DateTimeFormat('en-CA', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  timeZone: REVIEW_TIME_ZONE,
-});
-
 /** Quantos dias do calendário de Brasília separam as duas datas (ontem às 23h e hoje às 8h: 1 dia). */
 function calendarDaysBetween(earlier: Date, later: Date): number {
-  const [y1, m1, d1] = dayKey.format(earlier).split('-').map(Number);
-  const [y2, m2, d2] = dayKey.format(later).split('-').map(Number);
+  const [y1, m1, d1] = dayOf(earlier).split('-').map(Number);
+  const [y2, m2, d2] = dayOf(later).split('-').map(Number);
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / DAY);
 }
 

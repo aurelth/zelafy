@@ -90,10 +90,10 @@ describe('HowItWorksPage', () => {
       );
     });
 
-    it('closes with a button to ask for quotes, which still goes to "Em breve"', async () => {
+    it('closes with a button to ask for quotes, which goes to the order', async () => {
       const page = await render();
 
-      expect(hrefOf(page, 'Pedir orçamentos')).toBe('/em-breve');
+      expect(hrefOf(page, 'Pedir orçamentos')).toBe('/pedir');
     });
   });
 
@@ -172,14 +172,15 @@ describe('HowItWorksPage', () => {
   });
 
   describe('the closing invitation', () => {
-    it('offers both ways: ask for quotes (still "Em breve") or become a professional', async () => {
+    it('offers both ways: ask for quotes or become a professional', async () => {
       const page = await render();
 
       expect(textOf(page.querySelector('main > section:last-of-type h2')!)).toBe(
         'Pronto para começar?',
       );
       expect(hrefOf(page, 'Quero ser profissional')).toBe('/atender');
-      expect(page.querySelectorAll('main a[href="/em-breve"]').length).toBeGreaterThanOrEqual(2);
+      expect(page.querySelectorAll('main a[href="/pedir"]')).toHaveLength(2);
+      expect(page.querySelectorAll('main a[href="/em-breve"]')).toHaveLength(0);
     });
   });
 

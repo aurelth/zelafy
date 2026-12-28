@@ -1,22 +1,25 @@
 namespace Zelafy.Marketplace.Domain;
 
-/// <summary>O que a pessoa precisa saber da decisão sobre os documentos dela.</summary>
-public enum VerificationNoticeKind
+/// <summary>O que a pessoa precisa saber por SMS.</summary>
+public enum NoticeKind
 {
     /// <summary>A equipe aprovou o cadastro.</summary>
     Approved,
 
     /// <summary>A equipe pediu um ajuste nos documentos.</summary>
     NeedsAdjustment,
+
+    /// <summary>O Zelafy chegou à cidade em cuja lista de espera a pessoa estava.</summary>
+    CityOpened,
 }
 
 /// <summary>
-/// O aviso por SMS de uma decisão sobre os documentos. Nasce na mesma transação da decisão (por isso nunca há decisão
-/// sem aviso, nem aviso sem decisão) e é enviado depois, fora da transação: o SMS que falha não desfaz a decisão, e o
-/// aviso é repetido algumas vezes (<see cref="MaxAttempts"/>) com intervalos crescentes antes de se desistir dele.
+/// Um aviso por SMS: a decisão sobre os documentos ou a chegada do Zelafy à cidade de quem esperava. Nasce na mesma
+/// transação do que ele conta (por isso nunca há decisão sem aviso, nem aviso sem decisão) e é enviado depois, fora da
+/// transação: o SMS que falha não desfaz nada, e o aviso é repetido algumas vezes (<see cref="MaxAttempts"/>) com intervalos crescentes antes de se desistir dele.
 /// Um aviso nunca é enviado duas vezes por causa de pressa: cada tentativa é reservada antes do envio.
 /// </summary>
-public sealed class VerificationNotice
+public sealed class Notice
 {
     /// <summary>Quantas vezes se tenta enviar o SMS antes de desistir.</summary>
     public const int MaxAttempts = 3;
@@ -27,10 +30,11 @@ public sealed class VerificationNotice
     /// <summary>A espera depois de cada tentativa seguinte que falhou.</summary>
     public static readonly TimeSpan LaterRetryDelay = TimeSpan.FromMinutes(5);
 
-    private VerificationNotice(
+    private Notice(
         Guid id,
         Guid userId,
-        VerificationNoticeKind kind,
+        NoticeKind kind,
+        int? ibgeCode,
         DateTimeOffset createdAt,
         int attempts,
         DateTimeOffset? lastAttemptAt,
@@ -40,6 +44,7 @@ public sealed class VerificationNotice
         Id = id;
         UserId = userId;
         Kind = kind;
+        IbgeCode = ibgeCode;
         CreatedAt = createdAt;
         Attempts = attempts;
         LastAttemptAt = lastAttemptAt;
@@ -49,10 +54,13 @@ public sealed class VerificationNotice
 
     public Guid Id { get; }
 
-    /// <summary>Quem recebe o aviso: a pessoa do cadastro.</summary>
+    /// <summary>Quem recebe o aviso.</summary>
     public Guid UserId { get; }
 
-    public VerificationNoticeKind Kind { get; }
+    public NoticeKind Kind { get; }
+
+    /// <summary>A cidade do aviso <see cref="NoticeKind.CityOpened"/>; nulo nos outros.</summary>
+    public int? IbgeCode { get; }
 
     public DateTimeOffset CreatedAt { get; }
 
@@ -64,7 +72,7 @@ public sealed class VerificationNotice
     /// <summary>Quando o provedor aceitou o SMS; nulo enquanto não aceitou.</summary>
     public DateTimeOffset? SentAt { get; private set; }
 
-    /// <summary>Quando se desistiu do aviso (acabaram as tentativas ou a situação do cadastro já mudou); nulo se não se desistiu.</summary>
+    /// <summary>Quando se desistiu do aviso (acabaram as tentativas ou o que ele conta já mudou); nulo se não se desistiu.</summary>
     public DateTimeOffset? GaveUpAt { get; private set; }
 
     /// <summary>Se o aviso ainda precisa ser enviado: nem enviado, nem desistido.</summary>
@@ -73,14 +81,20 @@ public sealed class VerificationNotice
     /// <summary>Se já acabaram as tentativas.</summary>
     public bool IsOutOfAttempts => Attempts >= MaxAttempts;
 
-    public static VerificationNotice Create(Guid userId, VerificationNoticeKind kind, DateTimeOffset now)
+    /// <summary>O aviso de uma decisão sobre os documentos.</summary>
+    public static Notice Create(Guid userId, NoticeKind kind, DateTimeOffset now) => New(userId, kind, ibgeCode: null, now);
+
+    /// <summary>O aviso de que o Zelafy chegou à cidade.</summary>
+    public static Notice ForOpenCity(Guid userId, int ibgeCode, DateTimeOffset now) => New(userId, NoticeKind.CityOpened, ibgeCode, now);
+
+    private static Notice New(Guid userId, NoticeKind kind, int? ibgeCode, DateTimeOffset now)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("O aviso precisa de uma pessoa.", nameof(userId));
         }
 
-        return new VerificationNotice(Guid.CreateVersion7(now), userId, kind, now, 0, null, null, null);
+        return new Notice(Guid.CreateVersion7(now), userId, kind, ibgeCode, now, 0, null, null, null);
     }
 
     /// <summary>A espera depois de <paramref name="attemptsMade"/> tentativas que falharam.</summary>

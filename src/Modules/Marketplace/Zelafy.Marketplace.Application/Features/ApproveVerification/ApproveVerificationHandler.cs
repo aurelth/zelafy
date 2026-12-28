@@ -7,7 +7,7 @@ namespace Zelafy.Marketplace.Application.Features.ApproveVerification;
 
 internal sealed class ApproveVerificationHandler(
     IProfessionalProfileRepository profiles,
-    IVerificationNoticeRepository notices,
+    INoticeRepository notices,
     TimeProvider time)
     : ICommandHandler<ApproveVerificationCommand>
 {
@@ -31,7 +31,7 @@ internal sealed class ApproveVerificationHandler(
         }
 
         await profiles.UpdateVerification(profile, cancellationToken);
-        await notices.Add(VerificationNotice.Create(profile.UserId, VerificationNoticeKind.Approved, now), cancellationToken);
+        await notices.Add(Notice.Create(profile.UserId, NoticeKind.Approved, now), cancellationToken);
         return Result.Success();
     }
 }

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  booleanAttribute,
   input,
   model,
   viewChildren,
@@ -19,15 +20,25 @@ let nextId = 0;
 /**
  * Escolha de uma opção entre poucas, em cartões grandes (o "como você vai usar o Zelafy" do cadastro).
  * É um grupo de botões de opção: setas movem a escolha, Tab entra e sai do grupo uma vez só.
+ *
+ * `compact` é o "Quando?" do pedido (desenho aprovado em 2026-12-28): cartões mais baixos e a bolinha cheia no lugar do
+ * visto. Com `labelledBy`, o nome do grupo é o título que já está na página.
  */
 @Component({
   selector: 'zf-choice-group',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   styleUrl: './choice-group.scss',
-  host: { role: 'radiogroup', '[attr.aria-labelledby]': 'legendId' },
+  host: {
+    role: 'radiogroup',
+    '[class.compact]': 'compact()',
+    '[attr.aria-labelledby]': 'labelledBy() ?? legendId',
+    '[attr.aria-describedby]': 'describedBy()',
+  },
   template: `
-    <span class="legend" [id]="legendId">{{ label() }}</span>
+    @if (labelledBy() === null) {
+      <span class="legend" [id]="legendId">{{ label() }}</span>
+    }
     @for (option of options(); track option.value) {
       <button
         #card
@@ -41,7 +52,7 @@ let nextId = 0;
         (keydown)="onKeydown($event, $index)"
       >
         <span class="dot">
-          @if (isSelected(option)) {
+          @if (isSelected(option) && !compact()) {
             <zf-icon name="check" [size]="14" [strokeWidth]="3" />
           }
         </span>
@@ -57,7 +68,12 @@ export class ChoiceGroup {
   protected readonly legendId = `zf-choice-${nextId++}`;
   private readonly cards = viewChildren<ElementRef<HTMLButtonElement>>('card');
 
-  readonly label = input.required<string>();
+  readonly label = input('');
+  /** O id do título da página que dá nome ao grupo, no lugar de `label`. */
+  readonly labelledBy = input<string | null>(null);
+  /** O id do aviso de erro, para o leitor de tela ligá-lo ao grupo. */
+  readonly describedBy = input<string | null>(null);
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly options = input.required<readonly ChoiceOption[]>();
   readonly value = model<string | null>(null);
 

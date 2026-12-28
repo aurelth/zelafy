@@ -9,4 +9,10 @@ public interface IWaitingListRepository
 
     /// <summary>Põe a pessoa na lista. Se ela já está, não muda nada: vale a data em que entrou.</summary>
     Task Add(WaitingListEntry entry, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tira da lista quem espera por uma cidade que já está ligada e cria o aviso de cada um, numa instrução só: ninguém
+    /// sai da lista sem aviso, nem recebe dois.
+    /// </summary>
+    Task CallOpenCities(DateTimeOffset now, CancellationToken cancellationToken);
 }

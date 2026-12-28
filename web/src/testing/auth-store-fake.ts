@@ -9,6 +9,8 @@ import { CurrentUser } from '../app/core/auth/auth.models';
  */
 export interface AuthStoreFake {
   readonly provider: Provider;
+  /** Em que estado a sessão está: o teste pode trocá-lo (a pessoa entrou, saiu). */
+  readonly status: WritableSignal<AuthStatus>;
   /** Quem entrou: o teste pode trocá-lo, como o AuthStore de verdade faz ao ler a pessoa de novo. */
   readonly user: WritableSignal<CurrentUser | null>;
   readonly signOut: jest.Mock<() => Promise<void>>;
@@ -25,11 +27,12 @@ export function fakeAuthStore(status: AuthStatus, user: CurrentUser | null = nul
   const renewSession = jest.fn<() => Promise<RenewOutcome>>().mockResolvedValue('renewed');
   const expireSession = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
   const current = signal(user);
+  const now = signal(status);
   return {
     provider: {
       provide: AuthStore,
       useValue: {
-        status: signal(status),
+        status: now,
         user: current,
         profileComplete: signal(user?.profileComplete ?? false),
         signOut,
@@ -39,6 +42,7 @@ export function fakeAuthStore(status: AuthStatus, user: CurrentUser | null = nul
         expireSession,
       },
     },
+    status: now,
     user: current,
     signOut,
     loadUser,

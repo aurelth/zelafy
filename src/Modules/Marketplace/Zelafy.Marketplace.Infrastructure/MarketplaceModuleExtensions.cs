@@ -27,21 +27,22 @@ public static class MarketplaceModuleExtensions
 
         services.AddMarketplaceApplication();
 
-        // A rotina que manda os avisos por SMS das decisões (liga e desliga em Marketplace:Notices:PollInterval).
+        // A rotina que manda os avisos por SMS (liga e desliga em Marketplace:Notices:PollInterval).
         services.AddOptions<NoticeDispatchOptions>()
             .Bind(configuration.GetSection(NoticeDispatchOptions.SectionName))
             .ValidateOnStart();
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<NoticeDispatchOptions>, NoticeDispatchOptionsValidator>());
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationNoticeWorker>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, NoticeWorker>());
 
         services.TryAddScoped<MarketplaceDb>();
         services.TryAddScoped<IProfessionalProfileRepository, ProfessionalProfileRepository>();
         services.TryAddScoped<IVerificationDocumentRepository, VerificationDocumentRepository>();
         services.TryAddScoped<IDiscardedDocumentRepository, DiscardedDocumentRepository>();
-        services.TryAddScoped<IVerificationNoticeRepository, VerificationNoticeRepository>();
+        services.TryAddScoped<INoticeRepository, NoticeRepository>();
         services.TryAddScoped<ICatalogRepository, CatalogRepository>();
         services.TryAddScoped<IWaitingListRepository, WaitingListRepository>();
+        services.TryAddScoped<IOrderRepository, OrderRepository>();
         services.TryAddSingleton<IMunicipalityDirectory, IbgeMunicipalityDirectory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 

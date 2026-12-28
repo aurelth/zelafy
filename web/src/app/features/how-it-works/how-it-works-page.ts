@@ -196,7 +196,7 @@ const TRUST_ICONS: readonly (IconName | null)[] = ['shield-check', 'lock', 'shie
           <div class="flex w-full flex-col gap-3 md:w-auto md:flex-row">
             <a
               zfButton="compact"
-              routerLink="/em-breve"
+              routerLink="/pedir"
               class="h-[52px] bg-white px-6 text-[15px] text-[#0c1343]"
             >
               {{ finalCta.clientButton }}

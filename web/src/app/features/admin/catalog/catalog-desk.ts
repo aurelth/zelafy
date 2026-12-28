@@ -107,6 +107,8 @@ export class CatalogDesk {
   readonly questionError = signal<string | null>(null);
   readonly turnOff = signal<TurnOff | null>(null);
   readonly searchingCity = signal(false);
+  /** A cidade que vai ser ligada e tem gente na lista de espera: a tela confirma antes de mandar os SMS. */
+  readonly opening = signal<AdminCity | null>(null);
   /** A janela "Descartar o que você mudou?" está aberta enquanto houver alguém esperando a resposta. */
   readonly discarding = signal<((leave: boolean) => void) | null>(null);
 
@@ -466,7 +468,20 @@ export class CatalogDesk {
       });
       return;
     }
+    if (!city.active && city.waiting > 0) {
+      this.opening.set(city);
+      return;
+    }
     await this.change(change);
+  }
+
+  /** A pessoa confirmou: liga a cidade, e o servidor manda o SMS a quem estava esperando. */
+  async confirmOpening(): Promise<void> {
+    const city = this.opening();
+    if (city !== null) {
+      await this.change(() => this.api.setCityActive(city.code, true));
+      this.opening.set(null);
+    }
   }
 
   /** A pessoa confirmou: desliga e fecha a janela (se falhar, o aviso aparece na tela). */

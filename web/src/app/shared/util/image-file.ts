@@ -12,10 +12,14 @@ export function imageFileProblem(file: File): ImageFileProblem | null {
   return file.size > IMAGE_MAX_BYTES ? 'size' : null;
 }
 
-/** O arquivo escolhido num `<input type="file">`, já limpo para a mesma foto poder ser escolhida de novo. */
-export function takeFile(event: Event): File | null {
+/** Os arquivos escolhidos num `<input type="file">`, já limpo para a mesma foto poder ser escolhida de novo. */
+export function takeFiles(event: Event): readonly File[] {
   const input = event.target as HTMLInputElement;
-  const file = input.files?.item(0) ?? null;
+  const { files } = input;
+  const chosen = Array.from({ length: files?.length ?? 0 }, (_, index) => files?.item(index));
   input.value = '';
-  return file;
+  return chosen.filter((file) => file instanceof File);
 }
+
+/** O mesmo, para um campo de um arquivo só. */
+export const takeFile = (event: Event): File | null => takeFiles(event).at(0) ?? null;

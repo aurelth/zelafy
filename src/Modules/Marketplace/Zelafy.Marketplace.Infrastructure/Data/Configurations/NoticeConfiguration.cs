@@ -4,11 +4,11 @@ using Zelafy.Marketplace.Domain;
 
 namespace Zelafy.Marketplace.Infrastructure.Data.Configurations;
 
-internal sealed class VerificationNoticeConfiguration : IEntityTypeConfiguration<VerificationNotice>
+internal sealed class NoticeConfiguration : IEntityTypeConfiguration<Notice>
 {
-    public void Configure(EntityTypeBuilder<VerificationNotice> notice)
+    public void Configure(EntityTypeBuilder<Notice> notice)
     {
-        notice.ToTable("verification_notices");
+        notice.ToTable("notices");
 
         notice.HasKey(n => n.Id);
         notice.Property(n => n.Id).ValueGeneratedNever();
@@ -19,6 +19,7 @@ internal sealed class VerificationNoticeConfiguration : IEntityTypeConfiguration
         // O tipo é guardado pelo nome (legível em uma consulta e a salvo de a ordem do enum mudar).
         notice.Property(n => n.Kind).HasConversion<string>().HasMaxLength(20).IsRequired();
 
+        notice.Property(n => n.IbgeCode);
         notice.Property(n => n.CreatedAt);
         notice.Property(n => n.Attempts);
         notice.Property(n => n.LastAttemptAt);

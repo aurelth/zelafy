@@ -3,15 +3,12 @@ import { Provider, computed, signal } from '@angular/core';
 import {
   CatalogCategory,
   CatalogCity,
+  CatalogQuestion,
   CatalogService,
   PublicCatalog,
 } from '../app/core/catalog/catalog.models';
 import { CatalogStore } from '../app/core/catalog/catalog.store';
-import {
-  AdminCatalog,
-  AdminCategory,
-  CatalogQuestion,
-} from '../app/features/admin/catalog/admin-catalog.models';
+import { AdminCatalog, AdminCategory } from '../app/features/admin/catalog/admin-catalog.models';
 import { IconName } from '../app/shared/ui/icon/icon';
 
 const services = (category: string, names: Readonly<Record<string, string>>): CatalogService[] =>
@@ -164,6 +161,8 @@ export const ADMIN_CATALOG: AdminCatalog = {
     ...item,
     active: true,
     professionals: item.code === 'blumenau' ? 2 : 0,
+    waiting: 0,
+    openingText: `Zelafy: chegamos a ${item.name}!`,
   })),
 };
 

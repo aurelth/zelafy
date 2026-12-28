@@ -146,7 +146,7 @@ public class DirectLoginTests(DirectLoginFixture fixture) : IClassFixture<Direct
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await using (var scope = fixture.Factory.Services.CreateAsyncScope())
         {
-            (await scope.ServiceProvider.GetRequiredService<IVerificationNoticeDispatcher>().DispatchDue(default)).Should().BeGreaterThanOrEqualTo(1);
+            (await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(default)).Should().BeGreaterThanOrEqualTo(1);
         }
 
         SmsTo(person.Phone).Should().Be(0);

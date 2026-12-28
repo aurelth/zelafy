@@ -135,7 +135,13 @@ describe('verification-format', () => {
     });
 
     it('writes the names of the cities, with the state only when one is outside Santa Catarina', () => {
-      const curitiba = { ...CURITIBA, active: false, professionals: 1 };
+      const curitiba = {
+        ...CURITIBA,
+        active: false,
+        professionals: 1,
+        waiting: 0,
+        openingText: '',
+      };
       const wider = { ...ADMIN_CATALOG, cities: [...ADMIN_CATALOG.cities, curitiba] };
 
       expect(cityNames(wider, ['itajai', 'blumenau'])).toBe('Blumenau · Itajaí');

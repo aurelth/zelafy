@@ -31,7 +31,7 @@ public class AdminDecisionHandlerTests
 
         var notice = _world.Notices.Items.Should().ContainSingle().Subject;
         notice.UserId.Should().Be(VerificationWorld.UserId);
-        notice.Kind.Should().Be(VerificationNoticeKind.Approved);
+        notice.Kind.Should().Be(NoticeKind.Approved);
         notice.CreatedAt.Should().Be(_world.Clock.GetUtcNow());
         notice.IsPending.Should().BeTrue("o SMS sai depois, fora desta transação");
     }
@@ -47,7 +47,7 @@ public class AdminDecisionHandlerTests
         _world.Profile.Status.Should().Be(VerificationStatus.NeedsAdjustment);
         _world.Profile.ReviewNote.Should().Be("A foto da frente ficou desfocada.");
         _world.Profile.ReviewedBy.Should().Be(VerificationWorld.ReviewerId);
-        _world.Notices.Items.Should().ContainSingle().Which.Kind.Should().Be(VerificationNoticeKind.NeedsAdjustment);
+        _world.Notices.Items.Should().ContainSingle().Which.Kind.Should().Be(NoticeKind.NeedsAdjustment);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class AdminDecisionHandlerTests
         await _world.Approve();
 
         _world.Notices.Items.Select(notice => notice.Kind)
-            .Should().Equal(VerificationNoticeKind.NeedsAdjustment, VerificationNoticeKind.Approved);
+            .Should().Equal(NoticeKind.NeedsAdjustment, NoticeKind.Approved);
         _world.Notices.Items.Select(notice => notice.Id).Distinct().Should().HaveCount(2);
     }
 }

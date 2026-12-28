@@ -48,6 +48,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/atender/documents-page').then((m) => m.DocumentsPage),
   },
   {
+    // O pedido é aberto a todos: quem não entrou preenche e só entra na hora de enviar.
+    path: 'pedir',
+    title: 'Pedir orçamentos | Zelafy',
+    canActivate: [homeAccess],
+    loadComponent: () => import('./features/orders/order-page').then((m) => m.OrderPage),
+  },
+  {
+    path: 'meus-pedidos',
+    title: 'Meus pedidos | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/orders/my-orders-page').then((m) => m.MyOrdersPage),
+  },
+  {
+    path: 'meus-pedidos/:id',
+    title: 'Seu pedido | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/orders/my-order-page').then((m) => m.MyOrderPage),
+  },
+  {
     // Para onde volta quem quis entrar na lista de espera sem ter conta aberta: o caminho não leva consulta, porque
     // o "voltar" da tela de entrar só aceita caminho simples.
     path: 'lista-de-espera/:ibge',

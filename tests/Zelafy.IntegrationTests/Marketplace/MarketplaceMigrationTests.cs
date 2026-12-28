@@ -39,7 +39,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'verification_notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'migrations_history')")).Should().Be(10);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'orders', 'order_photos', 'migrations_history')")).Should().Be(12);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -112,7 +112,7 @@ public class MarketplaceMigrationTests
             + "AND constraint_name = 'pk_professional_profiles'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%'")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%' AND table_name <> 'order_photos'")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
     }
 
     [Fact]
@@ -271,20 +271,20 @@ public class MarketplaceMigrationTests
         }
 
         (await Column("professional_profiles", "reviewed_by")).Should().Be(("uuid", "YES", null));
-        (await Column("verification_notices", "id")).Should().Be(("uuid", "NO", null));
-        (await Column("verification_notices", "user_id")).Should().Be(("uuid", "NO", null));
-        (await Column("verification_notices", "kind")).Should().Be(("character varying", "NO", 20));
-        (await Column("verification_notices", "created_at")).Should().Be(("timestamp with time zone", "NO", null));
-        (await Column("verification_notices", "attempts")).Should().Be(("integer", "NO", null));
-        (await Column("verification_notices", "last_attempt_at")).Should().Be(("timestamp with time zone", "YES", null));
-        (await Column("verification_notices", "sent_at")).Should().Be(("timestamp with time zone", "YES", null));
-        (await Column("verification_notices", "gave_up_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("notices", "id")).Should().Be(("uuid", "NO", null));
+        (await Column("notices", "user_id")).Should().Be(("uuid", "NO", null));
+        (await Column("notices", "kind")).Should().Be(("character varying", "NO", 20));
+        (await Column("notices", "created_at")).Should().Be(("timestamp with time zone", "NO", null));
+        (await Column("notices", "attempts")).Should().Be(("integer", "NO", null));
+        (await Column("notices", "last_attempt_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("notices", "sent_at")).Should().Be(("timestamp with time zone", "YES", null));
+        (await Column("notices", "gave_up_at")).Should().Be(("timestamp with time zone", "YES", null));
         (await database.Scalar<long>(
-            "SELECT count(*) FROM pg_indexes WHERE schemaname = 'marketplace' AND tablename = 'verification_notices' "
+            "SELECT count(*) FROM pg_indexes WHERE schemaname = 'marketplace' AND tablename = 'notices' "
             + "AND indexdef LIKE '%WHERE%sent_at IS NULL%gave_up_at IS NULL%'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY' AND table_name = 'verification_notices'")).Should().Be(0, "o aviso aponta para a pessoa só pelo id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name = 'notices'")).Should().Be(0, "o aviso aponta para a pessoa só pelo id");
     }
 
     private const string BeforeTheCatalog = "20261217132136_AddReviewerAndNotices";
@@ -357,5 +357,29 @@ public class MarketplaceMigrationTests
 
         await MigrateTo(database, BeforeTheCatalog);
         (await Services()).Should().Equal("cleaning", "painting");
+    }
+
+    private const string BeforeTheOrders = "20261227004512_AddWaitingList";
+
+    [Fact]
+    public async Task TheNoticesThatExisted_SurviveTheNewName_AndTheWayBack()
+    {
+        await using var database = await TestDatabase.Create();
+        await MigrateTo(database, BeforeTheOrders);
+        var id = Guid.NewGuid();
+        await database.Execute(
+            "INSERT INTO marketplace.verification_notices (id, user_id, kind, created_at, attempts) "
+            + $"VALUES ('{id}', gen_random_uuid(), 'Approved', now(), 2)");
+
+        await Migrate(database);
+        (await database.Scalar<int>($"SELECT attempts FROM marketplace.notices WHERE id = '{id}' AND ibge_code IS NULL")).Should().Be(2);
+        (await database.Scalar<string[]>("SELECT array_agg(indexname::text ORDER BY indexname) FROM pg_indexes WHERE schemaname = 'marketplace' AND tablename = 'notices'"))
+            .Should().Equal("ix_notices_created_at", "pk_notices");
+        await database.Execute(
+            "INSERT INTO marketplace.notices (id, user_id, kind, ibge_code, created_at, attempts) "
+            + "VALUES (gen_random_uuid(), gen_random_uuid(), 'CityOpened', 4204202, now(), 0)");
+
+        await MigrateTo(database, BeforeTheOrders);
+        (await database.Scalar<string[]>("SELECT array_agg(kind::text) FROM marketplace.verification_notices")).Should().Equal("Approved");
     }
 }

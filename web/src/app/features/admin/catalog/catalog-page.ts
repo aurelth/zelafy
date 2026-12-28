@@ -8,6 +8,7 @@ import { Notice } from '../../../shared/ui/notice/notice';
 import { moveAmongTabs } from '../../../shared/util/tab-keys';
 import { AdminShell } from '../verification/admin-shell';
 import { AdminWho } from '../verification/verification-parts';
+import { AdminCity } from './admin-catalog.models';
 import { CATALOG_TABS, CatalogDesk, CatalogTab } from './catalog-desk';
 import { CategoryForm } from './category-form';
 import { CategoryList } from './category-list';
@@ -196,6 +197,24 @@ const ORDER = TABS.map(({ tab }) => tab);
         (confirmed)="desk.confirmTurnOff()"
       />
     }
+    @if (desk.opening(); as city) {
+      <zf-confirm-window
+        keep="Cancelar"
+        confirm="Ligar e avisar"
+        [title]="'Ligar ' + city.name + '?'"
+        [text]="openingText(city)"
+        [busy]="desk.busy()"
+        (kept)="desk.opening.set(null)"
+        (confirmed)="desk.confirmOpening()"
+      >
+        <div class="bg-surface-soft flex flex-col gap-1.5 rounded-[14px] px-4 py-3.5">
+          <span class="text-ink-muted text-xs font-bold">{{
+            city.waiting === 1 ? 'O SMS que ela recebe' : 'O SMS que elas recebem'
+          }}</span>
+          <span class="text-[15px] leading-normal">{{ city.openingText }}</span>
+        </div>
+      </zf-confirm-window>
+    }
     @if (desk.discarding(); as answer) {
       <zf-confirm-window
         title="Descartar o que você mudou?"
@@ -218,6 +237,12 @@ export class CatalogPage {
   protected readonly formOnly = computed(
     () => !this.desk.isWide() && this.desk.selection() !== null,
   );
+
+  protected openingText({ waiting }: AdminCity): string {
+    return waiting === 1
+      ? '1 pessoa está na lista de espera. Ela recebe um SMS, uma vez só.'
+      : `${waiting} pessoas estão na lista de espera. Cada uma recebe um SMS, uma vez só.`;
+  }
 
   /** A guarda da rota pergunta isto antes de sair da tela. */
   canLeave(): Promise<boolean> {

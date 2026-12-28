@@ -58,7 +58,7 @@ internal sealed class InMemoryCatalog : ICatalogRepository
 
     public List<ServedCity> Cities { get; } = [];
 
-    public CatalogUsage Usage { get; set; } = new(new Dictionary<string, int>(), new Dictionary<string, int>());
+    public CatalogUsage Usage { get; set; } = new(new Dictionary<string, int>(), new Dictionary<string, int>(), new Dictionary<int, int>());
 
     public List<string> Calls { get; } = [];
 
@@ -73,7 +73,7 @@ internal sealed class InMemoryCatalog : ICatalogRepository
     public Task<IReadOnlyList<ServedCity>> LoadCities(CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<ServedCity>>([.. Cities]);
 
-    public Task<CatalogUsage> CountProfessionals(CancellationToken cancellationToken) => Task.FromResult(Usage);
+    public Task<CatalogUsage> CountUsage(CancellationToken cancellationToken) => Task.FromResult(Usage);
 
     public Task Save(ServiceCatalog catalog, CancellationToken cancellationToken)
     {

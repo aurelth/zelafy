@@ -49,13 +49,13 @@ internal static partial class MarketplaceLog
     [LoggerMessage(
         EventId = 5007,
         Level = LogLevel.Error,
-        Message = "Desistimos do aviso por SMS ({Kind}) depois de {Attempts} tentativas: a pessoa só verá a decisão ao abrir o Perfil")]
+        Message = "Desistimos do aviso por SMS ({Kind}) depois de {Attempts} tentativas: a pessoa só verá a novidade ao abrir o Zelafy")]
     public static partial void NoticeGivenUp(ILogger logger, string kind, int attempts);
 
     [LoggerMessage(
         EventId = 5008,
         Level = LogLevel.Information,
-        Message = "O aviso por SMS ({Kind}) não vale mais, porque a situação do cadastro já mudou; não foi enviado")]
+        Message = "O aviso por SMS ({Kind}) não vale mais, porque o que ele conta já mudou; não foi enviado")]
     public static partial void NoticeNoLongerApplies(ILogger logger, string kind);
 
     [LoggerMessage(

@@ -10,6 +10,7 @@ using Zelafy.Marketplace.Application.Features.SubmitVerification;
 using Zelafy.Marketplace.Application.Features.UploadVerificationDocument;
 using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Infrastructure.Cities;
 using Zelafy.SharedKernel.Results;
 using Zelafy.TestSupport;
 using Zelafy.UnitTests.SharedKernel.Cqrs.Behaviors;
@@ -32,6 +33,7 @@ internal sealed class VerificationWorld
         Profiles = new InMemoryProfiles(Log);
         Documents = new InMemoryDocuments(Log);
         Messages = new FakeTextMessages();
+        WaitingList = new InMemoryWaitingList(Catalog, Notices);
 
         if (withProfile)
         {
@@ -55,6 +57,10 @@ internal sealed class VerificationWorld
     public LogSink Sink { get; } = new();
 
     public InMemoryNotices Notices { get; } = new();
+
+    public InMemoryCatalog Catalog { get; } = new();
+
+    public InMemoryWaitingList WaitingList { get; }
 
     public FakeDirectory Directory { get; } = new();
 
@@ -106,8 +112,8 @@ internal sealed class VerificationWorld
         => new GetVerificationDocumentHandler(Profiles, Documents, Storage, new RecordingLogger<GetVerificationDocumentHandler>(Sink))
             .Handle(new GetVerificationDocumentQuery(userId ?? UserId, type), default);
 
-    public VerificationNoticeDispatcher Dispatcher()
-        => new(Notices, Profiles, Messages, Clock, new RecordingLogger<VerificationNoticeDispatcher>(Sink));
+    public NoticeDispatcher Dispatcher()
+        => new(Notices, Profiles, WaitingList, Catalog, new IbgeMunicipalityDirectory(), Messages, Clock, new RecordingLogger<NoticeDispatcher>(Sink));
 
     /// <summary>Manda o que está na hora e devolve quantos SMS o provedor aceitou.</summary>
     public Task<int> Dispatch() => Dispatcher().DispatchDue(default);

@@ -146,33 +146,4 @@ public class AddressHandlerTests
         (await new GetWaitingListHandler(Municipalities, _catalog, _waitingList).Handle(new GetWaitingListQuery(Guid.NewGuid(), 1), default))
             .Error.Should().Be(MarketplaceErrors.CityNotFound);
     }
-
-    private sealed class PostalCodesStub : IPostalCodeDirectory
-    {
-        public PostalCodeAddress? Address { get; set; }
-
-        public PostalCodeLookup Outcome { get; set; } = PostalCodeLookup.Unavailable;
-
-        public List<string> Asked { get; } = [];
-
-        public Task<PostalCodeLookup> Find(string postalCode, Func<PostalCodeAddress, bool> isUsable, CancellationToken cancellationToken)
-        {
-            Asked.Add(postalCode);
-            return Task.FromResult(Address is not null && isUsable(Address) ? PostalCodeLookup.Found(Address) : Outcome);
-        }
-    }
-
-    private sealed class InMemoryWaitingList : IWaitingListRepository
-    {
-        public List<WaitingListEntry> Entries { get; } = [];
-
-        public Task<bool> Contains(Guid userId, int ibgeCode, CancellationToken cancellationToken)
-            => Task.FromResult(Entries.Any(entry => entry.UserId == userId && entry.IbgeCode == ibgeCode));
-
-        public Task Add(WaitingListEntry entry, CancellationToken cancellationToken)
-        {
-            Entries.Add(entry);
-            return Task.CompletedTask;
-        }
-    }
 }

@@ -14,7 +14,9 @@ import {
   QUOTES,
   SERVICE_PLACEHOLDERS,
   homeFaq,
+  onHome,
 } from './home-content';
+import { AllServices } from './all-services';
 import { RequestDesk } from './request-desk';
 import { ServicesMissing } from './services-missing';
 
@@ -30,12 +32,21 @@ const TILE_TONES = {
  * cartão de pagamento protegido, as perguntas frequentes, o convite aos profissionais e, só para quem não
  * entrou, o "Conheça o Zelafy" (atalhos para "Como funciona" e "Para profissionais") e o rodapé com o nome e os
  * Termos de Uso e a Política de Privacidade. Tocar numa categoria abre a janela do serviço e
- * do CEP. Os destinos ainda não construídos (busca, sino, pedir orçamentos) levam a "Em breve".
+ * do CEP. Os destinos ainda não construídos (busca, sino) levam a "Em breve".
  */
 @Component({
   selector: 'zf-home-mobile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, LogoLink, RouterLink, ServicesMissing, SiteFooter, ThemeToggle],
+  imports: [
+    AllServices,
+    Button,
+    Icon,
+    LogoLink,
+    RouterLink,
+    ServicesMissing,
+    SiteFooter,
+    ThemeToggle,
+  ],
   host: { class: 'flex flex-col gap-[18px] px-5 pt-5 md:hidden' },
   template: `
     <div class="flex items-center justify-between">
@@ -79,7 +90,7 @@ const TILE_TONES = {
       <zf-services-missing />
     }
     <div class="grid grid-cols-3 gap-2.5">
-      @for (service of catalog.categories(); track service.code) {
+      @for (service of featured(); track service.code) {
         <button
           type="button"
           aria-haspopup="dialog"
@@ -103,6 +114,7 @@ const TILE_TONES = {
         }
       }
     </div>
+    <zf-all-services class="-mt-1 block" />
 
     <!-- Ilustração, não botão: painel chapado, sem borda de cartão, sem seta e sem hover, com a base
          esmaecendo como numa captura de tela. Para o leitor de tela é uma imagem com descrição. -->
@@ -168,7 +180,7 @@ const TILE_TONES = {
         ></div>
       </div>
 
-      <a zfButton="compact" routerLink="/em-breve" class="h-[52px] w-full rounded-[14px]">
+      <a zfButton="compact" routerLink="/pedir" class="h-[52px] w-full rounded-[14px]">
         {{ quotes.cta }}
       </a>
     </section>
@@ -242,6 +254,7 @@ export class HomeMobile {
 
   protected readonly catalog = inject(CatalogStore);
   protected readonly desk = inject(RequestDesk);
+  protected readonly featured = computed(() => onHome(this.catalog.categories()));
   protected readonly placeholders = SERVICE_PLACEHOLDERS;
   protected readonly quotes = QUOTES;
   protected readonly faq = computed(() => homeFaq(this.catalog.cities()));

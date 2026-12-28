@@ -172,7 +172,7 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     public async Task AskingForAnEmptyOrNegativeLimit_IsACallerError()
     {
         var profiles = new ProfessionalProfileRepository(NewProcess());
-        var notices = new VerificationNoticeRepository(NewProcess());
+        var notices = new NoticeRepository(NewProcess());
 
         var emptyQueue = () => profiles.ListByStatus(VerificationStatus.InReview, 0, default);
         var emptyNotices = () => notices.ListDue(T0, 0, default);
@@ -183,9 +183,9 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
 
     // --- Os avisos ---
 
-    private static VerificationNotice WithAttempts(Guid userId, DateTimeOffset createdAt, params DateTimeOffset[] attempts)
+    private static Notice WithAttempts(Guid userId, DateTimeOffset createdAt, params DateTimeOffset[] attempts)
     {
-        var notice = VerificationNotice.Create(userId, VerificationNoticeKind.Approved, createdAt);
+        var notice = Notice.Create(userId, NoticeKind.Approved, createdAt);
         foreach (var at in attempts)
         {
             notice.StartAttempt(at);
@@ -197,9 +197,9 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     [Fact]
     public async Task TheDueNotices_ComeFromTheSameRuleAsTheDomain_OnEveryEdgeOfTheWaits()
     {
-        var notices = new VerificationNoticeRepository(NewProcess());
+        var notices = new NoticeRepository(NewProcess());
         var now = T0.AddHours(1);
-        var all = new List<VerificationNotice>
+        var all = new List<Notice>
         {
             WithAttempts(Guid.NewGuid(), now.AddMinutes(-20)),
             WithAttempts(Guid.NewGuid(), now.AddMinutes(-20), now.AddSeconds(-30)),
@@ -214,7 +214,7 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
         };
         var sent = WithAttempts(Guid.NewGuid(), now.AddMinutes(-20), now.AddMinutes(-10));
         sent.MarkSent(now.AddMinutes(-10));
-        var gaveUp = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.NeedsAdjustment, now.AddMinutes(-20));
+        var gaveUp = Notice.Create(Guid.NewGuid(), NoticeKind.NeedsAdjustment, now.AddMinutes(-20));
         gaveUp.GiveUp(now.AddMinutes(-5));
         all.AddRange([sent, gaveUp]);
         foreach (var notice in all)
@@ -233,10 +233,10 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     [Fact]
     public async Task TheDueNotices_AreOldestFirst_LimitedAndRoundTripEveryField()
     {
-        var notices = new VerificationNoticeRepository(NewProcess());
-        var older = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.NeedsAdjustment, T0);
-        var newer = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0.AddMinutes(1));
-        var newest = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0.AddMinutes(2));
+        var notices = new NoticeRepository(NewProcess());
+        var older = Notice.Create(Guid.NewGuid(), NoticeKind.NeedsAdjustment, T0);
+        var newer = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0.AddMinutes(1));
+        var newest = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0.AddMinutes(2));
         await notices.Add(newest, default);
         await notices.Add(older, default);
         await notices.Add(newer, default);
@@ -246,7 +246,7 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
         listed.Select(notice => notice.Id).Should().Equal(older.Id, newer.Id);
         var first = listed[0];
         first.UserId.Should().Be(older.UserId);
-        first.Kind.Should().Be(VerificationNoticeKind.NeedsAdjustment);
+        first.Kind.Should().Be(NoticeKind.NeedsAdjustment);
         first.CreatedAt.Should().Be(T0);
         first.Attempts.Should().Be(0);
         first.LastAttemptAt.Should().BeNull();
@@ -257,9 +257,9 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     [Fact]
     public async Task OfTwoProcessesReservingTheSameAttempt_OnlyOneWins()
     {
-        var first = new VerificationNoticeRepository(NewProcess());
-        var second = new VerificationNoticeRepository(NewProcess());
-        var notice = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0);
+        var first = new NoticeRepository(NewProcess());
+        var second = new NoticeRepository(NewProcess());
+        var notice = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0);
         await first.Add(notice, default);
         var seenByFirst = (await first.ListDue(T0, 10, default)).Single(candidate => candidate.Id == notice.Id);
         var seenBySecond = (await second.ListDue(T0, 10, default)).Single(candidate => candidate.Id == notice.Id);
@@ -275,8 +275,8 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     [Fact]
     public async Task AReservationOverAStaleCopy_Loses_EvenWhenNobodyIsRacing()
     {
-        var notices = new VerificationNoticeRepository(NewProcess());
-        var notice = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0);
+        var notices = new NoticeRepository(NewProcess());
+        var notice = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0);
         await notices.Add(notice, default);
         var stale = (await notices.ListDue(T0, 10, default)).Single(candidate => candidate.Id == notice.Id);
         var fresh = (await notices.ListDue(T0, 10, default)).Single(candidate => candidate.Id == notice.Id);
@@ -286,15 +286,15 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
 
         again.Should().BeFalse("a cópia velha achava que ainda não havia tentativa");
         stale.Attempts.Should().Be(0, "quem perde não muda o próprio objeto");
-        (await _database.Scalar<int>("SELECT attempts FROM marketplace.verification_notices WHERE id = @id", new NpgsqlParameter("id", notice.Id))).Should().Be(1);
+        (await _database.Scalar<int>("SELECT attempts FROM marketplace.notices WHERE id = @id", new NpgsqlParameter("id", notice.Id))).Should().Be(1);
     }
 
     [Fact]
     public async Task ANoticeThatWasSentOrGivenUp_CannotBeReservedSentOrClosedAgain()
     {
-        var notices = new VerificationNoticeRepository(NewProcess());
-        var sent = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0);
-        var closed = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0);
+        var notices = new NoticeRepository(NewProcess());
+        var sent = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0);
+        var closed = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0);
         await notices.Add(sent, default);
         await notices.Add(closed, default);
         await notices.MarkSent(sent.Id, T0.AddSeconds(1), default);
@@ -309,12 +309,12 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
         reservedSent.Should().BeFalse();
         reservedClosed.Should().BeFalse();
         async Task<bool> Has(string column, Guid id) => await _database.Scalar<bool>(
-            $"SELECT {column} IS NOT NULL FROM marketplace.verification_notices WHERE id = @id", new NpgsqlParameter("id", id));
+            $"SELECT {column} IS NOT NULL FROM marketplace.notices WHERE id = @id", new NpgsqlParameter("id", id));
 
         (await Has("gave_up_at", sent.Id)).Should().BeFalse("o aviso enviado não vira desistido");
         (await Has("sent_at", closed.Id)).Should().BeFalse("o aviso desistido não vira enviado");
         (await _database.Scalar<bool>(
-            "SELECT sent_at = @at FROM marketplace.verification_notices WHERE id = @id",
+            "SELECT sent_at = @at FROM marketplace.notices WHERE id = @id",
             new NpgsqlParameter("at", T0.AddSeconds(1)),
             new NpgsqlParameter("id", sent.Id))).Should().BeTrue("o instante do envio é o primeiro, não o da segunda tentativa");
     }
@@ -322,13 +322,13 @@ public sealed class MarketplaceRepositoriesTests : IAsyncLifetime
     [Fact]
     public async Task TheStoredKind_IsTheNameOfTheKind_NotAnOrdinal()
     {
-        var notices = new VerificationNoticeRepository(NewProcess());
-        var approved = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.Approved, T0);
-        var adjusting = VerificationNotice.Create(Guid.NewGuid(), VerificationNoticeKind.NeedsAdjustment, T0);
+        var notices = new NoticeRepository(NewProcess());
+        var approved = Notice.Create(Guid.NewGuid(), NoticeKind.Approved, T0);
+        var adjusting = Notice.Create(Guid.NewGuid(), NoticeKind.NeedsAdjustment, T0);
         await notices.Add(approved, default);
         await notices.Add(adjusting, default);
 
-        (await _database.Scalar<string>("SELECT kind FROM marketplace.verification_notices WHERE id = @id", new NpgsqlParameter("id", approved.Id))).Should().Be("Approved");
-        (await _database.Scalar<string>("SELECT kind FROM marketplace.verification_notices WHERE id = @id", new NpgsqlParameter("id", adjusting.Id))).Should().Be("NeedsAdjustment");
+        (await _database.Scalar<string>("SELECT kind FROM marketplace.notices WHERE id = @id", new NpgsqlParameter("id", approved.Id))).Should().Be("Approved");
+        (await _database.Scalar<string>("SELECT kind FROM marketplace.notices WHERE id = @id", new NpgsqlParameter("id", adjusting.Id))).Should().Be("NeedsAdjustment");
     }
 }

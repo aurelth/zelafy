@@ -66,3 +66,27 @@
   line-height: 1.4;
   color: var(--zf-text-muted);
 }
+
+:host(.compact) {
+  .card {
+    gap: 12px;
+    min-height: 60px;
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+
+  .dot {
+    width: 22px;
+    height: 22px;
+    border-width: 1.5px;
+    background: var(--zf-surface);
+  }
+
+  .selected .dot {
+    border: 6px solid var(--zf-link);
+  }
+
+  .title {
+    font-size: 15px;
+  }
+}

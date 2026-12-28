@@ -103,4 +103,34 @@ public static class MarketplaceErrors
 
     public static readonly Error CityAlreadyOpen =
         Error.Conflict("marketplace.waiting_list.city_open", "O Zelafy já atende essa cidade.");
+
+    public static readonly Error OrderServiceUnavailable =
+        Error.Conflict("marketplace.order.service_unavailable", "Esse serviço não está disponível agora. Escolha outro.");
+
+    public static readonly Error InvalidOrderAnswers =
+        Error.Validation("marketplace.order.answers_invalid", "Confira as respostas sobre o serviço.");
+
+    public static readonly Error InvalidOrderAddress =
+        Error.Validation("marketplace.order.address_invalid", "Confira o endereço: a rua, o bairro e o número.");
+
+    public static readonly Error OrderCityNotServed =
+        Error.Conflict("marketplace.order.city_not_served", "Ainda não atendemos essa cidade.");
+
+    public static readonly Error InvalidOrderDescription =
+        Error.Validation("marketplace.order.description_invalid", "Conte o que você precisa, com 10 a 500 letras.");
+
+    public static readonly Error InvalidOrderSchedule =
+        Error.Validation("marketplace.order.schedule_invalid", "Escolha quando: um dia de hoje até 90 dias, e o período.");
+
+    public static readonly Error InvalidOrderPhotos =
+        Error.Validation("marketplace.order.photos_invalid", "Confira as fotos: até 5, em JPG ou PNG.");
+
+    public static readonly Error TooManyOpenOrders =
+        Error.Conflict("marketplace.order.too_many_open", "Você já tem 10 pedidos abertos. Cancele um para fazer outro.");
+
+    public static readonly Error OrderNotFound =
+        Error.NotFound("marketplace.order.not_found", "Não encontramos esse pedido.");
+
+    public static readonly Error OrderPhotoUnavailable =
+        Error.NotFound("marketplace.order.photo_unavailable", "A foto não está disponível agora.");
 }

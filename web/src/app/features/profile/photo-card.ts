@@ -23,7 +23,7 @@ import { RemovePhoto } from '../../shared/ui/remove-photo/remove-photo';
 import { IMAGE_TYPES_ACCEPTED, imageFileProblem, takeFile } from '../../shared/util/image-file';
 import { Crop } from '../../shared/util/zoom-view';
 import { PhotoCrop } from './photo-crop';
-import { OpenedPhoto, PhotoFiles } from './photo-files';
+import { OpenedPhoto, PhotoFiles } from '../../shared/util/photo-files';
 
 /** Os textos dos quadros aprovados em 2026-12-26. */
 export const PhotoTexts = {

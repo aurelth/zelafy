@@ -2,19 +2,19 @@ using Zelafy.Marketplace.Domain;
 
 namespace Zelafy.UnitTests.Marketplace;
 
-public class VerificationNoticeTests
+public class NoticeTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly Guid UserId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
-    private static VerificationNotice ANotice(VerificationNoticeKind kind = VerificationNoticeKind.Approved)
-        => VerificationNotice.Create(UserId, kind, Now);
+    private static Notice ANotice(NoticeKind kind = NoticeKind.Approved)
+        => Notice.Create(UserId, kind, Now);
 
     [Theory]
-    [InlineData(VerificationNoticeKind.Approved)]
-    [InlineData(VerificationNoticeKind.NeedsAdjustment)]
-    public void ANewNotice_IsPending_WithoutAttempts(VerificationNoticeKind kind)
+    [InlineData(NoticeKind.Approved)]
+    [InlineData(NoticeKind.NeedsAdjustment)]
+    public void ANewNotice_IsPending_WithoutAttempts(NoticeKind kind)
     {
         var notice = ANotice(kind);
 
@@ -39,7 +39,7 @@ public class VerificationNoticeTests
     [Fact]
     public void ANoticeWithoutAPerson_IsACallerError()
     {
-        var act = () => VerificationNotice.Create(Guid.Empty, VerificationNoticeKind.Approved, Now);
+        var act = () => Notice.Create(Guid.Empty, NoticeKind.Approved, Now);
 
         act.Should().Throw<ArgumentException>();
     }
@@ -76,9 +76,9 @@ public class VerificationNoticeTests
     [Fact]
     public void TheRetryDelays_AreOneThenFiveMinutes()
     {
-        VerificationNotice.RetryDelayAfter(1).Should().Be(TimeSpan.FromMinutes(1));
-        VerificationNotice.RetryDelayAfter(2).Should().Be(TimeSpan.FromMinutes(5));
-        VerificationNotice.RetryDelayAfter(3).Should().Be(TimeSpan.FromMinutes(5));
+        Notice.RetryDelayAfter(1).Should().Be(TimeSpan.FromMinutes(1));
+        Notice.RetryDelayAfter(2).Should().Be(TimeSpan.FromMinutes(5));
+        Notice.RetryDelayAfter(3).Should().Be(TimeSpan.FromMinutes(5));
     }
 
     [Fact]

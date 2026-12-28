@@ -15,7 +15,9 @@ import {
   SERVICE_PLACEHOLDERS,
   TRUST,
   homeFaq,
+  onHome,
 } from './home-content';
+import { AllServices } from './all-services';
 import { FoundAddress } from './found-address';
 import { RequestDesk } from './request-desk';
 import { ServicesMissing } from './services-missing';
@@ -28,7 +30,7 @@ import { ServicesMissing } from './services-missing';
 @Component({
   selector: 'zf-home-web',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, FoundAddress, Icon, Notice, RouterLink, Select, ServicesMissing],
+  imports: [AllServices, Button, FoundAddress, Icon, Notice, RouterLink, Select, ServicesMissing],
   host: { class: 'hidden md:block' },
   template: `
     <section class="bg-surface-soft">
@@ -165,7 +167,7 @@ import { ServicesMissing } from './services-missing';
         <zf-services-missing />
       }
       <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
-        @for (service of catalog.categories(); track service.code) {
+        @for (service of featured(); track service.code) {
           <button
             type="button"
             aria-haspopup="dialog"
@@ -191,6 +193,7 @@ import { ServicesMissing } from './services-missing';
           }
         }
       </div>
+      <zf-all-services class="mt-6 flex justify-center" />
     </section>
 
     <section id="como" class="mx-auto max-w-[1228px] px-6 py-12">
@@ -239,7 +242,7 @@ import { ServicesMissing } from './services-missing';
               </li>
             }
           </ul>
-          <a zfButton="compact" routerLink="/em-breve" class="h-[52px] self-start px-7">
+          <a zfButton="compact" routerLink="/pedir" class="h-[52px] self-start px-7">
             {{ quotes.cta }}
           </a>
         </div>
@@ -374,6 +377,7 @@ import { ServicesMissing } from './services-missing';
 })
 export class HomeWeb {
   protected readonly catalog = inject(CatalogStore);
+  protected readonly featured = computed(() => onHome(this.catalog.categories()));
   protected readonly placeholders = SERVICE_PLACEHOLDERS;
   protected readonly desk = inject(RequestDesk);
   protected readonly categoryOptions = computed<readonly SelectOption[]>(() =>

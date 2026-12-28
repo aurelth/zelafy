@@ -56,6 +56,16 @@ describe('SiteHeader', () => {
     ]);
   });
 
+  it('has "Meus pedidos" in place of the two of the home page for someone who signed in', async () => {
+    const element = await render('authenticated');
+
+    expect(links(element, 'nav a')).toEqual([
+      ['Como funciona', '/como-funciona'],
+      ['Meus pedidos', '/meus-pedidos'],
+      ['Para profissionais', '/para-profissionais'],
+    ]);
+  });
+
   it('offers "Entrar" and "Criar conta" to someone who has not signed in', async () => {
     const element = await render('anonymous');
 
