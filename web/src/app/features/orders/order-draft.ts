@@ -11,6 +11,7 @@ import { ServiceChoice } from '../../core/catalog/service-choice';
 import { Problem, ProblemCodes, toProblem } from '../../core/http/problem';
 import { CalendarDay } from '../../shared/util/calendar-day';
 import { CONTACT_PROBLEM, hasContact } from '../../shared/util/contact-details';
+import { missingText } from '../../shared/util/missing';
 import { PhotoFiles } from '../../shared/util/photo-files';
 import { postalCodeDigits } from '../../shared/util/postal-code';
 import { OrderPhotosTray } from './order-photos-tray';
@@ -152,13 +153,7 @@ export class OrderDraft {
   );
   /** Embaixo de tudo, perto do botão: quantas coisas faltam ou o que o servidor recusou. */
   readonly summary = computed(() => {
-    const missing = this.tried() ? this.missing() : 0;
-    if (missing === 0) {
-      return this.refusal();
-    }
-    return missing === 1
-      ? 'Falta 1 item. Veja o que está em vermelho.'
-      : `Faltam ${missing} itens. Veja o que está em vermelho.`;
+    return missingText(this.tried() ? this.missing() : 0) ?? this.refusal();
   });
 
   private readonly shortDescription = computed(

@@ -39,7 +39,7 @@ public class MarketplaceMigrationTests
         (await database.Scalar<long>("SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'marketplace'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'marketplace' "
-            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'orders', 'order_photos', 'proposals', 'migrations_history')")).Should().Be(13);
+            + "AND table_name IN ('professional_profiles', 'verification_documents', 'discarded_documents', 'notices', 'service_categories', 'catalog_services', 'catalog_questions', 'served_cities', 'waiting_list', 'orders', 'order_photos', 'proposals', 'hires', 'migrations_history')")).Should().Be(14);
         (await database.Scalar<long>("SELECT count(*) FROM marketplace.migrations_history")).Should().Be(MigrationCount);
     }
 
@@ -112,7 +112,7 @@ public class MarketplaceMigrationTests
             + "AND constraint_name = 'pk_professional_profiles'")).Should().Be(1);
         (await database.Scalar<long>(
             "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'marketplace' "
-            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%' AND table_name NOT IN ('order_photos', 'proposals')")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
+            + "AND constraint_type = 'FOREIGN KEY' AND table_name NOT LIKE 'catalog_%' AND table_name NOT IN ('order_photos', 'proposals', 'hires')")).Should().Be(0, "cada módulo é dono do seu schema: o vínculo é só o id");
     }
 
     [Fact]
@@ -381,5 +381,19 @@ public class MarketplaceMigrationTests
 
         await MigrateTo(database, BeforeTheOrders);
         (await database.Scalar<string[]>("SELECT array_agg(kind::text) FROM marketplace.verification_notices")).Should().Equal("Approved");
+    }
+
+    [Fact]
+    public async Task AnOrder_HasOneCurrentHireAtATime_AndNothingAboutWhoPays()
+    {
+        await using var database = await TestDatabase.Create();
+        await Migrate(database);
+
+        (await database.Scalar<string>("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_hires_current_order'"))
+            .Should().Contain("UNIQUE").And.Contain("order_id").And.Contain("AwaitingPayment").And.Contain("Paid");
+        (await database.Scalar<string[]>("SELECT array_agg(column_name::text ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'marketplace' AND table_name = 'hires'"))
+            .Should().Equal(
+                "amount_cents", "cancelled_at", "cancelled_by", "created_at", "fee_cents", "id", "method", "order_id", "paid_at", "pix_code",
+                "professional_id", "proposal_id", "refunded_at", "service_date", "service_period", "status");
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Domain;
 using Zelafy.Marketplace.Domain.Catalog;
+using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Results;
 
 namespace Zelafy.UnitTests.Marketplace;
@@ -399,7 +400,7 @@ public class NoticeTextsTests
     [Fact]
     public void EveryDecision_HasAText()
     {
-        foreach (var kind in Enum.GetValues<NoticeKind>().Except([NoticeKind.CityOpened, NoticeKind.NewOrder, NoticeKind.FirstProposal]))
+        foreach (var kind in new[] { NoticeKind.Approved, NoticeKind.NeedsAdjustment })
         {
             var act = () => NoticeTexts.For(kind);
 
@@ -453,6 +454,25 @@ public class NoticeTextsTests
 
         text.Length.Should().BeLessThanOrEqualTo(160);
         text.Should().StartWith($"Zelafy: novo pedido em {new string('c', city)}").And.EndWith(". Abra zelafy.com para enviar sua proposta.");
+    }
+
+    [Theory]
+    [InlineData(DayPeriod.Morning, " de manha")]
+    [InlineData(DayPeriod.Afternoon, " a tarde")]
+    [InlineData(DayPeriod.Any, "")]
+    public void AHire_SaysWhatAndWhen_AndDropsWhatDoesNotFit(DayPeriod period, string when)
+    {
+        var day = new DateOnly(2027, 1, 5);
+        var name = new string('x', 40);
+
+        NoticeTexts.Hired("Elétrica", "Chuveiro", day, period)
+            .Should().Be($"Zelafy: voce foi contratado! Eletrica, Chuveiro, 05/01{when}. Abra zelafy.com para ver o endereco.");
+        NoticeTexts.Hired(name, new string('x', 80), day, period).Should().Be($"Zelafy: voce foi contratado! {name}, 05/01{when}. Abra zelafy.com para ver o endereco.");
+        NoticeTexts.Hired(new string('x', 200), name, day, period).Should().Be($"Zelafy: voce foi contratado! 05/01{when}. Abra zelafy.com para ver o endereco.");
+        NoticeTexts.ClientCancelled("Elétrica", "Chuveiro", day).Should().Be("Zelafy: o cliente cancelou o servico de Eletrica, Chuveiro, de 05/01. Veja em zelafy.com.");
+        NoticeTexts.ClientCancelled(name, new string('x', 80), day).Should().Be($"Zelafy: o cliente cancelou o servico de {name}, de 05/01. Veja em zelafy.com.");
+        NoticeTexts.ClientCancelled(new string('x', 200), name, day).Should().Be("Zelafy: o cliente cancelou o servico de 05/01. Veja em zelafy.com.");
+        NoticeTexts.ProCancelled(day).Length.Should().BeLessThanOrEqualTo(160);
     }
 
     [Fact]

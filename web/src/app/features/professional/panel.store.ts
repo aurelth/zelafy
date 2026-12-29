@@ -4,6 +4,8 @@ import { ProblemCodes, toProblem } from '../../core/http/problem';
 import { ProfessionalProfileApi } from '../atender/professional-profile.api';
 import { ProfessionalProfile } from '../atender/professional-profile.models';
 import { OpenOrder, SentProposal } from './open-order.models';
+import { JobSummary } from './job.models';
+import { JobsApi } from './jobs.api';
 import { OpenOrdersApi } from './open-orders.api';
 
 /**
@@ -12,10 +14,11 @@ import { OpenOrdersApi } from './open-orders.api';
  */
 export type PanelPhase = 'loading' | 'failed' | 'no-profile' | 'waiting' | 'ready';
 
-/** O que o painel do profissional mostra em todas as telas: os pedidos novos e as propostas enviadas. */
+/** O que o painel do profissional mostra em todas as telas: os pedidos novos, as propostas enviadas e os serviços contratados. */
 @Injectable({ providedIn: 'root' })
 export class PanelStore {
   private readonly api = inject(OpenOrdersApi);
+  private readonly hired = inject(JobsApi);
   private readonly profiles = inject(ProfessionalProfileApi);
   private turn = 0;
 
@@ -23,6 +26,7 @@ export class PanelStore {
   readonly profile = signal<ProfessionalProfile | null>(null);
   readonly orders = signal<readonly OpenOrder[]>([]);
   readonly sent = signal<readonly SentProposal[]>([]);
+  readonly jobs = signal<readonly JobSummary[]>([]);
   readonly newCount = computed(() => (this.phase() === 'ready' ? this.orders().length : 0));
 
   constructor() {
@@ -53,13 +57,14 @@ export class PanelStore {
     try {
       const profile = await this.profiles.get();
       const approved = profile.verification.status === 'approved';
-      const [orders, sent] = approved
-        ? await Promise.all([this.api.list(), this.api.sent()])
-        : [[], []];
+      const [orders, sent, jobs] = approved
+        ? await Promise.all([this.api.list(), this.api.sent(), this.hired.list()])
+        : [[], [], []];
       if (turn === this.turn) {
         this.profile.set(profile);
         this.orders.set(orders);
         this.sent.set(sent);
+        this.jobs.set(jobs);
       }
       return approved ? 'ready' : 'waiting';
     } catch (error: unknown) {
@@ -75,5 +80,6 @@ export class PanelStore {
     this.profile.set(null);
     this.orders.set([]);
     this.sent.set([]);
+    this.jobs.set([]);
   }
 }

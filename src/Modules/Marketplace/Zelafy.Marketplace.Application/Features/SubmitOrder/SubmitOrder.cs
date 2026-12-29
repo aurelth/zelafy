@@ -79,7 +79,7 @@ internal sealed class SubmitOrderHandler(
 
         if (await orders.Find(command.ClientId, order.Id, cancellationToken) is { } sent)
         {
-            return OrderViews.Of(sent, (await orders.ListPhotos(sent.Id, cancellationToken)).Count);
+            return OrderViews.Of(sent, (await orders.ListPhotos(sent.Id, cancellationToken)).Count, hire: null);
         }
 
         if (await orders.Exists(order.Id, cancellationToken))
@@ -94,7 +94,7 @@ internal sealed class SubmitOrderHandler(
         }
 
         await Save(order, photos, cancellationToken);
-        return OrderViews.Of(order, photos.Count);
+        return OrderViews.Of(order, photos.Count, hire: null);
     }
 
     private async Task<Result<Order>> Check(Guid clientId, OrderInput input, CancellationToken cancellationToken)

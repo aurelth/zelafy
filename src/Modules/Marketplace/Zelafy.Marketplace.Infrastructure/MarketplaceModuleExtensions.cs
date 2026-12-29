@@ -7,6 +7,7 @@ using Zelafy.Marketplace.Application;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Infrastructure.Cities;
 using Zelafy.Marketplace.Infrastructure.Data;
+using Zelafy.Marketplace.Infrastructure.Hires;
 using Zelafy.Marketplace.Infrastructure.Notices;
 using Zelafy.SharedKernel.Persistence;
 
@@ -16,7 +17,7 @@ public static class MarketplaceModuleExtensions
 {
     /// <summary>
     /// Registra o módulo Marketplace inteiro: o que ele faz (comandos e consultas) e como guarda no banco.
-    /// Precisa da persistência (<c>AddPersistence</c>) e do armazenamento de arquivos (<c>AddFileStorage</c>), da procura de CEP (<c>AddPostalCodes</c>) e do módulo
+    /// Precisa da persistência (<c>AddPersistence</c>) e do armazenamento de arquivos (<c>AddFileStorage</c>), da procura de CEP (<c>AddPostalCodes</c>), dos pagamentos (<c>AddPayments</c>) e do módulo
     /// Identity, de quem pede o papel de profissional, os nomes de quem se confere e o envio dos avisos. Uma configuração
     /// de avisos inválida derruba a partida.
     /// </summary>
@@ -25,7 +26,7 @@ public static class MarketplaceModuleExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddMarketplaceApplication();
+        services.AddMarketplaceApplication(configuration);
 
         // A rotina que manda os avisos por SMS (liga e desliga em Marketplace:Notices:PollInterval).
         services.AddOptions<NoticeDispatchOptions>()
@@ -34,6 +35,7 @@ public static class MarketplaceModuleExtensions
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<NoticeDispatchOptions>, NoticeDispatchOptionsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, NoticeWorker>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, HireWorker>());
 
         services.TryAddScoped<MarketplaceDb>();
         services.TryAddScoped<IProfessionalProfileRepository, ProfessionalProfileRepository>();
@@ -44,6 +46,7 @@ public static class MarketplaceModuleExtensions
         services.TryAddScoped<IWaitingListRepository, WaitingListRepository>();
         services.TryAddScoped<IOrderRepository, OrderRepository>();
         services.TryAddScoped<IProposalRepository, ProposalRepository>();
+        services.TryAddScoped<IHireRepository, HireRepository>();
         services.TryAddSingleton<IMunicipalityDirectory, IbgeMunicipalityDirectory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IModuleMigrator, MarketplaceMigrator>());
 

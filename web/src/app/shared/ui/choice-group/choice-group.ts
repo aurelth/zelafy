@@ -7,12 +7,14 @@ import {
   model,
   viewChildren,
 } from '@angular/core';
-import { Icon } from '../icon/icon';
+import { Icon, IconName } from '../icon/icon';
 
 export interface ChoiceOption<T extends string = string> {
   readonly value: T;
   readonly title: string;
   readonly description: string;
+  /** No lugar da bolinha; a marcada ganha o visto à direita (as formas de pagamento, desenho aprovado em 2026-12-28). */
+  readonly icon?: IconName;
 }
 
 let nextId = 0;
@@ -51,15 +53,22 @@ let nextId = 0;
         (click)="choose(option)"
         (keydown)="onKeydown($event, $index)"
       >
-        <span class="dot">
-          @if (isSelected(option) && !compact()) {
-            <zf-icon name="check" [size]="14" [strokeWidth]="3" />
-          }
-        </span>
+        @if (option.icon; as icon) {
+          <zf-icon class="icon" [name]="icon" [size]="24" />
+        } @else {
+          <span class="dot">
+            @if (isSelected(option) && !compact()) {
+              <zf-icon name="check" [size]="14" [strokeWidth]="3" />
+            }
+          </span>
+        }
         <span class="texts">
           <span class="title">{{ option.title }}</span>
           <span class="description">{{ option.description }}</span>
         </span>
+        @if (option.icon && isSelected(option)) {
+          <span class="dot mark"><zf-icon name="check" [size]="14" [strokeWidth]="3" /></span>
+        }
       </button>
     }
   `,

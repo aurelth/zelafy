@@ -57,6 +57,13 @@ internal sealed class ProposalRepository(MarketplaceDb access) : IProposalReposi
             cancellationToken);
     }
 
+    public async Task<Proposal?> FindHired(Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var db = await access.Open(cancellationToken);
+        return await db.Proposals.AsNoTracking()
+            .SingleOrDefaultAsync(proposal => proposal.OrderId == orderId && proposal.Status == ProposalStatus.Hired, cancellationToken);
+    }
+
     public async Task<bool> HadAny(Guid orderId, CancellationToken cancellationToken)
     {
         await using var db = await access.Open(cancellationToken);

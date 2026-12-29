@@ -26,6 +26,8 @@
   --color-on-verified: var(--zf-verified-text);
   --color-info: var(--zf-info-bg);
   --color-on-info: var(--zf-info-text);
+  --color-waiting: var(--zf-waiting-bg);
+  --color-on-waiting: var(--zf-waiting-text);
   --color-chip: var(--zf-chip-bg);
   --color-on-chip: var(--zf-chip-text);
   --color-danger: var(--zf-error);

@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Modules\Identity\Zelafy.Identity.Infrastructure\Zelafy.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Marketplace\Zelafy.Marketplace.Application\Zelafy.Marketplace.Application.csproj" />
     <ProjectReference Include="..\Modules\Marketplace\Zelafy.Marketplace.Infrastructure\Zelafy.Marketplace.Infrastructure.csproj" />
+    <ProjectReference Include="..\Zelafy.Payments\Zelafy.Payments.csproj" />
     <ProjectReference Include="..\Zelafy.Persistence\Zelafy.Persistence.csproj" />
     <ProjectReference Include="..\Zelafy.PostalCodes\Zelafy.PostalCodes.csproj" />
     <ProjectReference Include="..\Zelafy.SharedKernel\Zelafy.SharedKernel.csproj" />

@@ -20,7 +20,10 @@ public sealed record FindOfferProfessionalQuery(Guid ClientId, Guid OrderId, Gui
 
 internal static class ClientOffers
 {
-    /// <summary>As propostas que o cliente vê nesse pedido, ou nulo se o pedido não é dele.</summary>
+    /// <summary>
+    /// As propostas que o cliente vê nesse pedido, ou nulo se o pedido não é dele. Depois de contratar, só a contratada: é
+    /// como ele continua vendo o perfil do profissional.
+    /// </summary>
     public static async Task<IReadOnlyList<Proposal>?> OffersOf(
         this IProposalRepository proposals,
         IOrderRepository orders,
@@ -32,6 +35,7 @@ internal static class ClientOffers
         {
             null => null,
             { Status: OrderStatus.Open } => await proposals.ListOffered([orderId], now, cancellationToken),
+            { Status: OrderStatus.Hired } => await proposals.FindHired(orderId, cancellationToken) is { } hired ? [hired] : [],
             _ => [],
         };
 }
@@ -72,7 +76,11 @@ internal sealed class GetOfferHandler(
         var people = await directory.Find([proposal.ProfessionalId], cancellationToken);
         var shown = ProfessionalProfileViews.Of(profile, [], await catalog.LoadProfileOptions(cancellationToken));
         return new OfferProfileView(
-            ProposalViews.OfferOf(proposal, people.GetValueOrDefault(proposal.ProfessionalId)), shown.About, shown.Services, shown.Cities);
+            ProposalViews.OfferOf(proposal, people.GetValueOrDefault(proposal.ProfessionalId)),
+            shown.About,
+            shown.Services,
+            shown.Cities,
+            proposal.Status == ProposalStatus.Hired);
     }
 }
 

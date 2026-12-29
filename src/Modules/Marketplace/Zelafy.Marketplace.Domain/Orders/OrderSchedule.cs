@@ -46,6 +46,9 @@ public sealed record OrderSchedule
     /// <summary>O dia de hoje em Brasília.</summary>
     public static DateOnly TodayAt(DateTimeOffset now) => DateOnly.FromDateTime(now.ToOffset(BrasiliaOffset).DateTime);
 
+    /// <summary>Uma hora cheia de um dia, em Brasília.</summary>
+    public static DateTimeOffset At(DateOnly date, int hour) => new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, 0)), BrasiliaOffset).ToUniversalTime();
+
     /// <summary>O começo do dia de hoje em Brasília.</summary>
     public static DateTimeOffset StartOfToday(DateTimeOffset now) => new DateTimeOffset(now.ToOffset(BrasiliaOffset).Date, BrasiliaOffset).ToUniversalTime();
 

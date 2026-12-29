@@ -41,6 +41,9 @@ const prototypeLight: Tokens = {
   'info-text': '#2b2e9e',
   remove: '#b3261e',
   'on-remove': '#ffffff',
+  // O amarelo de quem espera a outra pessoa (aprovado em 2026-12-28).
+  'waiting-bg': '#fff1b8',
+  'waiting-text': '#5a4200',
   'chip-bg': '#f0f2fa',
   'chip-text': '#3a3f63',
   'on-panel': '#c9d2f5',
@@ -85,6 +88,8 @@ const prototypeDark: Tokens = {
   'info-text': '#c9ceff',
   remove: '#b3261e',
   'on-remove': '#ffffff',
+  'waiting-bg': '#66500f',
+  'waiting-text': '#ffe9a8',
   'chip-bg': '#1f2870',
   'chip-text': '#c9d2f5',
   error: '#ffb4ab',
@@ -152,6 +157,7 @@ describe('design tokens', () => {
       // "Verificado" escrito direto no cartão dos orçamentos da Home.
       ['verified-text', 'surface', 4.5],
       ['info-text', 'info-bg', 4.5],
+      ['waiting-text', 'waiting-bg', 4.5],
       ['chip-text', 'chip-bg', 4.5],
       ['error', 'surface', 4.5],
       ['on-remove', 'remove', 4.5],

@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Chip } from '../../shared/ui/chip/chip';
-import { Icon } from '../../shared/ui/icon/icon';
 import { formatMoney } from '../../shared/util/money';
 import { materialText } from './offer-texts';
 import { Offer, ProposalTerms } from './offer.models';
@@ -30,7 +29,7 @@ import { OffersApi } from './offers.api';
 })
 export class OfferAvatar {
   readonly order = input.required<string>();
-  readonly offer = input.required<Offer>();
+  readonly offer = input.required<Pick<Offer, 'id' | 'professional' | 'hasPhoto'>>();
 
   private readonly api = inject(OffersApi);
   private closed = false;
@@ -86,11 +85,8 @@ export class Price {
 @Component({
   selector: 'zf-verified-seal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chip, Icon],
+  imports: [Chip],
   host: { class: 'flex' },
-  template: `<zf-chip tone="verified" class="gap-1.5">
-    <zf-icon name="shield" [size]="14" [strokeWidth]="2" />
-    Documento verificado
-  </zf-chip>`,
+  template: `<zf-chip tone="verified" icon="shield">Documento verificado</zf-chip>`,
 })
 export class VerifiedSeal {}

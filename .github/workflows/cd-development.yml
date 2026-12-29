@@ -213,6 +213,9 @@ jobs:
           S3_REGION: ${{ vars.S3_REGION }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          # A taxa do Zelafy em pontos-base (100 sao 1%). E segredo, e nao variavel, porque os logs deste repositorio sao publicos
+          # (gh secret set MARKETPLACE_FEE_BASIS_POINTS --env development). Sem ela ninguem consegue contratar em Development.
+          MARKETPLACE_FEE_BASIS_POINTS: ${{ secrets.MARKETPLACE_FEE_BASIS_POINTS }}
         run: |
           set -euo pipefail
           postgres_password="$(printf '%s' "$POSTGRES_PASSWORD" | tr -d '\r\n')"
@@ -258,10 +261,16 @@ jobs:
             [[ $s3_access_key_id =~ ^[A-Z0-9]{16,128}$ ]] || { echo "::error::S3_ACCESS_KEY_ID ausente ou fora do formato esperado (16 a 128 letras maiusculas e numeros)"; exit 1; }
             [[ $s3_secret_access_key =~ ^[A-Za-z0-9/+=]{30,}$ ]] || { echo "::error::S3_SECRET_ACCESS_KEY ausente ou fora do formato esperado (30 ou mais letras, numeros, barra, mais ou igual)"; exit 1; }
           fi
+          fee_basis_points="$(printf '%s' "$MARKETPLACE_FEE_BASIS_POINTS" | tr -d '\r\n')"
+          [[ -z $fee_basis_points || $fee_basis_points =~ ^(0|[1-9][0-9]{0,3})$ ]] || { echo "::error::MARKETPLACE_FEE_BASIS_POINTS fora do formato esperado (um numero inteiro, 100 para 1%, ou vazio)"; exit 1; }
+          [[ -z $fee_basis_points || $fee_basis_points -le 5000 ]] || { echo "::error::MARKETPLACE_FEE_BASIS_POINTS passa do maximo aceito"; exit 1; }
+          if [ -z "$fee_basis_points" ]; then
+            echo "::warning::Falta o segredo MARKETPLACE_FEE_BASIS_POINTS no Environment development: ninguem vai conseguir contratar"
+          fi
           # shellcheck disable=SC2029  # REMOTE_DIR e fixo no workflow: expandir aqui e o que se quer
-          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\nBREVO_SENDER_NAME=%s\nDOCUMENT_STORAGE=%s\nS3_BUCKET=%s\nS3_REGION=%s\nS3_ACCESS_KEY_ID=%s\nS3_SECRET_ACCESS_KEY=%s\n' \
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SIGNING_KEY=%s\nOTP_HASH_KEY=%s\nOTP_SENDER=%s\nBREVO_API_KEY=%s\nOTP_MAX_SMS_PER_HOUR=%s\nOTP_MAX_SMS_PER_DAY=%s\nBREVO_SENDER_NAME=%s\nDOCUMENT_STORAGE=%s\nS3_BUCKET=%s\nS3_REGION=%s\nS3_ACCESS_KEY_ID=%s\nS3_SECRET_ACCESS_KEY=%s\nMARKETPLACE_FEE_BASIS_POINTS=%s\n' \
             "$postgres_password" "$jwt_signing_key" "$otp_hash_key" "$otp_sender" "$brevo_api_key" "$max_sms_per_hour" "$max_sms_per_day" "$brevo_sender_name" \
-            "$document_storage" "$s3_bucket" "$s3_region" "$s3_access_key_id" "$s3_secret_access_key" \
+            "$document_storage" "$s3_bucket" "$s3_region" "$s3_access_key_id" "$s3_secret_access_key" "$fee_basis_points" \
             | ssh zelafy-vps "umask 077 && cat > '$REMOTE_DIR/.env.new' && mv -f '$REMOTE_DIR/.env.new' '$REMOTE_DIR/.env'"
 
       - name: Executar o deploy no servidor

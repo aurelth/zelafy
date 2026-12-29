@@ -24,36 +24,21 @@ internal sealed class ProposalEndpoints : IEndpointModule
 
         var professional = marketplace.MapGroup("/professional");
         professional.MapGet("/orders", (ClaimsPrincipal user, IQueryDispatcher queries, CancellationToken cancellationToken)
-            => Read(user, queries, id => new ListOpenOrdersQuery(id), cancellationToken));
+            => user.Read(queries, id => new ListOpenOrdersQuery(id), cancellationToken));
         professional.MapGet("/orders/{id:guid}", (Guid id, ClaimsPrincipal user, IQueryDispatcher queries, CancellationToken cancellationToken)
-            => Read(user, queries, me => new GetOpenOrderQuery(me, id), cancellationToken));
+            => user.Read(queries, me => new GetOpenOrderQuery(me, id), cancellationToken));
         professional.MapGet("/orders/{id:guid}/photos/{position:int}", OpenOrderPhoto);
         professional.MapPost("/orders/{id:guid}/proposals", Submit).RequireRateLimiting(RateLimitPolicies.OrderSubmit);
         professional.MapGet("/proposals", (ClaimsPrincipal user, IQueryDispatcher queries, CancellationToken cancellationToken)
-            => Read(user, queries, id => new ListSentProposalsQuery(id), cancellationToken));
+            => user.Read(queries, id => new ListSentProposalsQuery(id), cancellationToken));
         professional.MapPost("/proposals/{id:guid}/withdrawal", Withdraw);
 
         var offers = marketplace.MapGroup("/orders/{orderId:guid}/proposals");
         offers.MapGet("", (Guid orderId, ClaimsPrincipal user, IQueryDispatcher queries, CancellationToken cancellationToken)
-            => Read(user, queries, id => new ListOffersQuery(id, orderId), cancellationToken));
+            => user.Read(queries, id => new ListOffersQuery(id, orderId), cancellationToken));
         offers.MapGet("/{id:guid}", (Guid orderId, Guid id, ClaimsPrincipal user, IQueryDispatcher queries, CancellationToken cancellationToken)
-            => Read(user, queries, me => new GetOfferQuery(me, orderId, id), cancellationToken));
+            => user.Read(queries, me => new GetOfferQuery(me, orderId, id), cancellationToken));
         offers.MapGet("/{id:guid}/photo", OpenProfessionalPhoto);
-    }
-
-    private static async Task<IResult> Read<TResponse>(
-        ClaimsPrincipal user,
-        IQueryDispatcher queries,
-        Func<Guid, IQuery<TResponse>> query,
-        CancellationToken cancellationToken)
-    {
-        if (!user.TryGetUserId(out var userId))
-        {
-            return AuthProblems.ForSessionInvalid();
-        }
-
-        var result = await queries.Dispatch(query(userId), cancellationToken);
-        return result.ToHttpResult();
     }
 
     private static async Task<IResult> Submit(

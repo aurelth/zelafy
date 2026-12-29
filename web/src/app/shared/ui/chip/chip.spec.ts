@@ -1,18 +1,21 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { IconName } from '../icon/icon';
 import { Chip, ChipTone } from './chip';
 
-@Component({ imports: [Chip], template: `<zf-chip [tone]="tone">3 fotos</zf-chip>` })
+@Component({ imports: [Chip], template: `<zf-chip [tone]="tone" [icon]="icon">3 fotos</zf-chip>` })
 class Host {
   tone: ChipTone = 'soft';
+  icon: IconName | null = null;
 }
 
 describe('Chip', () => {
-  const render = async (tone?: ChipTone): Promise<HTMLElement> => {
+  const render = async (tone?: ChipTone, icon: IconName | null = null): Promise<HTMLElement> => {
     const fixture = TestBed.createComponent(Host);
     if (tone) {
       fixture.componentInstance.tone = tone;
     }
+    fixture.componentInstance.icon = icon;
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).querySelector('zf-chip')!;
   };
@@ -25,6 +28,14 @@ describe('Chip', () => {
       expect(chip.classList.contains(name)).toBe(true);
     }
     expect(chip.getAttribute('tabindex')).toBeNull();
+    expect(chip.querySelector('svg')).toBeNull();
+  });
+
+  it('of a state has an icon too, so that the color is not the only sign', async () => {
+    const chip = await render('danger', 'x');
+
+    expect(chip.querySelector('zf-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.textContent.trim()).toBe('3 fotos');
   });
 
   it.each([
@@ -32,7 +43,10 @@ describe('Chip', () => {
     ['accent', 'bg-accent', 'h-[26px]'],
     ['badge', 'bg-accent', 'h-[30px]'],
     ['info', 'bg-info', 'h-[26px]'],
+    ['waiting', 'bg-waiting', 'h-[26px]'],
     ['verified', 'bg-verified', 'h-[26px]'],
+    ['danger', 'bg-danger-soft', 'h-[26px]'],
+    ['neutral', 'bg-chip', 'h-[26px]'],
   ] as const)('has the %s look', async (tone, color, height) => {
     const chip = await render(tone);
 

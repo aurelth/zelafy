@@ -163,4 +163,31 @@ public static class MarketplaceErrors
 
     public static readonly Error ProposalNotFound =
         Error.NotFound("marketplace.proposal.not_found", "Não encontramos essa proposta.");
+
+    public static readonly Error OrderHired =
+        Error.Conflict("marketplace.order.hired", "Este pedido já tem um profissional contratado.");
+
+    public static readonly Error ProposalHired =
+        Error.Conflict("marketplace.proposal.hired", "O cliente contratou esta proposta. Se não puder fazer, cancele o serviço.");
+
+    public static readonly Error ProposalBeingPaid =
+        Error.Conflict("marketplace.proposal.being_paid", "O cliente está pagando esta proposta agora. Tente de novo em alguns minutos.");
+
+    public static readonly Error HiringUnavailable =
+        Error.Unavailable("marketplace.hire.unavailable", "O pagamento não está disponível agora. Tente de novo em instantes.");
+
+    public static readonly Error InvalidPayerCpf =
+        Error.Validation("marketplace.hire.cpf_invalid", "Confira o CPF de quem paga.");
+
+    public static readonly Error InvalidPayerEmail =
+        Error.Validation("marketplace.hire.email_invalid", "Confira o e-mail para o comprovante.");
+
+    public static readonly Error InvalidPaymentMethod =
+        Error.Validation("marketplace.hire.method_invalid", "Escolha como pagar: Pix ou cartão.");
+
+    public static readonly Error HireNotFound =
+        Error.NotFound("marketplace.hire.not_found", "Não encontramos essa contratação.");
+
+    public static readonly Error TooLateToCancelHire =
+        Error.Conflict("marketplace.hire.too_late", "Faltam menos de 24 horas para o serviço. Fale com o suporte.");
 }

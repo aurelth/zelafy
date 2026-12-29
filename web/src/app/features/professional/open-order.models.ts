@@ -20,10 +20,12 @@ export interface OpenOrderDetail extends OpenOrder {
   readonly answers: readonly OrderAnswer[];
   readonly description: string;
   readonly proposal: Proposal | null;
+  /** A taxa do Zelafy (100 são 1%); nula se o servidor não a tem. */
+  readonly feeBasisPoints: number | null;
 }
 
-/** `expired`: o dia dela passou, e o cliente não a vê mais. */
-export type ProposalStatus = 'sent' | 'expired' | 'order-cancelled';
+/** `expired`: o dia dela passou, e o cliente não a vê mais; `not-chosen`: ele contratou outra pessoa. */
+export type ProposalStatus = 'sent' | 'expired' | 'not-chosen' | 'order-cancelled';
 
 export interface Proposal extends ProposalTerms {
   readonly id: string;

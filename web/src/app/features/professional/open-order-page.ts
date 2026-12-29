@@ -1,26 +1,34 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthStore } from '../../core/auth/auth.store';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
 import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Button } from '../../shared/ui/button/button';
+import { Confirm } from '../../shared/ui/confirm/confirm';
 import { Icon } from '../../shared/ui/icon/icon';
+import { InfoCard } from '../../shared/ui/info-card/info-card';
 import { Notice } from '../../shared/ui/notice/notice';
-import { Overlay } from '../../shared/ui/overlay/overlay';
+import { Told } from '../../shared/ui/told/told';
 import { Price } from '../orders/offer-parts';
 import { offeredDay } from '../orders/offer-texts';
 import { OrderFacts } from '../orders/order-facts';
 import { orderRows, placeText, serviceText } from '../orders/order-texts';
-import { InfoCard } from './info-card';
 import { OpenOrderDetail, Proposal } from './open-order.models';
 import { OpenOrdersApi } from './open-orders.api';
 import { SENT_TAB, WITHDRAWN_STATE } from './panel-page';
 import { PanelStore } from './panel.store';
 import { ProfessionalShell } from './professional-shell';
 import { ProposalForm } from './proposal-form';
-import { ProposalStatusChip } from './proposal-status-chip';
+import { WorkStatusChip } from './work-status-chip';
 
 const PANEL = '/painel';
+
+const WITHDRAW_FAILED = 'Não conseguimos retirar agora. Confira sua conexão e tente de novo.';
+const WITHDRAW_REFUSALS: Readonly<Record<string, string>> = {
+  [ProblemCodes.proposalBeingPaid]:
+    'O cliente está pagando esta proposta agora. Espere meia hora: se ele não pagar, você pode retirar.',
+  [ProblemCodes.proposalHired]:
+    'O cliente acabou de contratar esta proposta. Ela está em Serviços contratados.',
+};
 
 /**
  * Um pedido aberto pelo profissional (desenho aprovado em 2026-12-28): o que o cliente pediu, sem o endereço completo nem o
@@ -33,16 +41,17 @@ const PANEL = '/painel';
   imports: [
     Avatar,
     Button,
+    Confirm,
     Icon,
     InfoCard,
     Notice,
     OrderFacts,
-    Overlay,
     Price,
     ProfessionalShell,
     ProposalForm,
-    ProposalStatusChip,
     RouterLink,
+    Told,
+    WorkStatusChip,
   ],
   template: `
     <zf-professional-shell>
@@ -70,7 +79,8 @@ const PANEL = '/painel';
       </div>
       @if (closed()) {
         <zf-info-card icon="alert" title="Este pedido não está mais aberto">
-          O cliente cancelou o pedido, ou a data que ele queria já passou. Nada foi enviado.
+          O cliente contratou outra pessoa, cancelou o pedido, ou a data que ele queria já passou.
+          Nada foi enviado.
           <a action zfButton routerLink="/painel" class="h-[54px] font-extrabold"
             >Ver pedidos novos</a
           >
@@ -78,12 +88,7 @@ const PANEL = '/painel';
       } @else if (order(); as it) {
         @if (it.proposal; as mine) {
           @if (justSent()) {
-            <p
-              role="status"
-              class="bg-verified text-on-verified m-0 rounded-xl px-3.5 py-3 text-sm leading-[1.45] font-semibold"
-            >
-              Proposta enviada. O cliente já pode ver.
-            </p>
+            <zf-told tone="verified">Proposta enviada. O cliente já pode ver.</zf-told>
           }
           <section
             aria-labelledby="proposal-title"
@@ -91,7 +96,7 @@ const PANEL = '/painel';
           >
             <div class="flex items-start justify-between gap-3 pb-4">
               <div class="flex flex-col gap-2">
-                <zf-proposal-status-chip [status]="mine.status" />
+                <zf-work-status-chip [status]="mine.status" />
                 <h2 id="proposal-title" class="m-0 text-lg leading-[1.3] tracking-[-0.02em]">
                   A sua proposta
                 </h2>
@@ -100,7 +105,7 @@ const PANEL = '/painel';
             </div>
             <zf-order-facts [rows]="terms(mine)" />
           </section>
-          @if (mine.status !== 'order-cancelled') {
+          @if (mine.status === 'sent' || mine.status === 'expired') {
             <button
               type="button"
               zfButton="outline"
@@ -142,39 +147,17 @@ const PANEL = '/painel';
     </zf-professional-shell>
 
     @if (asking()) {
-      <zf-overlay labelledBy="withdraw-title" (dismissed)="keep()">
-        <h2 id="withdraw-title" class="m-0 text-[22px] leading-[1.2] tracking-[-0.02em]">
-          Retirar esta proposta?
-        </h2>
-        <p class="text-ink-muted m-0 text-[15px] leading-normal">
-          O cliente deixa de ver a sua proposta. Enquanto o pedido estiver aberto, você pode enviar
-          outra.
-        </p>
-        @if (withdrawFailed()) {
-          <zf-notice kind="error"
-            >Não conseguimos retirar agora. Confira sua conexão e tente de novo.</zf-notice
-          >
-        }
-        <div class="flex gap-2.5">
-          <button
-            type="button"
-            zfButton="outline"
-            class="h-[54px] min-w-0 flex-1 rounded-[14px] px-0 text-base"
-            (click)="keep()"
-          >
-            Manter
-          </button>
-          <button
-            type="button"
-            zfButton
-            class="bg-remove text-on-remove min-w-0 flex-1 px-0 font-extrabold"
-            [attr.aria-busy]="busy() ? 'true' : null"
-            (click)="withdraw()"
-          >
-            Retirar proposta
-          </button>
-        </div>
-      </zf-overlay>
+      <zf-confirm
+        title="Retirar esta proposta?"
+        action="Retirar proposta"
+        [busy]="busy()"
+        [problem]="problem()"
+        (confirmed)="withdraw()"
+        (dismissed)="keep()"
+      >
+        O cliente deixa de ver a sua proposta. Enquanto o pedido estiver aberto, você pode enviar
+        outra.
+      </zf-confirm>
     }
   `,
 })
@@ -192,7 +175,7 @@ export class OpenOrderPage {
   protected readonly justSent = signal(false);
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
-  protected readonly withdrawFailed = signal(false);
+  protected readonly problem = signal<string | null>(null);
 
   protected readonly service = computed(() => {
     const order = this.order();
@@ -213,10 +196,6 @@ export class OpenOrderPage {
     this.api.photo(this.id, position);
 
   constructor() {
-    const auth = inject(AuthStore);
-    if (!auth.user()) {
-      void auth.loadUser();
-    }
     void this.panel.load();
     void this.load();
   }
@@ -255,7 +234,7 @@ export class OpenOrderPage {
 
   protected keep(): void {
     this.asking.set(false);
-    this.withdrawFailed.set(false);
+    this.problem.set(null);
   }
 
   protected async withdraw(): Promise<void> {
@@ -264,12 +243,12 @@ export class OpenOrderPage {
       return;
     }
     this.busy.set(true);
-    this.withdrawFailed.set(false);
+    this.problem.set(null);
     try {
       await this.api.withdraw(proposal.id);
       await this.router.navigate([PANEL], { queryParams: SENT_TAB, state: WITHDRAWN_STATE });
-    } catch {
-      this.withdrawFailed.set(true);
+    } catch (error: unknown) {
+      this.problem.set(WITHDRAW_REFUSALS[toProblem(error).code] ?? WITHDRAW_FAILED);
     } finally {
       this.busy.set(false);
     }

@@ -30,6 +30,7 @@ public static class IdentityApplicationExtensions
         services.TryAddScoped<ProfilePhotoRemoval>();
         services.TryAddScoped<IUserRoleGrants, UserRoleGrants>();
         services.TryAddScoped<IUserDirectory, UserDirectory>();
+        services.TryAddScoped<IUserContacts, UserContacts>();
         services.TryAddScoped<IUserTextMessages, UserTextMessages>();
 
         return services.AddCqrs(typeof(IdentityApplicationExtensions).Assembly);

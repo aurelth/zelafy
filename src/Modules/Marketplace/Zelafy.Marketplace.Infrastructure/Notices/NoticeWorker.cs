@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Zelafy.Marketplace.Application.Notices;
@@ -7,55 +6,16 @@ using Zelafy.Marketplace.Application.Notices;
 namespace Zelafy.Marketplace.Infrastructure.Notices;
 
 /// <summary>
-/// A rotina em segundo plano que manda os avisos por SMS: a cada <see cref="NoticeDispatchOptions.PollInterval"/>
-/// pede ao <see cref="INoticeDispatcher"/> que envie o que está na hora. Uma rodada que falha (o banco fora
-/// do ar, por exemplo) é registrada e a próxima tenta de novo; a rotina nunca cai por isso.
+/// A rotina que manda os avisos por SMS: a cada <see cref="NoticeDispatchOptions.PollInterval"/> pede ao
+/// <see cref="INoticeDispatcher"/> que envie o que está na hora.
 /// </summary>
-internal sealed class NoticeWorker(
-    IServiceScopeFactory scopes,
-    IOptions<NoticeDispatchOptions> options,
-    ILogger<NoticeWorker> logger) : BackgroundService
+internal sealed class NoticeWorker(IServiceScopeFactory scopes, IOptions<NoticeDispatchOptions> options, ILogger<NoticeWorker> logger)
+    : PollingWorker(scopes, options.Value.PollInterval)
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        var interval = options.Value.PollInterval;
-        if (interval <= TimeSpan.Zero)
-        {
-            NoticeLog.Disabled(logger);
-            return;
-        }
+    protected override Task Round(IServiceProvider services, CancellationToken cancellationToken)
+        => services.GetRequiredService<INoticeDispatcher>().DispatchDue(cancellationToken);
 
-        using var timer = new PeriodicTimer(interval);
-        try
-        {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
-            {
-                await RunOnce(stoppingToken);
-            }
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            // O desligamento do programa: a rotina termina sem alarde.
-        }
-    }
+    protected override void OnDisabled() => NoticeLog.Disabled(logger);
 
-    /// <summary>Uma rodada: um escopo novo (o banco é por escopo), uma chamada ao despachante, e nenhuma exceção sai daqui.</summary>
-    internal async Task RunOnce(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-#pragma warning disable CA1031 // Uma rodada que falha não pode derrubar a rotina: a próxima tenta de novo.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            NoticeLog.RoundFailed(logger, exception.GetType().Name);
-        }
-    }
+    protected override void OnFailed(string exceptionType) => NoticeLog.RoundFailed(logger, exceptionType);
 }

@@ -1,11 +1,13 @@
 import { CatalogQuestion } from '../../core/catalog/catalog.models';
 import { CalendarDay } from '../../shared/util/calendar-day';
 import { IconName } from '../../shared/ui/icon/icon';
+import { Hire } from './hire.models';
 
 /** Quando: o quanto antes, num dia escolhido ou em qualquer dia. */
 export type OrderTiming = 'soon' | 'date' | 'flexible';
 export type DayPeriod = 'morning' | 'afternoon' | 'any';
-export type OrderStatus = 'open' | 'cancelled';
+/** `paying`: aberto, com um Pix à espera do pagamento. */
+export type OrderStatus = 'open' | 'paying' | 'hired' | 'cancelled';
 
 /** O que o pedido pergunta (GET /api/marketplace/questions): o que é do serviço e o que todo serviço pergunta. */
 export interface OrderQuestions {
@@ -27,6 +29,12 @@ export interface OrderSchedule {
   readonly period: DayPeriod | null;
 }
 
+export interface Hired {
+  readonly professional: string;
+  readonly date: CalendarDay;
+  readonly period: DayPeriod;
+}
+
 /** Uma linha de "Meus pedidos". */
 export interface OrderSummary {
   readonly id: string;
@@ -38,6 +46,8 @@ export interface OrderSummary {
   readonly schedule: OrderSchedule;
   /** Quantas propostas há para comparar. */
   readonly proposals: number;
+  /** Quem vai fazer o serviço, e quando; nulo antes de contratar. */
+  readonly hired: Hired | null;
   readonly createdAt: string;
 }
 
@@ -71,6 +81,8 @@ export interface Order {
   readonly photos: number;
   readonly createdAt: string;
   readonly cancelledAt: string | null;
+  /** A última contratação que interessa: à espera do pagamento, paga ou desfeita. */
+  readonly hire: Hire | null;
 }
 
 /** O que a tela manda. O `id` é sorteado aqui: mandar o mesmo de novo não cria outro pedido. */

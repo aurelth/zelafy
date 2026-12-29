@@ -185,6 +185,104 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                     b.ToTable("service_categories", "marketplace");
                 });
 
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Hires.Hire", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AmountCents")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount_cents");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("cancelled_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("service_date");
+
+                    b.Property<int>("FeeCents")
+                        .HasColumnType("integer")
+                        .HasColumnName("fee_cents");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("service_period");
+
+                    b.Property<string>("PixCode")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("pix_code");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("professional_id");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<DateTimeOffset?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_hires");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_hires_unsettled")
+                        .HasFilter("status = 'AwaitingPayment' OR (status = 'Cancelled' AND refunded_at IS NULL)");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_hires_current_order")
+                        .HasFilter("status IN ('AwaitingPayment', 'Paid')");
+
+                    b.HasIndex("ProposalId")
+                        .HasDatabaseName("ix_hires_proposal_id");
+
+                    b.HasIndex("OrderId", "CreatedAt")
+                        .HasDatabaseName("ix_hires_order_id_created_at");
+
+                    b.HasIndex("ProfessionalId", "Date")
+                        .HasDatabaseName("ix_hires_professional_id_service_date");
+
+                    b.ToTable("hires", "marketplace");
+                });
+
             modelBuilder.Entity("Zelafy.Marketplace.Domain.Notice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -647,6 +745,23 @@ namespace Zelafy.Marketplace.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_catalog_services_service_categories_category_code");
+                });
+
+            modelBuilder.Entity("Zelafy.Marketplace.Domain.Hires.Hire", b =>
+                {
+                    b.HasOne("Zelafy.Marketplace.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_hires_orders_order_id");
+
+                    b.HasOne("Zelafy.Marketplace.Domain.Proposals.Proposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_hires_proposals_proposal_id");
                 });
 
             modelBuilder.Entity("Zelafy.Marketplace.Domain.Orders.OrderPhoto", b =>

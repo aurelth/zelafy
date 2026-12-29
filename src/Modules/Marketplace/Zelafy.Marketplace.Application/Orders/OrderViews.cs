@@ -1,10 +1,15 @@
+using Zelafy.Identity.Application.Contracts;
+using Zelafy.Marketplace.Application.Hires;
+using Zelafy.Marketplace.Application.Proposals;
+using Zelafy.Marketplace.Domain.Hires;
 using Zelafy.Marketplace.Domain.Orders;
 
 namespace Zelafy.Marketplace.Application.Orders;
 
 /// <summary>
-/// Um pedido como quem o fez o vê. <paramref name="Status"/> é <c>open</c> ou <c>cancelled</c>;
-/// <paramref name="Photos"/> é quantas fotos ele tem.
+/// Um pedido como quem o fez o vê. <paramref name="Status"/> é <c>open</c>, <c>paying</c> (aberto, com um pagamento à
+/// espera), <c>hired</c> ou <c>cancelled</c>; <paramref name="Photos"/> é quantas fotos ele tem; <paramref name="Hire"/>, a
+/// última contratação que interessa a quem pediu, se houve.
 /// </summary>
 public sealed record OrderView(
     Guid Id,
@@ -16,9 +21,10 @@ public sealed record OrderView(
     OrderScheduleView Schedule,
     int Photos,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? CancelledAt);
+    DateTimeOffset? CancelledAt,
+    HireView? Hire);
 
-/// <summary>Uma linha de "Meus pedidos": o bastante para reconhecer o pedido, e quantas propostas há para comparar.</summary>
+/// <summary>Uma linha de "Meus pedidos": o bastante para reconhecer o pedido, quantas propostas há para comparar e quem foi contratado.</summary>
 public sealed record OrderSummaryView(
     Guid Id,
     string Status,
@@ -28,7 +34,11 @@ public sealed record OrderSummaryView(
     string State,
     OrderScheduleView Schedule,
     int Proposals,
+    HiredView? Hired,
     DateTimeOffset CreatedAt);
+
+/// <summary>Quem vai fazer o serviço, e quando.</summary>
+public sealed record HiredView(string Professional, DateOnly Date, string Period);
 
 /// <summary>O serviço pedido, com os nomes de quando o pedido foi feito.</summary>
 public sealed record OrderServiceView(string Category, string Service, string Icon);
@@ -67,7 +77,12 @@ internal static class OrderCodes
         ["any"] = DayPeriod.Any,
     };
 
-    public static string Of(OrderStatus status) => status == OrderStatus.Open ? "open" : "cancelled";
+    public static string Of(OrderStatus status, bool paying) => status switch
+    {
+        OrderStatus.Open => paying ? "paying" : "open",
+        OrderStatus.Hired => "hired",
+        _ => "cancelled",
+    };
 
     public static string Of(OrderTiming timing) => Timings.Single(pair => pair.Value == timing).Key;
 
@@ -85,37 +100,44 @@ internal static class OrderCodes
 
 internal static class OrderViews
 {
-    public static OrderView Of(Order order, int photos)
+    public static OrderView Of(Order order, int photos, HireView? hire)
         => new(
             order.Id,
-            OrderCodes.Of(order.Status),
+            OrderCodes.Of(order.Status, hire?.Status == "paying"),
             ServiceOf(order),
             AnswersOf(order),
-            new OrderAddressView(
-                order.Address.PostalCode,
-                order.Address.Street,
-                order.Address.Number,
-                order.Address.Complement,
-                order.Address.Neighborhood,
-                order.Address.City,
-                order.Address.State),
+            AddressOf(order),
             order.Description,
             ScheduleOf(order),
             photos,
             order.CreatedAt,
-            order.CancelledAt);
+            order.CancelledAt,
+            hire);
 
-    public static OrderSummaryView SummaryOf(Order order, int proposals)
+    public static OrderSummaryView SummaryOf(Order order, int proposals, Hire? hire, UserCard? professional, DateTimeOffset now)
         => new(
             order.Id,
-            OrderCodes.Of(order.Status),
+            OrderCodes.Of(order.Status, hire?.IsPayable(now) == true),
             ServiceOf(order),
             order.Address.Neighborhood,
             order.Address.City,
             order.Address.State,
             ScheduleOf(order),
             proposals,
+            order.Status == OrderStatus.Hired && hire is not null
+                ? new HiredView(professional?.ShortName ?? ProposalViews.UnknownProfessional, hire.Date, OrderCodes.Of(hire.Period))
+                : null,
             order.CreatedAt);
+
+    public static OrderAddressView AddressOf(Order order)
+        => new(
+            order.Address.PostalCode,
+            order.Address.Street,
+            order.Address.Number,
+            order.Address.Complement,
+            order.Address.Neighborhood,
+            order.Address.City,
+            order.Address.State);
 
     public static IReadOnlyList<OrderAnswerView> AnswersOf(Order order)
         => [.. order.Answers.Select(answer => new OrderAnswerView(answer.Question, answer.Values, answer.Common))];

@@ -243,6 +243,7 @@ public class IdentityModuleRegistrationTests
         LifetimeOf<IOtpSender>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<ITextSender>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<IUserDirectory>().Should().Be(ServiceLifetime.Scoped);
+        LifetimeOf<IUserContacts>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<IUserTextMessages>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<IUserRepository>().Should().Be(ServiceLifetime.Scoped);
         LifetimeOf<ILoginChallengeRepository>().Should().Be(ServiceLifetime.Scoped);

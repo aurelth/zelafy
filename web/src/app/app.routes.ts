@@ -74,6 +74,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/orders/offer-page').then((m) => m.OfferPage),
   },
   {
+    path: 'meus-pedidos/:id/contratar/:proposta',
+    title: 'Contratar | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/orders/hire-page').then((m) => m.HirePage),
+  },
+  {
     // O painel do profissional: quem ainda não foi aprovado vê em que pé está a verificação.
     path: 'painel',
     title: 'Painel do profissional | Zelafy',
@@ -86,6 +92,12 @@ export const routes: Routes = [
     canActivate: [memberOnly],
     loadComponent: () =>
       import('./features/professional/open-order-page').then((m) => m.OpenOrderPage),
+  },
+  {
+    path: 'painel/servicos/:id',
+    title: 'Serviço contratado | Zelafy',
+    canActivate: [memberOnly],
+    loadComponent: () => import('./features/professional/job-page').then((m) => m.JobPage),
   },
   {
     // Para onde volta quem quis entrar na lista de espera sem ter conta aberta: o caminho não leva consulta, porque

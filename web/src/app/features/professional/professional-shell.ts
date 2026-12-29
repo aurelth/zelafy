@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../core/auth/auth.store';
 import { PanelBadge, PanelSection, PanelShell } from '../../shared/ui/panel-shell/panel-shell';
 import { PanelStore } from './panel.store';
 
-/** A agenda e os recebimentos vêm com a contratação: "Em breve" até lá. */
+/** A agenda e os recebimentos ainda não existem: "Em breve" até lá. */
 const SECTIONS: readonly PanelSection[] = [
   { label: 'Pedidos', icon: 'orders', link: '/painel', place: 'orders' },
   { label: 'Agenda', icon: 'calendar', link: '/em-breve' },
@@ -44,4 +45,11 @@ export class ProfessionalShell {
     const count = this.panel.newCount();
     return count ? { place: 'orders', count, label: 'Pedidos novos' } : null;
   });
+
+  constructor() {
+    const auth = inject(AuthStore);
+    if (!auth.user()) {
+      void auth.loadUser();
+    }
+  }
 }

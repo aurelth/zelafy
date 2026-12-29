@@ -9,16 +9,22 @@ import { fakeObjectUrls } from '../../../testing/object-urls';
 import {
   OFFER,
   ORDER,
+  HIRE,
+  HiresFake,
   OffersFake,
   OrdersFake,
+  WAITING_HIRE,
+  fakeHiresApi,
   fakeOffersApi,
   fakeOrdersApi,
   summaryOf,
 } from '../../../testing/order-fakes';
 import { CatalogFake, fakeCatalog } from '../../../testing/catalog-fakes';
+import { Hire } from './hire.models';
 import { OfferPage } from './offer-page';
 import { MyOrderPage } from './my-order-page';
 import { MyOrdersPage } from './my-orders-page';
+import { Order } from './order.models';
 
 @Component({ template: '' })
 class Elsewhere {}
@@ -27,6 +33,7 @@ class Elsewhere {}
 describe('my orders', () => {
   let orders: OrdersFake;
   let offers: OffersFake;
+  let hires: HiresFake;
   let catalog: CatalogFake;
   let auth: AuthStoreFake;
   let urls: Set<string>;
@@ -35,6 +42,7 @@ describe('my orders', () => {
   beforeEach(() => {
     orders = fakeOrdersApi();
     offers = fakeOffersApi();
+    hires = fakeHiresApi();
     catalog = fakeCatalog();
     urls = fakeObjectUrls().open;
   });
@@ -62,6 +70,7 @@ describe('my orders', () => {
         auth.provider,
         orders.provider,
         offers.provider,
+        hires.provider,
         catalog.provider,
       ],
     });
@@ -80,7 +89,7 @@ describe('my orders', () => {
   };
 
   describe('the list', () => {
-    it('separates the open ones from the closed ones, and each opens its order', async () => {
+    it('separates the open, the hired and the closed ones, and each opens its order', async () => {
       orders.list.mockResolvedValue([
         summaryOf(),
         summaryOf({
@@ -88,16 +97,29 @@ describe('my orders', () => {
           status: 'cancelled',
           schedule: { timing: 'soon', date: null, period: null },
         }),
+        summaryOf({ id: 'o-3', status: 'paying', proposals: 2 }),
+        summaryOf({
+          id: 'o-4',
+          status: 'hired',
+          hired: { professional: 'Rafael P.', date: '2027-01-04', period: 'morning' },
+        }),
       ]);
 
       await open('/meus-pedidos');
 
-      expect([...main().querySelectorAll('h2')].map(textOf)).toEqual(['Abertos', 'Encerrados']);
-      const [first, second] = main().querySelectorAll('section a');
+      expect([...main().querySelectorAll('h2')].map(textOf)).toEqual([
+        'Abertos',
+        'Contratados',
+        'Encerrados',
+      ]);
+      const [first, paying, hired, second] = main().querySelectorAll('section a');
       expect(first.getAttribute('href')).toBe('/meus-pedidos/o-1');
       expect(textOf(first)).toBe(
         'Aguardando propostasElétrica · ChuveiroCentro, Blumenau, SCTer, 5 de janeiro · qualquer horário',
       );
+      expect(textOf(paying)).toContain('Falta pagar');
+      expect(textOf(hired)).toContain('Contratado');
+      expect(textOf(hired)).toContain('Rafael P. · Seg, 4 de janeiro · manhã');
       expect(textOf(second)).toContain('Cancelado');
       expect(textOf(second)).toContain('O quanto antes');
       expect(document.querySelector('zf-tab-bar [aria-current="page"]')?.textContent).toContain(
@@ -107,7 +129,7 @@ describe('my orders', () => {
       expect(textOf(main().querySelector('a[href="/pedir"]')!)).toBe('Pedir orçamentos');
     });
 
-    it('says how many proposals there are to compare, in blue', async () => {
+    it('says how many proposals there are to compare, in blue, and waits for them in yellow', async () => {
       orders.list.mockResolvedValue([
         summaryOf({ proposals: 3 }),
         summaryOf({ id: 'o-2', proposals: 1 }),
@@ -124,12 +146,9 @@ describe('my orders', () => {
         'Aguardando propostas',
         'Cancelado',
       ]);
-      expect(chips.map((chip) => chip.classList.contains('bg-info'))).toEqual([
-        true,
-        true,
-        false,
-        false,
-      ]);
+      const colors = ['bg-info', 'bg-info', 'bg-waiting', 'bg-danger-soft'];
+      expect(chips.map((chip, i) => chip.classList.contains(colors[i]))).not.toContain(false);
+      expect(chips.map((chip) => chip.querySelector('zf-icon'))).not.toContain(null);
     });
 
     it('invites who has no order yet to make the first one', async () => {
@@ -227,7 +246,7 @@ describe('my orders', () => {
 
       await open('/meus-pedidos/o-1');
 
-      expect(textOf(main())).toContain('Cancelado em 28 de dezembro, às 17h00');
+      expect(textOf(main())).toContain('Cancelado em 28 de dezembro, às 17h');
       expect(textOf(main())).not.toContain('Nenhuma proposta ainda');
       expect(offers.list).not.toHaveBeenCalled();
       expect(main().querySelector('button')).toBeNull();
@@ -308,7 +327,7 @@ describe('my orders', () => {
       expect(textOf(second)).toContain('Chuveiro novo, troca e teste.');
       expect([...second.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
         '/meus-pedidos/o-1/propostas/p-1',
-        '/em-breve',
+        '/meus-pedidos/o-1/contratar/p-1',
       ]);
       expect(offers.photo.mock.calls).toEqual([['o-1', 'p-2']]);
       expect(first.querySelector('zf-avatar img')).not.toBeNull();
@@ -347,6 +366,186 @@ describe('my orders', () => {
     });
   });
 
+  describe('a hired order', () => {
+    const FUTURE = '2099-01-04T11:00:00Z';
+    const hired = (change: Partial<Hire> = {}): Order => ({
+      ...ORDER,
+      status: 'hired',
+      hire: { ...HIRE, cancellableUntil: FUTURE, ...change },
+    });
+    const undone = (change: Partial<Hire> = {}): Hire => ({
+      ...HIRE,
+      status: 'cancelled',
+      cancelledBy: 'client',
+      professional: 'Rafael P.',
+      phone: null,
+      cancelledAt: '2026-12-28T23:52:00Z',
+      ...change,
+    });
+
+    it('shows who comes, how to call, what was paid and until when it can be undone', async () => {
+      orders.get.mockResolvedValue(hired({ cancellableUntil: '2099-01-04T11:00:00Z' }));
+
+      await open('/meus-pedidos/o-1');
+
+      const page = textOf(main());
+      expect(textOf(main().querySelector('zf-order-status-chip')!)).toBe('Contratado');
+      expect(page).toContain('Rafael Pereira');
+      expect(page).toContain('Telefone (47) 90000-0102');
+      expect(page).toContain('Quando Ter, 5 de janeiro · manhã');
+      expect(page).toContain('Pix, em 28 de dezembro, às 20h46R$ 210,00');
+      expect(page).toContain(
+        'Grátis até dom, 4 de janeiro, às 8h. Depois disso, fale com o suporte.',
+      );
+      expect(page).not.toContain('Pagamento aprovado.');
+      expect(page).not.toContain('Cancelar pedido');
+      const links = [...main().querySelectorAll('a')].map((a) => a.getAttribute('href'));
+      expect(links).toContain('tel:+5547900000102');
+      expect(links).toContain('/meus-pedidos/o-1/propostas/p-1');
+      expect(offers.list).not.toHaveBeenCalled();
+      expect([...main().querySelectorAll('h2')].map(textOf)).toEqual([
+        'Rafael Pereira',
+        'Pagamento',
+        'O seu pedido',
+      ]);
+    });
+
+    it('says how it was paid with a card, and does without a phone', async () => {
+      orders.get.mockResolvedValue(hired({ method: 'card', phone: null }));
+
+      await open('/meus-pedidos/o-1');
+
+      expect(textOf(main())).toContain('Cartão de crédito, em 28 de dezembro, às 20h46');
+      expect(textOf(main())).not.toContain('Telefone');
+      expect(main().querySelector('a[href^="tel:"]')).toBeNull();
+    });
+
+    it('is undone only after the person confirms, and shows that the money goes back', async () => {
+      orders.get.mockResolvedValueOnce(hired()).mockResolvedValue({
+        ...ORDER,
+        status: 'cancelled',
+        photos: 0,
+        cancelledAt: '2026-12-28T23:52:00Z',
+        hire: undone(),
+      });
+      await open('/meus-pedidos/o-1');
+
+      await press('Cancelar contratação', main());
+      expect(textOf(dialog()!)).toContain(
+        'Rafael é avisado, o pedido é encerrado e os R$ 210,00 voltam para você.',
+      );
+      await press('Manter', dialog()!);
+      expect(hires.cancel).not.toHaveBeenCalled();
+      await press('Cancelar contratação', main());
+      await press('Cancelar contratação', dialog()!);
+
+      expect(hires.cancel).toHaveBeenCalledWith('o-1');
+      expect(dialog()).toBeNull();
+      const page = textOf(main());
+      expect(page).toContain('Os R$ 210,00 vão voltar para você');
+      expect(page).toContain(
+        'Estamos pedindo a devolução agora. O valor volta para a conta que pagou o Pix.',
+      );
+      expect(page).toContain('Profissional Rafael P. Era para Ter, 5 de janeiro · manhã');
+      expect(main().querySelector('a[href="/pedir"]')).not.toBeNull();
+      expect(main().querySelector('button')).toBeNull();
+    });
+
+    it('stays as it is when it could not be undone', async () => {
+      orders.get.mockResolvedValue(hired());
+      hires.cancel.mockRejectedValueOnce(networkFailure());
+      await open('/meus-pedidos/o-1');
+      await press('Cancelar contratação', main());
+      await press('Cancelar contratação', dialog()!);
+
+      expect(textOf(dialog()!.querySelector('[role="alert"]')!)).toContain(
+        'Não conseguimos cancelar',
+      );
+      expect(orders.get).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['by the clock here', 'by what the server says'])(
+      'within the last day, %s, sends the person to the support',
+      async (who) => {
+        const here = who === 'by the clock here';
+        orders.get.mockResolvedValue(
+          hired(here ? { cancellableUntil: '2020-01-01T11:00:00Z' } : {}),
+        );
+        hires.cancel.mockRejectedValue(apiFailure(409, 'marketplace.hire.too_late'));
+        await open('/meus-pedidos/o-1');
+        if (!here) {
+          await press('Cancelar contratação', main());
+          await press('Cancelar contratação', dialog()!);
+        }
+
+        expect(dialog()).toBeNull();
+        expect(textOf(main())).toContain(
+          'Faltam menos de 24 horas para o serviço. Para cancelar, fale com o suporte.',
+        );
+        expect(textOf(main())).not.toContain('Cancelar contratação');
+        expect(main().querySelector('a[href^="mailto:"]')).not.toBeNull();
+      },
+    );
+
+    it('tells when the refund was asked for, on the card that paid', async () => {
+      orders.get.mockResolvedValue({
+        ...ORDER,
+        status: 'cancelled',
+        hire: undone({ method: 'card', refundedAt: '2026-12-28T23:53:00Z' }),
+      });
+
+      await open('/meus-pedidos/o-1');
+
+      expect(textOf(main())).toContain(
+        'Pedimos a devolução em 28 de dezembro, às 20h53. O valor aparece como crédito na fatura',
+      );
+    });
+
+    it('comes back with an explanation when the professional gives up, with the proposals to choose', async () => {
+      orders.get.mockResolvedValue({ ...ORDER, hire: undone({ cancelledBy: 'professional' }) });
+      offers.list.mockResolvedValue([OFFER]);
+
+      await open('/meus-pedidos/o-1');
+
+      const page = textOf(main());
+      expect(page).toContain('O profissional não pode fazer o serviço');
+      expect(page).toContain(
+        'Rafael P. cancelou em 28 de dezembro, às 20h52, e os R$ 210,00 vão voltar para você.',
+      );
+      expect(textOf(main().querySelector('zf-offer-list h2')!)).toBe('1 proposta');
+      expect(page).toContain('Cancelar pedido');
+      expect(page).not.toContain('Era para');
+    });
+
+    it('cancelled after the professional gave up does not send the person to other proposals', async () => {
+      orders.get.mockResolvedValue({
+        ...ORDER,
+        status: 'cancelled',
+        hire: undone({ cancelledBy: 'professional' }),
+      });
+
+      await open('/meus-pedidos/o-1');
+
+      expect(textOf(main())).toContain('Os R$ 210,00 vão voltar para você');
+      expect(textOf(main())).not.toContain('voltou a receber propostas');
+    });
+
+    it('that still has to be paid says so, and leads to the Pix', async () => {
+      orders.get.mockResolvedValue({ ...ORDER, status: 'paying', hire: WAITING_HIRE });
+      offers.list.mockResolvedValue([OFFER]);
+
+      await open('/meus-pedidos/o-1');
+
+      expect(textOf(main().querySelector('zf-order-status-chip')!)).toBe('Falta pagar');
+      expect(textOf(main())).toContain('O Pix para contratar Rafael P. vale até 21h13.');
+      expect(textOf(main().querySelector('a[href="/meus-pedidos/o-1/contratar/p-1"]')!)).toBe(
+        'Pagar com Pix',
+      );
+      expect(offers.list).toHaveBeenCalled();
+      expect(textOf(main())).toContain('Cancelar pedido');
+    });
+  });
+
   describe('the profile of who proposed', () => {
     const PATH = '/meus-pedidos/o-1/propostas/p-1';
 
@@ -368,8 +567,30 @@ describe('my orders', () => {
       expect(auth.loadUser).toHaveBeenCalled();
     });
 
+    it('of who was already hired has nothing to hire', async () => {
+      offers.get.mockResolvedValue({
+        offer: OFFER,
+        about: '',
+        services: [],
+        cities: [],
+        hired: true,
+      });
+
+      await open(PATH);
+
+      expect(textOf(main())).toContain('A proposta que você contratou');
+      expect(textOf(main())).not.toMatch(/Contratar/);
+      expect(textOf(main().querySelector('a')!)).toBe('O seu pedido');
+    });
+
     it('leaves out "Sobre" when there is nothing written', async () => {
-      offers.get.mockResolvedValue({ offer: OFFER, about: '', services: [], cities: [] });
+      offers.get.mockResolvedValue({
+        offer: OFFER,
+        about: '',
+        services: [],
+        cities: [],
+        hired: false,
+      });
 
       await open(PATH);
 

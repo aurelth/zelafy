@@ -44,6 +44,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     // host de produção dos testes (ProductionApiFactory) fica sem armazenamento, como o servidor ainda está.
     protected virtual string DocumentStorage => "Memory";
 
+    // Quem recebe os pagamentos nos testes: o provedor de mentira. A produção também não o aceita.
+    private string PaymentProvider => EnvironmentName == "Production" ? string.Empty : "Simulated";
+
     // Prazo da checagem de prontidão; nulo deixa valer o padrão da aplicação.
     protected virtual string? ReadinessTimeout => null;
 
@@ -72,9 +75,14 @@ public class ApiFactory : WebApplicationFactory<Program>
 
         builder.UseSetting("Marketplace:Documents:Storage", DocumentStorage);
 
-        // A rotina dos avisos por SMS fica desligada: os testes chamam o despachante na hora que querem, em vez de
+        // As rotinas dos avisos por SMS e dos pagamentos ficam desligadas: os testes as chamam na hora que querem, em vez de
         // depender de um relógio. Quem quer a rotina de verdade liga de novo em ExtraSettings.
         builder.UseSetting("Marketplace:Notices:PollInterval", "00:00:00");
+        builder.UseSetting("Marketplace:Hiring:PollInterval", "00:00:00");
+
+        // Uma taxa de teste, inventada: a de verdade só existe no ambiente.
+        builder.UseSetting("Marketplace:Hiring:FeeBasisPoints", "1000");
+        builder.UseSetting("Payments:Provider", PaymentProvider);
 
         // O teto de SMS do sistema inteiro: os testes de login dividem um banco e criam muitos desafios. Os testes do
         // teto trocam estes valores em ExtraSettings, mais abaixo.

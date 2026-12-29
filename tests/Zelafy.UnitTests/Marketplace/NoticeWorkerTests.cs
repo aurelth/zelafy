@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Zelafy.Marketplace.Application.Notices;
 using Zelafy.Marketplace.Infrastructure;
+using Zelafy.Marketplace.Infrastructure.Hires;
 using Zelafy.Marketplace.Infrastructure.Notices;
 using Zelafy.UnitTests.SharedKernel.Cqrs.Behaviors;
 
@@ -278,7 +279,8 @@ public class NoticeDispatchOptionsTests
         services.AddMarketplaceModule(configuration);
         services.AddMarketplaceModule(configuration);
 
-        services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService)).Should().ContainSingle();
+        services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService)).Select(descriptor => descriptor.ImplementationType)
+            .Should().Equal(typeof(NoticeWorker), typeof(HireWorker));
         services.Where(descriptor => descriptor.ServiceType == typeof(IValidateOptions<NoticeDispatchOptions>)).Should().ContainSingle();
     }
 

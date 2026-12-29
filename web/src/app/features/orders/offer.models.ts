@@ -27,4 +27,6 @@ export interface OfferProfile {
   readonly about: string;
   readonly services: readonly string[];
   readonly cities: readonly string[];
+  /** É a proposta que o cliente contratou. */
+  readonly hired: boolean;
 }

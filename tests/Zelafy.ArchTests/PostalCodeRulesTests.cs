@@ -13,7 +13,7 @@ public class PostalCodeRulesTests
     public void TheAdapter_KnowsNoModuleNorTheApi_AndShowsOnlyItsRegistration()
     {
         Types.InAssembly(PostalCodes)
-            .ShouldNot().HaveDependencyOnAny("Zelafy.Identity", "Zelafy.Marketplace", "Zelafy.Persistence", "Zelafy.Storage", "Zelafy.Api")
+            .ShouldNot().HaveDependencyOnAny("Zelafy.Identity", "Zelafy.Marketplace", "Zelafy.Persistence", "Zelafy.Storage", "Zelafy.Payments", "Zelafy.Api")
             .GetResult()
             .ShouldBeSatisfied();
         Types.InAssembly(PostalCodes).That().ArePublic().GetTypes().Select(type => type.Name)
