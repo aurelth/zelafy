@@ -58,6 +58,12 @@ services:
       Marketplace__Documents__S3__Region: ${S3_REGION:-sa-east-1}
       Marketplace__Documents__S3__AccessKeyId: ${S3_ACCESS_KEY_ID:-}
       Marketplace__Documents__S3__SecretAccessKey: ${S3_SECRET_ACCESS_KEY:-}
+      # Quem recebe os pagamentos. "Simulated" e de mentira: contrata sem cobrar, e a tela avisa. A API recusa a partida com ele em
+      # Staging e em Production.
+      Payments__Provider: Simulated
+      # A taxa do Zelafy em pontos-base (100 sao 1%). O valor nao fica no repositorio: o workflow grava o segredo do Environment
+      # no .env. Vazia, ninguem consegue contratar, e o resto funciona.
+      Marketplace__Hiring__FeeBasisPoints: ${MARKETPLACE_FEE_BASIS_POINTS:-}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Falta JWT_SIGNING_KEY no arquivo .env do servidor}
       Identity__Otp__HashKey: ${OTP_HASH_KEY:?Falta OTP_HASH_KEY no arquivo .env do servidor}
       # Entrar so com o celular, sem codigo: facilidade de teste, so deste ambiente (a API recusa a partida com isto ligado em

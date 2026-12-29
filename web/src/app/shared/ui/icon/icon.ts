@@ -116,6 +116,12 @@ const ICONS = {
   calendar: ['M4 5.5h16V20H4z', 'M8 3v5M16 3v5M4 10.5h16'],
   // A foto de perfil (aprovada em 2026-12-26).
   camera: ['M4 8h3.5L9 5.5h6L16.5 8H20v11H4z', 'M12 10a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'],
+  // Contratar e pagar (aprovados em 2026-12-28).
+  phone: [
+    'M6 3.5h4l1.5 4.5-2.3 1.6a12 12 0 0 0 5.2 5.2l1.6-2.3 4.5 1.5v4a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.7a2 2 0 0 1 2-2.2z',
+  ],
+  copy: ['M8.5 8.5h11v11h-11z', 'M15.5 8.5v-4h-11v11h4'],
+  pix: ['M12 3.5l8.5 8.5-8.5 8.5L3.5 12z', 'M8 12l4-4 4 4-4 4z'],
   // A janela de zoom das fotos (aprovada em 2026-12-26).
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],

@@ -199,8 +199,7 @@ public class ProposalHandlerTests
         (await Count()).Should().Be(0, "a lista de pedidos conta o que há para comparar");
 
         async Task<int> Count()
-            => (await new Zelafy.Marketplace.Application.Features.Orders.ListOrdersHandler(_world.Orders.Orders, _world.Proposals, _world.Clock)
-                .Handle(new(OrderWorld.Client), default)).Value.Single().Proposals;
+            => (await _world.Orders.List()).Single().Proposals;
     }
 
     [Theory]

@@ -50,6 +50,16 @@
   color: var(--zf-on-link);
 }
 
+.icon {
+  color: var(--zf-link);
+}
+
+.mark {
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+}
+
 .texts {
   display: flex;
   flex-direction: column;

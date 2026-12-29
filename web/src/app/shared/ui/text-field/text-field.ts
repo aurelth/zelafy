@@ -50,7 +50,7 @@ export class TextField {
   readonly label = input.required<string>();
   readonly value = model('');
   readonly prefix = input('');
-  readonly type = input<'text' | 'tel'>('text');
+  readonly type = input<'text' | 'tel' | 'email'>('text');
   readonly inputmode = input<string | null>(null);
   readonly autocomplete = input<string | null>(null);
   readonly placeholder = input<string | null>(null);

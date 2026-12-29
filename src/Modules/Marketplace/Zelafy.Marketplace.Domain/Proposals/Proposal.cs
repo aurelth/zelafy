@@ -8,8 +8,11 @@ public enum ProposalStatus
     /// <summary>Enviada: o cliente a vê enquanto o dia dela não passa.</summary>
     Sent,
 
-    /// <summary>O profissional a retirou; não volta.</summary>
+    /// <summary>O profissional a retirou, ou desistiu do serviço depois de contratado; não volta.</summary>
     Withdrawn,
+
+    /// <summary>O cliente a escolheu e pagou.</summary>
+    Hired,
 }
 
 /// <summary>
@@ -118,7 +121,18 @@ public sealed class Proposal
 
     public bool IsPast(DateTimeOffset now) => Date < OrderSchedule.TodayAt(now);
 
-    /// <summary>Retira a proposta. Falso se ela já estava retirada: repetir não muda nada.</summary>
+    /// <summary>O cliente contratou esta proposta. O dia dela pode ter passado enquanto o pagamento era confirmado.</summary>
+    public void Hire()
+    {
+        if (Status != ProposalStatus.Sent)
+        {
+            throw new InvalidOperationException($"A proposta está em {Status}: não dá para contratá-la.");
+        }
+
+        Status = ProposalStatus.Hired;
+    }
+
+    /// <summary>Retira a proposta (a contratada, só quando o profissional desiste do serviço). Falso se ela já estava retirada: repetir não muda nada.</summary>
     public bool Withdraw(DateTimeOffset now)
     {
         if (Status == ProposalStatus.Withdrawn)

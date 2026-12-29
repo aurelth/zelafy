@@ -7,9 +7,6 @@ import { OfferAvatar, Price, VerifiedSeal } from './offer-parts';
 import { OfferOrder, offeredDay, proposalsText, sortOffers } from './offer-texts';
 import { Offer } from './offer.models';
 
-/** Contratar e pagar ainda não existem: "Em breve" até essa etapa. */
-export const HIRE_LINK = '/em-breve';
-
 const ORDERS: readonly { readonly value: OfferOrder; readonly label: string }[] = [
   { value: 'price', label: 'Menor preço' },
   { value: 'day', label: 'Mais cedo' },
@@ -96,7 +93,7 @@ const ORDERS: readonly { readonly value: OfferOrder; readonly label: string }[] 
               <a
                 zfButton
                 class="h-[50px] min-w-0 flex-1 rounded-[14px] px-0 font-extrabold"
-                [routerLink]="hire"
+                [routerLink]="['/meus-pedidos', order(), 'contratar', offer.id]"
                 [attr.aria-label]="'Contratar ' + offer.professional"
                 >Contratar</a
               >
@@ -116,7 +113,6 @@ export class OfferList {
   readonly order = input.required<string>();
   readonly offers = input.required<readonly Offer[]>();
 
-  protected readonly hire = HIRE_LINK;
   protected readonly orders = ORDERS;
   protected readonly by = signal<OfferOrder>('price');
   protected readonly sorted = computed(() => sortOffers(this.offers(), this.by()));

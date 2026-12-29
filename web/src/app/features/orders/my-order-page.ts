@@ -1,86 +1,100 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthStore } from '../../core/auth/auth.store';
 import { ProblemCodes, toProblem } from '../../core/http/problem';
 import { Button } from '../../shared/ui/button/button';
-import { Icon } from '../../shared/ui/icon/icon';
+import { Confirm } from '../../shared/ui/confirm/confirm';
+import { InfoCard } from '../../shared/ui/info-card/info-card';
 import { Notice } from '../../shared/ui/notice/notice';
-import { Overlay } from '../../shared/ui/overlay/overlay';
-import { SiteFooter } from '../../shared/ui/site-footer/site-footer';
-import { SiteHeader } from '../../shared/ui/site-header/site-header';
-import { TabBar } from '../../shared/ui/tab-bar/tab-bar';
-import { formatPostalCode } from '../../shared/util/postal-code';
+import { Told } from '../../shared/ui/told/told';
+import { dayAndMonth } from '../../shared/util/calendar-day';
+import { firstName } from '../../shared/util/person';
+import { ClientPage } from './client-page';
+import { Hire } from './hire.models';
+import { refundText } from './hire-texts';
+import { HiredOrder } from './hired-order';
 import { CANCELLED_STATE } from './my-orders-page';
 import { OfferList } from './offer-list';
+import { offeredDay } from './offer-texts';
 import { Offer } from './offer.models';
 import { OffersApi } from './offers.api';
 import { OrderFacts } from './order-facts';
 import { OrderStatusChip } from './order-status-chip';
-import { momentText, orderRows, placeText, serviceText } from './order-texts';
+import { addressText, hourText, momentText, orderRows, serviceText } from './order-texts';
 import { Order } from './order.models';
 import { OrdersApi } from './orders.api';
+import { PageTop } from './page-top';
 
 const LIST = '/meus-pedidos';
 
 /**
- * Um pedido aberto em "Meus pedidos" (desenho aprovado em 2026-12-28): o estado, as propostas para comparar, tudo o que a
- * pessoa respondeu e "Cancelar pedido", com confirmação. Um pedido que não existe ou é de outra pessoa volta à lista.
+ * Um pedido aberto em "Meus pedidos" (desenho aprovado em 2026-12-28): o estado, as propostas para comparar ou quem foi
+ * contratado, tudo o que a pessoa respondeu e "Cancelar pedido", com confirmação. Um pedido que não existe ou é de outra pessoa volta à lista.
  */
 @Component({
   selector: 'zf-my-order-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Button,
-    Icon,
+    ClientPage,
+    Confirm,
+    HiredOrder,
+    InfoCard,
+    NgTemplateOutlet,
     Notice,
     OfferList,
     OrderFacts,
     OrderStatusChip,
-    Overlay,
+    PageTop,
     RouterLink,
-    SiteFooter,
-    SiteHeader,
-    TabBar,
+    Told,
   ],
-  host: {
-    class: 'flex min-h-dvh flex-col pb-[calc(76px+env(safe-area-inset-bottom)+24px)] md:pb-0',
-  },
+  host: { class: 'block' },
   template: `
-    <zf-site-header />
-    <main
-      class="mx-auto flex w-full max-w-[768px] flex-1 flex-col gap-3.5 px-5 pt-3 md:gap-5 md:px-6 md:pt-10 md:pb-16"
-    >
-      <a
-        routerLink="/meus-pedidos"
-        class="text-ink-muted hover:text-ink hidden min-h-11 items-center gap-1.5 self-start text-sm font-bold md:inline-flex"
+    <zf-client-page>
+      <zf-page-top
+        back="/meus-pedidos"
+        label="Meus pedidos"
+        [title]="title()"
+        [text]="order() ? moments() : null"
       >
-        <zf-icon name="chevron-left" [size]="18" />
-        Meus pedidos
-      </a>
-      <div class="flex flex-col gap-3.5 md:gap-2">
-        <div class="flex min-h-[46px] items-center gap-3 md:order-2 md:min-h-0">
-          <a
-            zfButton="square"
-            routerLink="/meus-pedidos"
-            aria-label="Voltar para Meus pedidos"
-            class="md:hidden"
-          >
-            <zf-icon name="chevron-left" />
-          </a>
-          <h1 class="m-0 min-w-0 text-[22px] leading-[1.15] break-words md:text-[32px]">
-            {{ title() }}
-          </h1>
-        </div>
         @if (order(); as it) {
           <zf-order-status-chip
             class="md:order-1"
             [status]="it.status"
             [proposals]="offers()?.length ?? 0"
           />
-          <span class="text-ink-muted text-sm md:order-3">{{ moments() }}</span>
         }
-      </div>
+      </zf-page-top>
       @if (order(); as it) {
+        @if (it.hire; as hire) {
+          @if (it.status === 'hired') {
+            @if (paid) {
+              <zf-told tone="verified">
+                Pagamento aprovado. {{ first(hire) }} foi avisado e vai no dia {{ day(hire) }}.
+              </zf-told>
+            }
+            <zf-hired-order [order]="it.id" [hire]="hire" (cancelled)="load()">
+              <ng-container [ngTemplateOutlet]="facts" />
+            </zf-hired-order>
+          } @else if (it.status === 'paying') {
+            <zf-info-card icon="pay" title="Falta pagar">
+              O Pix para contratar {{ hire.professional }} vale até {{ hour(hire.expiresAt) }}. Sem
+              o pagamento, ninguém é avisado.
+              <a
+                action
+                zfButton
+                class="font-extrabold"
+                [routerLink]="['/meus-pedidos', it.id, 'contratar', hire.proposalId]"
+                >Pagar com Pix</a
+              >
+            </zf-info-card>
+          } @else {
+            <zf-info-card icon="refresh" [title]="refund(hire, it.status).title">
+              {{ refund(hire, it.status).text }}
+            </zf-info-card>
+          }
+        }
         @if (offers(); as all) {
           <zf-offer-list [order]="it.id" [offers]="all" />
         } @else if (offersFailed()) {
@@ -89,14 +103,10 @@ const LIST = '/meus-pedidos';
             <button type="button" zfButton="outline" (click)="loadOffers()">Tentar de novo</button>
           </div>
         }
-        <section
-          aria-labelledby="order-title"
-          class="border-line bg-surface rounded-[18px] border p-5"
-        >
-          <h2 id="order-title" class="m-0 mb-3.5 text-lg tracking-[-0.02em]">O seu pedido</h2>
-          <zf-order-facts [rows]="rows()" [photos]="it.photos" [readPhoto]="readPhoto" />
-        </section>
-        @if (it.status === 'open') {
+        @if (it.status !== 'hired') {
+          <ng-container [ngTemplateOutlet]="facts" />
+        }
+        @if (isOpen()) {
           <button
             type="button"
             zfButton="outline"
@@ -108,7 +118,18 @@ const LIST = '/meus-pedidos';
           <p class="text-ink-muted m-0 text-[13px] leading-normal">
             Para mudar alguma coisa, cancele e faça outro pedido.
           </p>
+        } @else if (it.status === 'cancelled') {
+          <a zfButton routerLink="/pedir" class="h-14 font-extrabold">Pedir orçamentos</a>
         }
+        <ng-template #facts>
+          <section
+            aria-labelledby="order-title"
+            class="border-line bg-surface rounded-[18px] border p-5"
+          >
+            <h2 id="order-title" class="m-0 mb-3.5 text-lg tracking-[-0.02em]">O seu pedido</h2>
+            <zf-order-facts [rows]="rows()" [photos]="it.photos" [readPhoto]="readPhoto" />
+          </section>
+        </ng-template>
       } @else if (failed()) {
         <div class="flex flex-col items-start gap-3">
           <zf-notice kind="error">Não deu para carregar o pedido agora.</zf-notice>
@@ -117,44 +138,20 @@ const LIST = '/meus-pedidos';
       } @else {
         <p class="text-ink-muted m-0 text-[15px]" role="status">Carregando…</p>
       }
-    </main>
-    <zf-site-footer />
-    <zf-tab-bar active="pedidos" />
+    </zf-client-page>
 
     @if (asking()) {
-      <zf-overlay labelledBy="cancel-title" (dismissed)="keep()">
-        <h2 id="cancel-title" class="m-0 text-[22px] leading-[1.2] tracking-[-0.02em]">
-          Cancelar este pedido?
-        </h2>
-        <p class="text-ink-muted m-0 text-[15px] leading-normal">
-          Os profissionais deixam de ver o pedido, e não dá para abrir de novo. As fotos são
-          apagadas.
-        </p>
-        @if (cancelFailed()) {
-          <zf-notice kind="error"
-            >Não conseguimos cancelar agora. Confira sua conexão e tente de novo.</zf-notice
-          >
-        }
-        <div class="flex gap-2.5">
-          <button
-            type="button"
-            zfButton="outline"
-            class="h-[54px] min-w-0 flex-1 rounded-[14px] px-0 text-base"
-            (click)="keep()"
-          >
-            Manter pedido
-          </button>
-          <button
-            type="button"
-            zfButton
-            class="bg-remove text-on-remove min-w-0 flex-1 px-0 font-extrabold"
-            [attr.aria-busy]="busy() ? 'true' : null"
-            (click)="cancel()"
-          >
-            Cancelar pedido
-          </button>
-        </div>
-      </zf-overlay>
+      <zf-confirm
+        title="Cancelar este pedido?"
+        keep="Manter pedido"
+        action="Cancelar pedido"
+        [busy]="busy()"
+        [problem]="problem()"
+        (confirmed)="cancel()"
+        (dismissed)="keep()"
+      >
+        Os profissionais deixam de ver o pedido, e não dá para abrir de novo. As fotos são apagadas.
+      </zf-confirm>
     }
   `,
 })
@@ -173,8 +170,17 @@ export class MyOrderPage {
     this.api.photo(this.id, position);
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
-  protected readonly cancelFailed = signal(false);
+  protected readonly problem = signal<string | null>(null);
+  /** Acabou de pagar e voltou para cá. */
+  protected readonly paid = this.router.currentNavigation()?.extras.state?.['paid'] === true;
+  protected readonly hour = hourText;
+  protected readonly refund = refundText;
 
+  /** Ainda recebe propostas: à espera delas, ou de um Pix. */
+  protected readonly isOpen = computed(() => {
+    const status = this.order()?.status;
+    return status === 'open' || status === 'paying';
+  });
   protected readonly title = computed(() => {
     const order = this.order();
     return order ? serviceText(order.service) : 'Seu pedido';
@@ -192,17 +198,18 @@ export class MyOrderPage {
     if (!order) {
       return [];
     }
-    const { address } = order;
-    const street = [address.street, address.number, address.complement].filter(Boolean).join(', ');
-    const place = `${placeText(address)} · ${formatPostalCode(address.postalCode)}`;
-    return orderRows(order, { name: 'Onde', text: `${street}\n${place}` });
+    const { hire, status } = order;
+    const undone =
+      status === 'cancelled' && hire
+        ? [
+            { name: 'Profissional', text: hire.professional },
+            { name: 'Era para', text: offeredDay(hire) },
+          ]
+        : [];
+    return [...undone, ...orderRows(order, { name: 'Onde', text: addressText(order.address) })];
   });
 
   constructor() {
-    const auth = inject(AuthStore);
-    if (!auth.user()) {
-      void auth.loadUser();
-    }
     void this.load();
   }
 
@@ -211,8 +218,10 @@ export class MyOrderPage {
     try {
       const order = await this.api.get(this.id);
       this.order.set(order);
-      if (order.status === 'open') {
+      if (this.isOpen()) {
         void this.loadOffers();
+      } else {
+        this.offers.set(null);
       }
     } catch (error: unknown) {
       const { code, status } = toProblem(error);
@@ -224,9 +233,17 @@ export class MyOrderPage {
     }
   }
 
+  protected first({ professional }: Hire): string {
+    return firstName(professional) ?? 'O profissional';
+  }
+
+  protected day({ date }: Hire): string {
+    return dayAndMonth(date);
+  }
+
   protected keep(): void {
     this.asking.set(false);
-    this.cancelFailed.set(false);
+    this.problem.set(null);
   }
 
   protected async cancel(): Promise<void> {
@@ -234,12 +251,12 @@ export class MyOrderPage {
       return;
     }
     this.busy.set(true);
-    this.cancelFailed.set(false);
+    this.problem.set(null);
     try {
       await this.api.cancel(this.id);
       await this.router.navigateByUrl(LIST, { state: CANCELLED_STATE });
     } catch {
-      this.cancelFailed.set(true);
+      this.problem.set('Não conseguimos cancelar agora. Confira sua conexão e tente de novo.');
     } finally {
       this.busy.set(false);
     }

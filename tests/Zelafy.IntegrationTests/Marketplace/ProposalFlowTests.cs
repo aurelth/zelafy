@@ -1,76 +1,21 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Zelafy.IntegrationTests.Identity;
-using Zelafy.Marketplace.Application.Notices;
 using Zelafy.TestSupport;
 using static Zelafy.IntegrationTests.Identity.ApiJson;
 
 namespace Zelafy.IntegrationTests.Marketplace;
 
 /// <summary>A proposta do profissional e a comparação do cliente, de ponta a ponta pela API e sobre um PostgreSQL de verdade.</summary>
-public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<IdentityApiFixture>
+public class ProposalFlowTests(IdentityApiFixture fixture) : ProposalFlow(fixture)
 {
-    private const string Panel = "/api/marketplace/professional";
-    private const string Orders = OrderTestKit.Root;
-
-    /// <summary>Um profissional que faz o Chuveiro em Blumenau; aprovado por SQL, que é o que a equipe faz pelo painel.</summary>
-    private async Task<SignedIn> Hire(string status = "Approved", string service = OrderTestKit.Service, string city = "blumenau")
-    {
-        var person = await MarketplaceSignIn.SignIn(fixture.Factory);
-        (await person.Client.SaveProfessionalProfile(person.AccessToken, new { services = new[] { service }, cities = new[] { city }, about = "Eletricista." }))
-            .StatusCode.Should().Be(HttpStatusCode.OK);
-        await fixture.Database.Execute($"UPDATE marketplace.professional_profiles SET status = '{status}' WHERE user_id = '{person.UserId}'");
-        return person;
-    }
-
-    private async Task<(SignedIn Client, Guid Order)> AskFor(SignedIn? client = null, string timing = "date")
-    {
-        var person = client ?? await MarketplaceSignIn.SignIn(fixture.Factory);
-        var order = await OrderTestKit.AnOrder(person.Client);
-        order["timing"] = timing;
-        (await person.Client.SubmitOrder(person.AccessToken, order, OrderTestKit.Photo())).StatusCode.Should().Be(HttpStatusCode.OK);
-        return (person, (Guid)order["id"]!);
-    }
-
-    private static Dictionary<string, object?> AProposal() => new()
-    {
-        ["id"] = Guid.NewGuid(),
-        ["priceCents"] = 21_000,
-        ["includesMaterial"] = true,
-        ["details"] = "Chuveiro novo, troca e teste.",
-        ["date"] = DateTimeOffset.UtcNow.AddDays(3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-        ["period"] = "morning",
-    };
-
-    private static Task<HttpResponseMessage> Send(SignedIn professional, Guid order, object? proposal = null)
-        => professional.Client.Post($"{Panel}/orders/{order}/proposals", proposal ?? AProposal(), professional.AccessToken);
-
-    private static async Task<JsonElement> Read(SignedIn person, string path)
-    {
-        var response = await person.Client.Get(path, person.AccessToken);
-        response.StatusCode.Should().Be(HttpStatusCode.OK, path);
-        response.Headers.CacheControl!.NoStore.Should().BeTrue();
-        return await Json(response);
-    }
-
-    private async Task Dispatch()
-    {
-        await using var scope = fixture.Factory.Services.CreateAsyncScope();
-        while (await scope.ServiceProvider.GetRequiredService<INoticeDispatcher>().DispatchDue(default) > 0)
-        {
-        }
-    }
-
     private int NewOrderTexts(SignedIn person)
-        => fixture.Factory.Texts.TextsTo(person.Phone.E164).Count(text => text == "Zelafy: novo pedido em Blumenau: Eletrica, Chuveiro. Abra zelafy.com para enviar sua proposta.");
-
-    private static bool Has(JsonElement list, Guid order, string id = "id") => list.EnumerateArray().Any(line => line.GetProperty(id).GetGuid() == order);
+        => Fixture.Factory.Texts.TextsTo(person.Phone.E164).Count(text => text == "Zelafy: novo pedido em Blumenau: Eletrica, Chuveiro. Abra zelafy.com para enviar sua proposta.");
 
     [Fact]
     public async Task AnOrder_IsSeen_Quoted_Compared_AndTheProposalWithdrawn()
     {
-        var professional = await Hire();
+        var professional = await Verified();
         var (client, order) = await AskFor();
 
         var line = (await Read(professional, $"{Panel}/orders")).EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == order);
@@ -113,7 +58,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
     [Fact]
     public async Task ThePhotoOfTheProfessional_OpensOnlyForTheClientOfTheOrder()
     {
-        var professional = await Hire();
+        var professional = await Verified();
         (await professional.Client.UploadPhoto(professional.AccessToken, JpegFile.Square())).StatusCode.Should().Be(HttpStatusCode.OK);
         var (client, order) = await AskFor();
         var id = (await Json(await Send(professional, order))).GetProperty("id").GetGuid();
@@ -124,7 +69,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
         photo.StatusCode.Should().Be(HttpStatusCode.OK);
         photo.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
 
-        var stranger = await MarketplaceSignIn.SignIn(fixture.Factory);
+        var stranger = await MarketplaceSignIn.SignIn(Fixture.Factory);
         (await stranger.Client.Get(path, stranger.AccessToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await stranger.Client.Get($"{Orders}/{order}/proposals/{id}", stranger.AccessToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await stranger.Client.Get($"{Orders}/{order}/proposals", stranger.AccessToken)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -134,9 +79,9 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
     public async Task OnlyWhoIsVerifiedAndServesTheOrder_ReachesIt_AndNobodyGetsInWithoutALogin()
     {
         var (client, order) = await AskFor();
-        var waiting = await Hire("InReview");
-        var elsewhere = await Hire(city: "joinville");
-        var cleaner = await Hire(service: "cleaning-home");
+        var waiting = await Verified("InReview");
+        var elsewhere = await Verified(city: "joinville");
+        var cleaner = await Verified(service: "cleaning-home");
 
         Code(await Json(await waiting.Client.Get($"{Panel}/orders", waiting.AccessToken))).Should().Be("marketplace.professional.not_verified");
         (await Send(waiting, order)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -149,7 +94,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
             (await Send(other, order)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
-        var nobody = LoginClient.For(fixture.Factory);
+        var nobody = LoginClient.For(Fixture.Factory);
         foreach (var path in new[]
         {
             $"{Panel}/orders", $"{Panel}/orders/{order}", $"{Panel}/orders/{order}/photos/1", $"{Panel}/proposals",
@@ -171,7 +116,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
     [InlineData("date", "2020-01-01", "marketplace.proposal.schedule_invalid")]
     public async Task WhatIsWrong_IsRefusedWithItsReason(string field, object? value, string code)
     {
-        var professional = await Hire();
+        var professional = await Verified();
         var (_, order) = await AskFor();
         var proposal = AProposal();
         proposal[field] = value;
@@ -185,7 +130,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
     [Fact]
     public async Task TheSameProposalTwiceAtOnce_IsOne_AndTwoDifferentOnesAreOneToo()
     {
-        var professional = await Hire();
+        var professional = await Verified();
         var (_, order) = await AskFor();
         var proposal = AProposal();
 
@@ -195,21 +140,21 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
         var (_, second) = await AskFor();
         var different = await Task.WhenAll(Send(professional, second), Send(professional, second));
         different.Select(answer => answer.StatusCode).Should().BeEquivalentTo([HttpStatusCode.OK, HttpStatusCode.Conflict]);
-        (await fixture.Database.Scalar<long>($"SELECT count(*) FROM marketplace.proposals WHERE order_id IN ('{order}', '{second}')")).Should().Be(2);
+        (await Fixture.Database.Scalar<long>($"SELECT count(*) FROM marketplace.proposals WHERE order_id IN ('{order}', '{second}')")).Should().Be(2);
     }
 
     [Fact]
     public async Task ACancelledOrder_IsClosed_AndAnOldOneLeavesThePanel()
     {
-        var quoted = await Hire();
-        var late = await Hire();
+        var quoted = await Verified();
+        var late = await Verified();
         var (client, order) = await AskFor();
         await Send(quoted, order);
         var (_, old) = await AskFor(client, "soon");
         var (_, past) = await AskFor(client);
         var (_, recent) = await AskFor(client, "flexible");
-        await fixture.Database.Execute($"UPDATE marketplace.orders SET created_at = now() - interval '31 days' WHERE id = '{old}'");
-        await fixture.Database.Execute($"UPDATE marketplace.orders SET wanted_date = current_date - 2 WHERE id = '{past}'");
+        await Fixture.Database.Execute($"UPDATE marketplace.orders SET created_at = now() - interval '31 days' WHERE id = '{old}'");
+        await Fixture.Database.Execute($"UPDATE marketplace.orders SET wanted_date = current_date - 2 WHERE id = '{past}'");
         await client.Client.Post($"{Orders}/{order}/cancellation", null, client.AccessToken);
 
         var panel = await Read(late, $"{Panel}/orders");
@@ -229,11 +174,11 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
     public async Task TheTexts_TellUpToThreeNewOrdersADay_AndOnlyTheFirstProposal()
     {
         await Dispatch();
-        var professional = await Hire();
-        var own = await Hire();
-        var elsewhere = await Hire(city: "joinville");
-        var waiting = await Hire("InReview");
-        var client = await MarketplaceSignIn.SignIn(fixture.Factory);
+        var professional = await Verified();
+        var own = await Verified();
+        var elsewhere = await Verified(city: "joinville");
+        var waiting = await Verified("InReview");
+        var client = await MarketplaceSignIn.SignIn(Fixture.Factory);
 
         var orders = new List<Guid> { (await AskFor(client)).Order };
         await AskFor(own);
@@ -249,7 +194,7 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
         (NewOrderTexts(elsewhere), NewOrderTexts(waiting)).Should().Be((0, 0));
 
         // No dia seguinte o limite recomeça.
-        await fixture.Database.Execute($"UPDATE marketplace.notices SET created_at = created_at - interval '1 day' WHERE user_id = '{professional.UserId}'");
+        await Fixture.Database.Execute($"UPDATE marketplace.notices SET created_at = created_at - interval '1 day' WHERE user_id = '{professional.UserId}'");
         await AskFor(client);
         await Dispatch();
         NewOrderTexts(professional).Should().Be(4);
@@ -259,19 +204,19 @@ public class ProposalFlowTests(IdentityApiFixture fixture) : IClassFixture<Ident
         await Send(professional, orders[0]);
         await Send(own, orders[0]);
         await Dispatch();
-        fixture.Factory.Texts.TextsTo(client.Phone.E164).Where(text => text == First).Should().ContainSingle();
+        Fixture.Factory.Texts.TextsTo(client.Phone.E164).Where(text => text == First).Should().ContainSingle();
     }
 
     [Fact]
     public async Task WhatAProposalSays_NeverReachesTheLogs()
     {
-        var professional = await Hire();
+        var professional = await Verified();
         var (_, order) = await AskFor();
         var proposal = AProposal();
         proposal["details"] = "Texto secreto da proposta";
         (await Send(professional, order, proposal)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        string.Join('\n', fixture.Factory.Logs.Events.Select(LogEventExtensions.Json))
+        string.Join('\n', Fixture.Factory.Logs.Events.Select(LogEventExtensions.Json))
             .Should().NotBeEmpty().And.NotContain("Texto secreto").And.NotContain("Rua de Teste");
     }
 }

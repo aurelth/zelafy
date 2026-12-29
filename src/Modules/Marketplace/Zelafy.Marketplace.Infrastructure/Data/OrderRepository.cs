@@ -37,7 +37,7 @@ internal sealed class OrderRepository(MarketplaceDb access) : IOrderRepository
         await using var db = await access.Open(cancellationToken);
         return await db.Orders.AsNoTracking()
             .Where(order => order.ClientId == clientId)
-            .OrderBy(order => order.Status == OrderStatus.Open ? 0 : 1)
+            .OrderBy(order => order.Status == OrderStatus.Cancelled ? 1 : 0)
             .ThenByDescending(order => order.CreatedAt)
             .ThenBy(order => order.Id)
             .Take(limit)

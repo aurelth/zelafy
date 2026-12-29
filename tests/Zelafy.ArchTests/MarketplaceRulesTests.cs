@@ -73,7 +73,7 @@ public class MarketplaceRulesTests
         // Os tipos que o compilador cria (como o da lista somente leitura de uma expressão de coleção) existem com o mesmo
         // nome em cada assembly e não são do Identity: ficam de fora.
         var outsideTheContracts = IdentityApplication.GetTypes()
-            .Where(type => type.Namespace is not "Zelafy.Identity.Application.Contracts")
+            .Where(type => type.Namespace is not (null or "Zelafy.Identity.Application.Contracts"))
             .Where(type => !Attribute.IsDefined(type, typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute)))
             .Select(type => type.FullName!)
             .ToArray();
@@ -144,7 +144,7 @@ public class MarketplaceRulesTests
             .That().ImplementInterface(typeof(ICommandHandler<>))
             .Or().ImplementInterface(typeof(ICommandHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(22, "salvar o perfil, enviar, tirar e mandar para análise os documentos, a limpeza dos arquivos, aprovar ou pedir ajuste, os dez do catálogo, entrar na lista de espera, enviar e cancelar um pedido, e enviar e retirar uma proposta");
+        handlers.GetTypes().Should().HaveCount(28, "salvar o perfil, enviar, tirar e mandar para análise os documentos, a limpeza dos arquivos, aprovar ou pedir ajuste, os dez do catálogo, entrar na lista de espera, enviar e cancelar um pedido, enviar e retirar uma proposta, e gravar, cobrar, simular, conferir e desfazer (dos dois lados) uma contratação");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 
@@ -162,7 +162,7 @@ public class MarketplaceRulesTests
     {
         var commands = Types.InAssembly(Application).That().ImplementInterface(typeof(IBaseCommand));
 
-        commands.GetTypes().Should().HaveCount(22, "a regra não pode passar no vazio");
+        commands.GetTypes().Should().HaveCount(28, "a regra não pode passar no vazio");
         commands.Should().BePublic().And().BeSealed().GetResult().ShouldBeSatisfied();
     }
 
@@ -189,7 +189,7 @@ public class MarketplaceRulesTests
     {
         var handlers = Types.InAssembly(Application).That().ImplementInterface(typeof(IQueryHandler<,>));
 
-        handlers.GetTypes().Should().HaveCount(20, "o perfil, a fila e o cadastro do Admin, a foto de um documento, os dois catálogos, a procura de municípios, o endereço de um CEP, a lista de espera, as perguntas de um serviço, a lista, o pedido e a foto do cliente, os quatro do painel do profissional, e os três das propostas que o cliente compara");
+        handlers.GetTypes().Should().HaveCount(24, "o perfil, a fila e o cadastro do Admin, a foto de um documento, os dois catálogos, a procura de municípios, o endereço de um CEP, a lista de espera, as perguntas de um serviço, a lista, o pedido e a foto do cliente, os quatro do painel do profissional, os três das propostas que o cliente compara, a conferência antes de pagar, e os três dos serviços contratados");
         handlers.Should().BeSealed().And().NotBePublic().GetResult().ShouldBeSatisfied();
     }
 

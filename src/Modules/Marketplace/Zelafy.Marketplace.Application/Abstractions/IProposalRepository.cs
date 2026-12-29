@@ -28,6 +28,9 @@ public interface IProposalRepository
     /// <summary>A proposta enviada (não retirada) do profissional nesse pedido.</summary>
     Task<Proposal?> FindSent(Guid orderId, Guid professionalId, CancellationToken cancellationToken);
 
+    /// <summary>A proposta contratada desse pedido.</summary>
+    Task<Proposal?> FindHired(Guid orderId, CancellationToken cancellationToken);
+
     /// <summary>Se o pedido já recebeu alguma proposta, mesmo que retirada depois.</summary>
     Task<bool> HadAny(Guid orderId, CancellationToken cancellationToken);
 

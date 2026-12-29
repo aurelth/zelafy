@@ -15,7 +15,7 @@ public interface IOrderRepository
 
     Task<int> CountOpen(Guid clientId, CancellationToken cancellationToken);
 
-    /// <summary>Os pedidos da pessoa: os abertos primeiro e, em cada grupo, do mais novo ao mais antigo, até o limite.</summary>
+    /// <summary>Os pedidos da pessoa: os cancelados por último e, em cada grupo, do mais novo ao mais antigo, até o limite.</summary>
     Task<IReadOnlyList<Order>> List(Guid clientId, int limit, CancellationToken cancellationToken);
 
     /// <summary>As fotos do pedido, na ordem.</summary>

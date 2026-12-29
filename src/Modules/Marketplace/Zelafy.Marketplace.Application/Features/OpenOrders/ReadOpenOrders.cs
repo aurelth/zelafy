@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application.Contracts;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Application.Features.Orders;
@@ -88,6 +89,7 @@ internal sealed class GetOpenOrderHandler(
     IProfessionalProfileRepository profiles,
     ICatalogRepository catalog,
     IUserDirectory directory,
+    IOptions<HiringOptions> options,
     TimeProvider time) : IQueryHandler<GetOpenOrderQuery, OpenOrderDetailView>
 {
     public async Task<Result<OpenOrderDetailView>> Handle(GetOpenOrderQuery query, CancellationToken cancellationToken)
@@ -103,7 +105,12 @@ internal sealed class GetOpenOrderHandler(
         var people = await directory.Find([order.ClientId], cancellationToken);
         var photos = await orders.ListPhotos(order.Id, cancellationToken);
         return ProposalViews.DetailOf(
-            order, people.GetValueOrDefault(order.ClientId)?.ShortName ?? ProposalViews.UnknownClient, photos.Count, sent, now);
+            order,
+            people.GetValueOrDefault(order.ClientId)?.ShortName ?? ProposalViews.UnknownClient,
+            photos.Count,
+            sent,
+            options.Value.FeeBasisPoints,
+            now);
     }
 }
 

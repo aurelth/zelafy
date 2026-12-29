@@ -10,6 +10,9 @@ public enum OrderStatus
 
     /// <summary>A própria pessoa cancelou; não volta.</summary>
     Cancelled,
+
+    /// <summary>A pessoa contratou e pagou um profissional.</summary>
+    Hired,
 }
 
 /// <summary>
@@ -125,6 +128,20 @@ public sealed class Order
     /// <summary>O pedido sem dia marcado mais antigo que ainda recebe propostas.</summary>
     public static DateTimeOffset OldestTakingProposals(DateTimeOffset now) => now.AddDays(-DaysTakingProposals);
 
+    /// <summary>Um profissional foi contratado e pago: o pedido para de receber propostas.</summary>
+    public void Hire()
+    {
+        Require(OrderStatus.Open);
+        Status = OrderStatus.Hired;
+    }
+
+    /// <summary>O profissional contratado desistiu: o pedido volta a receber propostas.</summary>
+    public void Reopen()
+    {
+        Require(OrderStatus.Hired);
+        Status = OrderStatus.Open;
+    }
+
     /// <summary>Cancela o pedido. Falso se ele já estava cancelado: repetir não muda nada.</summary>
     public bool Cancel(DateTimeOffset now)
     {
@@ -136,5 +153,13 @@ public sealed class Order
         Status = OrderStatus.Cancelled;
         CancelledAt = now;
         return true;
+    }
+
+    private void Require(OrderStatus status)
+    {
+        if (Status != status)
+        {
+            throw new InvalidOperationException($"O pedido está em {Status}, e não em {status}.");
+        }
     }
 }

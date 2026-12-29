@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Icon, IconName } from '../../shared/ui/icon/icon';
+import { Icon, IconName } from '../icon/icon';
 
 /** Um cartão que explica o que falta ou o que aconteceu, com um botão embaixo se houver o que fazer (`action`). */
 @Component({

@@ -18,11 +18,14 @@ import { TextArea } from '../../shared/ui/text-area/text-area';
 import { TextField } from '../../shared/ui/text-field/text-field';
 import { CalendarDay } from '../../shared/util/calendar-day';
 import { CONTACT_PROBLEM, hasContact } from '../../shared/util/contact-details';
+import { feeCents } from '../../shared/util/hire-fee';
+import { missingText } from '../../shared/util/missing';
 import { maskMoney, moneyCents } from '../../shared/util/money';
 import { MATERIALS } from '../orders/offer-texts';
 import { PERIODS, scheduleText } from '../orders/order-texts';
 import { DayPeriod } from '../orders/order.models';
 import { OpenOrderDetail, PROPOSAL_LIMITS, Proposal } from './open-order.models';
+import { NetAmount, netRows } from './net-amount';
 import { OpenOrdersApi } from './open-orders.api';
 
 const SEND_FAILED =
@@ -39,7 +42,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'zf-proposal-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, DayField, Icon, Notice, PillChecks, RouterLink, TextArea, TextField],
+  imports: [Button, DayField, Icon, NetAmount, Notice, PillChecks, RouterLink, TextArea, TextField],
   host: { class: 'block' },
   template: `
     <form
@@ -69,6 +72,14 @@ const REFUSALS: Readonly<Record<string, string>> = {
           <zf-notice id="price-problem" kind="error">{{ text }}</zf-notice>
         }
       </div>
+      @if (net(); as parts) {
+        <div class="flex flex-col gap-2">
+          <zf-net-amount class="bg-surface-soft rounded-[14px] px-4 py-3.5" [rows]="parts" />
+          <span class="text-ink-muted text-[13px] leading-[1.4]"
+            >A taxa só é cobrada se o cliente contratar e o serviço for concluído.</span
+          >
+        </div>
+      }
       <div class="flex flex-col gap-2">
         <h3 id="material-label" class="m-0 text-[15px] font-bold tracking-normal">
           O valor inclui o material?
@@ -180,6 +191,15 @@ export class ProposalForm {
     }
   });
 
+  /** Quanto fica com o profissional; nulo sem um valor, ou se o servidor não disse a taxa. */
+  protected readonly net = computed(() => {
+    const price = moneyCents(this.price());
+    const { feeBasisPoints } = this.order();
+    return price < this.limits.minPriceCents || feeBasisPoints === null
+      ? null
+      : netRows(price, feeCents(price, feeBasisPoints));
+  });
+
   private readonly missing = computed(() => ({
     price:
       moneyCents(this.price()) < this.limits.minPriceCents
@@ -193,13 +213,7 @@ export class ProposalForm {
     this.tried() ? this.missing() : { price: null, material: null, details: null, date: null },
   );
   protected readonly summary = computed(() => {
-    const count = Object.values(this.problems()).filter(Boolean).length;
-    if (count === 0) {
-      return this.refusal();
-    }
-    return count === 1
-      ? 'Falta 1 item. Veja o que está em vermelho.'
-      : `Faltam ${count} itens. Veja o que está em vermelho.`;
+    return missingText(Object.values(this.problems()).filter(Boolean).length) ?? this.refusal();
   });
 
   protected choosePeriod([period]: readonly string[]): void {

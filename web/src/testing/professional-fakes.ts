@@ -11,6 +11,8 @@ import {
   Proposal,
   SentProposal,
 } from '../app/features/professional/open-order.models';
+import { Job, JobSummary } from '../app/features/professional/job.models';
+import { JobsApi } from '../app/features/professional/jobs.api';
 import { OpenOrdersApi } from '../app/features/professional/open-orders.api';
 import { OFFER, ORDER } from './order-fakes';
 
@@ -41,6 +43,7 @@ export const OPEN_DETAIL: OpenOrderDetail = {
   answers: ORDER.answers,
   description: ORDER.description,
   proposal: null,
+  feeBasisPoints: 1_000,
 };
 
 export const PROPOSAL: Proposal = {
@@ -63,10 +66,39 @@ export const sentOf = (change: Partial<Proposal> = {}): SentProposal => ({
   proposal: { ...PROPOSAL, ...change },
 });
 
+export const jobOf = (change: Partial<JobSummary> = {}): JobSummary => ({
+  id: 'h-1',
+  status: 'hired',
+  cancelledBy: null,
+  service: ORDER.service,
+  neighborhood: 'Centro',
+  city: 'Blumenau',
+  state: 'SC',
+  date: OFFER.date,
+  period: OFFER.period,
+  amountCents: OFFER.priceCents,
+  ...change,
+});
+
+export const JOB: Job = {
+  summary: jobOf(),
+  client: 'Marina Souza',
+  contact: { phone: '+5547900000101', address: ORDER.address },
+  answers: ORDER.answers,
+  description: ORDER.description,
+  photos: 2,
+  includesMaterial: true,
+  details: OFFER.details,
+  feeCents: 2_100,
+  hiredAt: '2026-12-28T23:46:00Z',
+  cancelledAt: null,
+};
+
 export type OpenOrdersFake = {
   readonly [K in keyof OpenOrdersApi]: jest.Mock<OpenOrdersApi[K]>;
 } & {
   readonly profile: jest.Mock<ProfessionalProfileApi['get']>;
+  readonly jobs: { readonly [K in keyof JobsApi]: jest.Mock<JobsApi[K]> };
   readonly providers: readonly Provider[];
 };
 
@@ -81,11 +113,19 @@ export function fakeOpenOrdersApi(): OpenOrdersFake {
     withdraw: jest.fn<OpenOrdersApi['withdraw']>().mockResolvedValue(undefined),
   };
   const profile = jest.fn<ProfessionalProfileApi['get']>().mockResolvedValue(professionalProfile());
+  const jobs = {
+    list: jest.fn<JobsApi['list']>().mockResolvedValue([]),
+    get: jest.fn<JobsApi['get']>().mockResolvedValue(JOB),
+    photo: jest.fn<JobsApi['photo']>().mockResolvedValue(new Blob(['jpg'])),
+    leave: jest.fn<JobsApi['leave']>().mockResolvedValue(undefined),
+  };
   return {
     ...api,
     profile,
+    jobs,
     providers: [
       { provide: OpenOrdersApi, useValue: api },
+      { provide: JobsApi, useValue: jobs },
       { provide: ProfessionalProfileApi, useValue: { get: profile } },
     ],
   };

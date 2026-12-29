@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Zelafy.Identity.Application.Contracts;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Domain;
+using Zelafy.Marketplace.Domain.Hires;
 using Zelafy.Marketplace.Domain.Orders;
 using Zelafy.SharedKernel.Results;
 
@@ -14,6 +15,7 @@ internal sealed class NoticeDispatcher(
     ICatalogRepository catalog,
     IMunicipalityDirectory municipalities,
     IProposalRepository proposals,
+    IHireRepository hires,
     IUserTextMessages messages,
     TimeProvider time,
     ILogger<NoticeDispatcher> logger) : INoticeDispatcher
@@ -125,18 +127,18 @@ internal sealed class NoticeDispatcher(
 
         if (notice.OrderId is { } orderId)
         {
-            return await TextOfOrder(notice.Kind, orderId, cancellationToken);
+            return await TextOfOrder(notice, orderId, cancellationToken);
         }
 
         var profile = await profiles.Find(notice.UserId, cancellationToken);
         return StillApplies(profile, notice.Kind) ? NoticeTexts.For(notice.Kind) : null;
     }
 
-    private async Task<string?> TextOfOrder(NoticeKind kind, Guid orderId, CancellationToken cancellationToken)
+    private async Task<string?> TextOfOrder(Notice notice, Guid orderId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var order = await proposals.FindOrder(orderId, cancellationToken);
-        return kind switch
+        return notice.Kind switch
         {
             NoticeKind.NewOrder when order?.TakesProposals(now) == true
                 => NoticeTexts.NewOrder(order.Address.City, order.CategoryName, order.ServiceName),
@@ -144,9 +146,23 @@ internal sealed class NoticeDispatcher(
             // Retirada antes de o SMS sair: não há o que comparar.
             NoticeKind.FirstProposal when order?.Status == OrderStatus.Open && (await proposals.ListOffered([orderId], now, cancellationToken)).Count > 0
                 => NoticeTexts.FirstProposal(order.CategoryName),
+
+            NoticeKind.Hired or NoticeKind.ClientCancelled or NoticeKind.ProCancelled when order is not null
+                => TextOfHire(notice, order, await hires.FindLatest(orderId, cancellationToken)),
             _ => null,
         };
     }
+
+    /// <summary>O texto de uma contratação, ou nulo se ela já não está como estava: foi desfeita antes de o SMS sair, ou veio outra.</summary>
+    private static string? TextOfHire(Notice notice, Order order, Hire? hire) => (notice.Kind, hire) switch
+    {
+        (NoticeKind.Hired, { Status: HireStatus.Paid }) when hire.ProfessionalId == notice.UserId
+            => NoticeTexts.Hired(order.CategoryName, order.ServiceName, hire.Date, hire.Period),
+        (NoticeKind.ClientCancelled, { CancelledBy: HireParty.Client }) when hire.ProfessionalId == notice.UserId
+            => NoticeTexts.ClientCancelled(order.CategoryName, order.ServiceName, hire.Date),
+        (NoticeKind.ProCancelled, { CancelledBy: HireParty.Professional }) => NoticeTexts.ProCancelled(hire.Date),
+        _ => null,
+    };
 
     /// <summary>Se o cadastro ainda está como estava quando o aviso nasceu (o aprovado fica aprovado; o ajuste, até a pessoa mandar de novo).</summary>
     private static bool StillApplies(ProfessionalProfile? profile, NoticeKind kind) => kind switch

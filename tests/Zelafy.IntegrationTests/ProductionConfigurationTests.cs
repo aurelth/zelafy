@@ -82,6 +82,20 @@ public class ProductionConfigurationTests(ProductionApiFactory factory) : IClass
     }
 
     [Fact]
+    public void InProduction_ThePaymentOfPretend_IsRefusedAtTheStart()
+    {
+        using var pretend = new ProductionWithS3ApiFactory(new Dictionary<string, string?>
+        {
+            ["Marketplace:Documents:Storage"] = string.Empty,
+            ["Payments:Provider"] = "Simulated",
+        });
+
+        var failure = Record.Exception(() => pretend.CreateClient());
+
+        Flatten(failure).Should().Contain("Payments:Provider");
+    }
+
+    [Fact]
     public void InProduction_ACompleteS3Configuration_LetsTheApiStartWithoutTouchingTheNetwork()
     {
         using var complete = new ProductionWithS3ApiFactory(new Dictionary<string, string?>

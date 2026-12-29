@@ -1,6 +1,8 @@
 import { jest } from '@jest/globals';
 import { Provider } from '@angular/core';
 import { CatalogQuestion } from '../app/core/catalog/catalog.models';
+import { Checkout, Hire } from '../app/features/orders/hire.models';
+import { HiresApi } from '../app/features/orders/hires.api';
 import { Offer } from '../app/features/orders/offer.models';
 import { OffersApi } from '../app/features/orders/offers.api';
 import { Order, OrderQuestions, OrderSummary } from '../app/features/orders/order.models';
@@ -50,6 +52,41 @@ export const ORDER: Order = {
   photos: 2,
   createdAt: '2026-12-28T19:20:00Z',
   cancelledAt: null,
+  hire: null,
+};
+
+/** Rafael contratado e pago no Pix, para a manhã de 5 de janeiro. */
+export const HIRE: Hire = {
+  id: 'h-1',
+  proposalId: 'p-1',
+  status: 'paid',
+  cancelledBy: null,
+  method: 'pix',
+  amountCents: 21_000,
+  includesMaterial: true,
+  details: 'Chuveiro novo, troca e teste.',
+  date: '2027-01-05',
+  period: 'morning',
+  professional: 'Rafael Pereira',
+  phone: '+5547900000102',
+  hasPhoto: false,
+  pixCode: null,
+  expiresAt: '2026-12-29T00:13:00Z',
+  paidAt: '2026-12-28T23:46:00Z',
+  cancellableUntil: '2027-01-04T11:00:00Z',
+  cancelledAt: null,
+  refundedAt: null,
+  simulated: true,
+};
+
+/** O mesmo, com o Pix ainda à espera: o nome curto, sem o telefone. */
+export const WAITING_HIRE: Hire = {
+  ...HIRE,
+  status: 'paying',
+  professional: 'Rafael P.',
+  phone: null,
+  pixCode: 'PIX-DE-TESTE',
+  paidAt: null,
 };
 
 export const summaryOf = (change: Partial<OrderSummary> = {}): OrderSummary => ({
@@ -61,6 +98,7 @@ export const summaryOf = (change: Partial<OrderSummary> = {}): OrderSummary => (
   state: 'SC',
   schedule: ORDER.schedule,
   proposals: 0,
+  hired: null,
   createdAt: ORDER.createdAt,
   ...change,
 });
@@ -109,8 +147,33 @@ export function fakeOffersApi(): OffersFake {
       about: 'Eletricista há 12 anos.',
       services: ['electrical-shower'],
       cities: ['blumenau', 'itajai'],
+      hired: false,
     }),
     photo: jest.fn<OffersApi['photo']>().mockResolvedValue(new Blob(['jpg'])),
   };
   return { ...api, provider: { provide: OffersApi, useValue: api } };
+}
+
+export const CHECKOUT: Checkout = {
+  offer: OFFER,
+  service: ORDER.service,
+  address: ORDER.address,
+  freeCancellationUntil: '2027-01-04T11:00:00Z',
+  available: true,
+  simulated: true,
+};
+
+export type HiresFake = { readonly [K in keyof HiresApi]: jest.Mock<HiresApi[K]> } & {
+  readonly provider: Provider;
+};
+
+/** O cartão paga na hora, até o teste dizer o contrário. */
+export function fakeHiresApi(): HiresFake {
+  const api = {
+    checkout: jest.fn<HiresApi['checkout']>().mockResolvedValue(CHECKOUT),
+    pay: jest.fn<HiresApi['pay']>().mockResolvedValue(HIRE),
+    cancel: jest.fn<HiresApi['cancel']>().mockResolvedValue(undefined),
+    simulate: jest.fn<HiresApi['simulate']>().mockResolvedValue(HIRE),
+  };
+  return { ...api, provider: { provide: HiresApi, useValue: api } };
 }

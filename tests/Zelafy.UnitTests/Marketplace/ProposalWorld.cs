@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using Zelafy.Identity.Application.Contracts;
+using Zelafy.Marketplace.Application;
 using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Application.Features.Offers;
 using Zelafy.Marketplace.Application.Features.OpenOrders;
@@ -51,6 +53,9 @@ internal sealed class InMemoryProposals(InMemoryOrders orders) : IProposalReposi
     public Task<Proposal?> FindSent(Guid orderId, Guid professionalId, CancellationToken cancellationToken)
         => Task.FromResult(Sent(orderId, professionalId));
 
+    public Task<Proposal?> FindHired(Guid orderId, CancellationToken cancellationToken)
+        => Task.FromResult(Items.SingleOrDefault(proposal => proposal.OrderId == orderId && proposal.Status == ProposalStatus.Hired));
+
     public Task<bool> HadAny(Guid orderId, CancellationToken cancellationToken)
         => Task.FromResult(Items.Any(proposal => proposal.OrderId == orderId));
 
@@ -89,18 +94,19 @@ internal sealed class ProposalWorld
 
     public ProposalWorld()
     {
-        Proposals = new InMemoryProposals(Orders.Orders);
         Hire(Rafael, "Rafael P.");
         Directory.Cards[OrderWorld.Client] = new UserCard(OrderWorld.Client, "Marina Souza", "Marina S.", "(47) 9****-0101", null);
     }
 
     public OrderWorld Orders { get; } = new();
 
-    public InMemoryProposals Proposals { get; }
+    public InMemoryProposals Proposals => Orders.Proposals;
 
     public InMemoryProfiles Profiles { get; } = new(new CallLog());
 
-    public FakeDirectory Directory { get; } = new();
+    public FakeDirectory Directory => Orders.Directory;
+
+    public HiringOptions Hiring { get; } = new() { FeeBasisPoints = 1_000 };
 
     public FakeTextMessages Messages { get; } = new();
 
@@ -139,14 +145,14 @@ internal sealed class ProposalWorld
             .Handle(new SubmitProposalCommand(professional ?? Rafael, order, input ?? AProposal()), default);
 
     public Task<Result> Withdraw(Guid proposal, Guid? professional = null)
-        => new WithdrawProposalHandler(Proposals, Orders.Orders, Clock)
+        => new WithdrawProposalHandler(Proposals, Orders.Orders, Orders.Hires, Orders.Settlement, Clock)
             .Handle(new WithdrawProposalCommand(professional ?? Rafael, proposal), default);
 
     public Task<Result<IReadOnlyList<OpenOrderView>>> Panel(Guid? professional = null)
         => new ListOpenOrdersHandler(Proposals, Profiles, Orders.Catalog, Clock).Handle(new ListOpenOrdersQuery(professional ?? Rafael), default);
 
     public Task<Result<OpenOrderDetailView>> Open(Guid order, Guid? professional = null)
-        => new GetOpenOrderHandler(Proposals, Orders.Orders, Profiles, Orders.Catalog, Directory, Clock)
+        => new GetOpenOrderHandler(Proposals, Orders.Orders, Profiles, Orders.Catalog, Directory, Options.Create(Hiring), Clock)
             .Handle(new GetOpenOrderQuery(professional ?? Rafael, order), default);
 
     public Task<Result<OrderPhotoContent>> OpenPhoto(Guid order, int position = 1, Guid? professional = null)
@@ -171,6 +177,6 @@ internal sealed class ProposalWorld
     public Task<int> Dispatch()
         => new NoticeDispatcher(
                 Orders.Notices, Profiles, new InMemoryWaitingList(Orders.Catalog, Orders.Notices), Orders.Catalog, new IbgeMunicipalityDirectory(),
-                Proposals, Messages, Clock, new RecordingLogger<NoticeDispatcher>(Orders.Sink))
+                Proposals, Orders.Hires, Messages, Clock, new RecordingLogger<NoticeDispatcher>(Orders.Sink))
             .DispatchDue(default);
 }

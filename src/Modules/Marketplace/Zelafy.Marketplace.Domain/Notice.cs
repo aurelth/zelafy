@@ -17,11 +17,20 @@ public enum NoticeKind
 
     /// <summary>O pedido da pessoa recebeu a primeira proposta.</summary>
     FirstProposal,
+
+    /// <summary>O cliente contratou e pagou o profissional.</summary>
+    Hired,
+
+    /// <summary>O cliente desfez a contratação.</summary>
+    ClientCancelled,
+
+    /// <summary>O profissional contratado não pode fazer o serviço.</summary>
+    ProCancelled,
 }
 
 /// <summary>
 /// Um aviso por SMS: a decisão sobre os documentos, a chegada do Zelafy à cidade de quem esperava, um pedido novo para o
-/// profissional ou a primeira proposta para o cliente. Nasce na mesma
+/// profissional, a primeira proposta para o cliente ou uma contratação feita ou desfeita. Nasce na mesma
 /// transação do que ele conta (por isso nunca há decisão sem aviso, nem aviso sem decisão) e é enviado depois, fora da
 /// transação: o SMS que falha não desfaz nada, e o aviso é repetido algumas vezes (<see cref="MaxAttempts"/>) com intervalos crescentes antes de se desistir dele.
 /// Um aviso nunca é enviado duas vezes por causa de pressa: cada tentativa é reservada antes do envio.
@@ -74,7 +83,7 @@ public sealed class Notice
     /// <summary>A cidade do aviso <see cref="NoticeKind.CityOpened"/>; nulo nos outros.</summary>
     public int? IbgeCode { get; }
 
-    /// <summary>O pedido dos avisos <see cref="NoticeKind.NewOrder"/> e <see cref="NoticeKind.FirstProposal"/>; nulo nos outros.</summary>
+    /// <summary>O pedido dos avisos de pedido, proposta e contratação; nulo nos outros.</summary>
     public Guid? OrderId { get; }
 
     public DateTimeOffset CreatedAt { get; }
@@ -102,7 +111,7 @@ public sealed class Notice
     /// <summary>O aviso de que o Zelafy chegou à cidade.</summary>
     public static Notice ForOpenCity(Guid userId, int ibgeCode, DateTimeOffset now) => New(userId, NoticeKind.CityOpened, ibgeCode, null, now);
 
-    /// <summary>O aviso de um pedido: <see cref="NoticeKind.NewOrder"/> ou <see cref="NoticeKind.FirstProposal"/>.</summary>
+    /// <summary>O aviso de um pedido, da proposta ou da contratação dele.</summary>
     public static Notice ForOrder(Guid userId, NoticeKind kind, Guid orderId, DateTimeOffset now) => New(userId, kind, null, orderId, now);
 
     private static Notice New(Guid userId, NoticeKind kind, int? ibgeCode, Guid? orderId, DateTimeOffset now)

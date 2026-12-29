@@ -7,26 +7,40 @@ import { CatalogStore } from '../../core/catalog/catalog.store';
 import { OwnAvatar } from '../../shared/ui/avatar/avatar';
 import { Button } from '../../shared/ui/button/button';
 import { Icon, IconName } from '../../shared/ui/icon/icon';
+import { InfoCard } from '../../shared/ui/info-card/info-card';
 import { Notice } from '../../shared/ui/notice/notice';
 import { ThemeToggle } from '../../shared/ui/theme-toggle/theme-toggle';
+import { Told, ToldTone } from '../../shared/ui/told/told';
 import { formatMoney } from '../../shared/util/money';
 import { firstName } from '../../shared/util/person';
 import { timeAgo } from '../../shared/util/time-ago';
 import { VerificationStatus } from '../atender/professional-profile.models';
+import { ListRow } from '../orders/list-row';
 import { VerifiedSeal } from '../orders/offer-parts';
 import { offeredDay } from '../orders/offer-texts';
 import { placeText, scheduleText, serviceText } from '../orders/order-texts';
-import { InfoCard } from './info-card';
-import { OpenOrder } from './open-order.models';
+import { cancelledByText } from './job-texts';
+import { JobSummary } from './job.models';
+import { OpenOrder, Proposal } from './open-order.models';
 import { PanelStore } from './panel.store';
 import { ProfessionalShell } from './professional-shell';
-import { ProposalStatusChip } from './proposal-status-chip';
+import { WorkStatusChip } from './work-status-chip';
 
-/** O que a página de um pedido deixa na navegação ao voltar depois de retirar a proposta. */
-export const WITHDRAWN_STATE = { withdrawn: true } as const;
+/** O que as páginas de um pedido e de um serviço deixam na navegação ao voltar: o que acabou de acontecer. */
+export const WITHDRAWN_STATE = { told: 'withdrawn' } as const;
+export const LEFT_STATE = { told: 'left' } as const;
 
-/** O endereço das propostas enviadas: a mesma página, com a outra lista. */
+/** O endereço das outras duas listas: a mesma página, com outra aba. */
 export const SENT_TAB = { aba: 'enviadas' } as const;
+export const JOBS_TAB = { aba: 'contratados' } as const;
+
+const TOLD: Readonly<Record<string, { readonly tone: ToldTone; readonly text: string }>> = {
+  withdrawn: { tone: 'info', text: 'Proposta retirada.' },
+  left: {
+    tone: 'danger',
+    text: 'Serviço cancelado. O cliente foi avisado e recebe todo o valor de volta.',
+  },
+};
 
 interface Waiting {
   readonly icon: IconName;
@@ -63,7 +77,7 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
 
 /**
  * O painel do profissional (desenho aprovado em 2026-12-28): os pedidos novos dos serviços e das cidades dele e as propostas
- * que enviou. Os dois números do alto trocam a lista. Quem ainda não foi aprovado vê em que pé está a verificação; quem nem
+ * que enviou e os serviços contratados. Os três números do alto trocam a lista. Quem ainda não foi aprovado vê em que pé está a verificação; quem nem
  * disse o que faz vai ao "Atender".
  */
 @Component({
@@ -73,13 +87,15 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
     Button,
     Icon,
     InfoCard,
+    ListRow,
     Notice,
     OwnAvatar,
     ProfessionalShell,
-    ProposalStatusChip,
     RouterLink,
     ThemeToggle,
+    Told,
     VerifiedSeal,
+    WorkStatusChip,
   ],
   template: `
     <zf-professional-shell>
@@ -98,12 +114,12 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
       </div>
       @switch (panel.phase()) {
         @case ('ready') {
-          <nav aria-label="Listas do painel" class="grid grid-cols-2 gap-2.5 md:gap-4">
+          <nav aria-label="Listas do painel" class="grid grid-cols-3 gap-2 md:gap-4">
             @for (tab of tabs(); track tab.label) {
               <a
                 routerLink="/painel"
                 [queryParams]="tab.params"
-                class="bg-surface text-ink flex min-w-0 flex-col gap-1 rounded-[18px] p-3.5 md:p-[18px]"
+                class="bg-surface text-ink flex min-w-0 flex-col gap-1 rounded-[18px] px-2.5 py-3 md:p-[18px]"
                 [class]="tab.open ? 'ring-link ring-2' : 'ring-line ring-1'"
                 [attr.aria-current]="tab.open ? 'page' : null"
               >
@@ -111,7 +127,10 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
                   class="text-2xl leading-[1.2] font-extrabold tracking-[-0.03em] md:text-[30px]"
                   >{{ tab.count }}</span
                 >
-                <span class="text-ink-muted text-sm">{{ tab.label }}</span>
+                <span
+                  class="text-ink-muted text-xs leading-[1.3] min-[360px]:text-[13px] md:text-sm"
+                  >{{ tab.label }}</span
+                >
               </a>
             }
           </nav>
@@ -122,38 +141,46 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
             Você não paga para ver pedidos nem para enviar propostas. A comissão só é cobrada quando
             o serviço é concluído.
           </p>
-          @if (withdrawn) {
-            <p
-              role="status"
-              class="bg-info text-on-info m-0 rounded-xl px-3.5 py-3 text-sm font-semibold"
-            >
-              Proposta retirada.
-            </p>
+          @if (told; as it) {
+            <zf-told [tone]="it.tone">{{ it.text }}</zf-told>
           }
-          @if (showsSent()) {
+          @if (list() === 'enviadas') {
             <h2 [class]="heading">Propostas enviadas</h2>
             @for (row of panel.sent(); track row.proposal.id) {
-              <a
-                [routerLink]="['/painel/pedidos', row.orderId]"
-                class="border-line bg-surface text-ink flex items-center gap-3.5 rounded-[18px] border p-[18px]"
+              <zf-list-row
+                [link]="['/painel/pedidos', row.orderId]"
+                [icon]="row.service.icon"
+                [title]="service(row.service)"
+                [place]="place(row)"
+                [detail]="sentDetail(row.proposal)"
+                [value]="money(row.proposal.priceCents)"
+                [ended]="row.proposal.status !== 'sent'"
               >
-                <span class="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <zf-proposal-status-chip [status]="row.proposal.status" />
-                  <span
-                    class="text-[17px] leading-[1.3] font-extrabold tracking-[-0.02em] break-words"
-                    >{{ service(row.service) }}</span
-                  >
-                  <span class="text-ink-muted text-sm leading-[1.45]"
-                    >{{ place(row) }}<br />{{ day(row.proposal) }}</span
-                  >
-                </span>
-                <span class="text-lg font-extrabold tracking-[-0.02em] whitespace-nowrap">{{
-                  money(row.proposal.priceCents)
-                }}</span>
-              </a>
+                <zf-work-status-chip [status]="row.proposal.status" />
+              </zf-list-row>
             } @empty {
               <zf-info-card icon="orders" title="Nenhuma proposta enviada">
                 As propostas que você enviar aparecem aqui, até você retirar.
+              </zf-info-card>
+            }
+          } @else if (list() === 'contratados') {
+            <h2 [class]="heading">Serviços contratados</h2>
+            @for (job of panel.jobs(); track job.id) {
+              <zf-list-row
+                [link]="['/painel/servicos', job.id]"
+                [icon]="job.service.icon"
+                [title]="service(job.service)"
+                [place]="place(job)"
+                [detail]="jobDetail(job)"
+                [value]="money(job.amountCents)"
+                [ended]="job.status === 'cancelled'"
+              >
+                <zf-work-status-chip [status]="job.status" />
+              </zf-list-row>
+            } @empty {
+              <zf-info-card icon="lock" title="Nenhum serviço contratado">
+                Quando um cliente contratar você, o serviço aparece aqui com o telefone e o endereço
+                dele, e avisamos você por SMS.
               </zf-info-card>
             }
           } @else {
@@ -162,13 +189,14 @@ const WAITING: Readonly<Record<Exclude<VerificationStatus, 'approved'>, Waiting>
               <article
                 class="border-line bg-surface flex flex-col gap-3.5 rounded-[18px] border p-4 md:flex-row md:items-center md:p-[18px]"
               >
-                <div class="flex min-w-0 flex-1 items-start gap-3 md:items-center md:gap-3.5">
+                <div class="flex min-w-0 flex-1 items-start gap-3 md:gap-3.5">
                   <span
                     class="bg-surface-soft text-link flex size-11 flex-none items-center justify-center rounded-xl"
                   >
                     <zf-icon [name]="order.service.icon" [size]="22" />
                   </span>
-                  <div class="flex min-w-0 flex-col gap-1">
+                  <div class="flex min-w-0 flex-col gap-1.5">
+                    <zf-work-status-chip status="new" />
                     <h3
                       class="m-0 text-[17px] leading-[1.3] font-extrabold tracking-[-0.02em] break-words"
                     >
@@ -235,30 +263,36 @@ export class PanelPage {
   protected readonly service = serviceText;
   protected readonly place = placeText;
   protected readonly schedule = scheduleText;
-  protected readonly day = offeredDay;
   protected readonly money = formatMoney;
-  protected readonly withdrawn =
-    inject(Router).currentNavigation()?.extras.state?.['withdrawn'] === true;
+  protected readonly told: { readonly tone: ToldTone; readonly text: string } | undefined =
+    TOLD[inject(Router).currentNavigation()?.extras.state?.['told'] as string];
 
   protected readonly hello = computed(() => {
     const name = firstName(this.auth.user()?.name);
     return name ? `Olá, ${name}` : 'Olá';
   });
-  protected readonly showsSent = computed(() => this.query()?.get('aba') === SENT_TAB.aba);
-  protected readonly tabs = computed(() => [
-    {
-      label: 'Pedidos novos',
-      count: this.panel.orders().length,
-      params: {},
-      open: !this.showsSent(),
-    },
-    {
-      label: 'Propostas enviadas',
-      count: this.panel.sent().length,
-      params: SENT_TAB,
-      open: this.showsSent(),
-    },
-  ]);
+  /** A lista aberta: o endereço diz qual, e qualquer outra coisa é a dos pedidos novos. */
+  protected readonly list = computed(() => {
+    const tab = this.query()?.get('aba');
+    return tab === SENT_TAB.aba || tab === JOBS_TAB.aba ? tab : null;
+  });
+  protected readonly tabs = computed(() =>
+    [
+      { label: 'Pedidos novos', count: this.panel.orders().length, params: {}, tab: null },
+      {
+        label: 'Propostas enviadas',
+        count: this.panel.sent().length,
+        params: SENT_TAB,
+        tab: SENT_TAB.aba,
+      },
+      {
+        label: 'Serviços contratados',
+        count: this.panel.jobs().filter(({ status }) => status === 'hired').length,
+        params: JOBS_TAB,
+        tab: JOBS_TAB.aba,
+      },
+    ].map(({ tab, ...rest }) => ({ ...rest, open: tab === this.list() })),
+  );
   protected readonly cities = computed(() => {
     const codes = this.panel.profile()?.cities ?? [];
     const cities = this.catalog.cities().filter(({ code }) => codes.includes(code));
@@ -270,9 +304,6 @@ export class PanelPage {
   });
 
   constructor() {
-    if (!this.auth.user()) {
-      void this.auth.loadUser();
-    }
     void this.catalog.load();
     void this.panel.load();
     const router = inject(Router);
@@ -281,6 +312,16 @@ export class PanelPage {
         void router.navigateByUrl('/atender', { replaceUrl: true });
       }
     });
+  }
+
+  protected sentDetail(proposal: Proposal): string {
+    return proposal.status === 'not-chosen'
+      ? 'O cliente contratou outra pessoa'
+      : offeredDay(proposal);
+  }
+
+  protected jobDetail(job: JobSummary): string {
+    return job.status === 'cancelled' ? cancelledByText(job.cancelledBy) : offeredDay(job);
   }
 
   /** "há 12 min · 2 fotos". */

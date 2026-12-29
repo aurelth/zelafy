@@ -1,10 +1,11 @@
 import { BRASILIA, CalendarDay, dayAndMonth, dayOf, sayDay } from '../../shared/util/calendar-day';
+import { formatPostalCode } from '../../shared/util/postal-code';
 import {
   DayPeriod,
+  OrderAddress,
   OrderAnswer,
   OrderSchedule,
   OrderService,
-  OrderStatus,
   OrderTiming,
 } from './order.models';
 
@@ -27,11 +28,6 @@ export const PERIODS: readonly { readonly value: DayPeriod; readonly label: stri
   { value: 'afternoon', label: 'Tarde' },
   { value: 'any', label: 'Qualquer horário' },
 ];
-
-export const STATUS_TEXTS: Readonly<Record<OrderStatus, string>> = {
-  open: 'Aguardando propostas',
-  cancelled: 'Cancelado',
-};
 
 /** "Elétrica · Chuveiro". */
 export const serviceText = ({ category, service }: OrderService): string =>
@@ -64,10 +60,22 @@ const time = new Intl.DateTimeFormat('pt-BR', {
   timeZone: BRASILIA,
 });
 
+/** "16h20"; a hora cheia sai sem os minutos: "8h". */
+export const hourText = (iso: string): string =>
+  time.format(new Date(iso)).replace(':', 'h').replace(/h00$/, 'h');
+
 /** "28 de dezembro, às 16h20". */
-export function momentText(iso: string): string {
-  const instant = new Date(iso);
-  return `${dayAndMonth(dayOf(instant))}, às ${time.format(instant).replace(':', 'h')}`;
+export const momentText = (iso: string): string =>
+  `${dayAndMonth(dayOf(new Date(iso)))}, às ${hourText(iso)}`;
+
+/** "seg, 4 de janeiro, às 8h", no meio da frase. */
+export const deadlineText = (iso: string): string =>
+  `${sayDay(dayOf(new Date(iso))).toLocaleLowerCase('pt-BR')}, às ${hourText(iso)}`;
+
+/** O endereço inteiro, em duas linhas: só quem pediu e quem foi contratado o veem. */
+export function addressText(address: OrderAddress): string {
+  const street = [address.street, address.number, address.complement].filter(Boolean).join(', ');
+  return `${street}\n${placeText(address)} · ${formatPostalCode(address.postalCode)}`;
 }
 
 /** Uma linha do pedido aberto: o nome do que é e o texto. */

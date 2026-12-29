@@ -137,6 +137,18 @@ export const ProblemCodes = {
   proposalAlreadySent: 'marketplace.proposal.already_sent',
   proposalScheduleInvalid: 'marketplace.proposal.schedule_invalid',
   proposalHasContact: 'marketplace.proposal.contact',
+  proposalNotFound: 'marketplace.proposal.not_found',
+  /** O cliente está pagando a proposta neste momento: espere o prazo do pagamento. */
+  proposalBeingPaid: 'marketplace.proposal.being_paid',
+  proposalHired: 'marketplace.proposal.hired',
+  orderHired: 'marketplace.order.hired',
+  /** Não há quem receba o pagamento agora. */
+  hireUnavailable: 'marketplace.hire.unavailable',
+  payerCpfInvalid: 'marketplace.hire.cpf_invalid',
+  payerEmailInvalid: 'marketplace.hire.email_invalid',
+  hireNotFound: 'marketplace.hire.not_found',
+  /** Faltam menos de 24 horas para o serviço: o cliente não desfaz mais sozinho. */
+  hireTooLate: 'marketplace.hire.too_late',
   /** O pedido passou do tamanho que o servidor aceita (413, antes de a API ler a foto). */
   payloadTooLarge: 'http.payload_too_large',
 } as const;

@@ -9,15 +9,18 @@ import { CatalogFake, fakeCatalog } from '../../../testing/catalog-fakes';
 import { installMatchMedia } from '../../../testing/match-media';
 import { fakeObjectUrls } from '../../../testing/object-urls';
 import {
+  JOB,
   OPEN_DETAIL,
   OPEN_ORDER,
   OpenOrdersFake,
   PROPOSAL,
   fakeOpenOrdersApi,
+  jobOf,
   professionalProfile,
   sentOf,
 } from '../../../testing/professional-fakes';
 import { addDays, dayOf } from '../../shared/util/calendar-day';
+import { JobPage } from './job-page';
 import { OpenOrderPage } from './open-order-page';
 import { Proposal } from './open-order.models';
 import { PanelPage } from './panel-page';
@@ -64,6 +67,7 @@ describe('the panel of the professional', () => {
         provideRouter([
           { path: 'painel', component: PanelPage },
           { path: 'painel/pedidos/:id', component: OpenOrderPage },
+          { path: 'painel/servicos/:id', component: JobPage },
           { path: '**', component: Elsewhere },
         ]),
         auth.provider,
@@ -109,10 +113,11 @@ describe('the panel of the professional', () => {
       expect([...main().querySelectorAll('nav a')].map(textOf)).toEqual([
         '3Pedidos novos',
         '0Propostas enviadas',
+        '0Serviços contratados',
       ]);
       expect(badge()).toBe('Pedidos novos: 3');
       const [first, second, third] = main().querySelectorAll('article');
-      expect(textOf(first)).toContain('Elétrica · Chuveiro');
+      expect(textOf(first)).toContain('Novo Elétrica · Chuveiro');
       expect(textOf(first)).toContain('Centro, Blumenau, SC');
       expect(textOf(first)).toContain('Ter, 5 de janeiro · qualquer horário');
       expect(textOf(first)).toMatch(/2 fotos/);
@@ -128,6 +133,7 @@ describe('the panel of the professional', () => {
         sentOf(),
         sentOf({ id: 'p-2', status: 'expired' }),
         sentOf({ id: 'p-3', status: 'order-cancelled' }),
+        sentOf({ id: 'p-4', status: 'not-chosen' }),
       ]);
       await open('/painel');
 
@@ -137,10 +143,14 @@ describe('the panel of the professional', () => {
       expect(url()).toBe('/painel?aba=enviadas');
       expect(main().querySelector('nav [aria-current="page"]')?.textContent).toContain('enviadas');
       expect([...main().querySelectorAll('zf-chip')].slice(1).map(textOf)).toEqual([
-        'Enviada',
+        'Aguardando o cliente',
         'A data passou',
-        'Pedido cancelado',
+        'Cancelado',
+        'Não escolhida',
       ]);
+      expect(textOf([...main().querySelectorAll('zf-list-row')].at(-1)!)).toContain(
+        'O cliente contratou outra pessoa',
+      );
       const row = main().querySelector('a[href="/painel/pedidos/o-1"]')!;
       expect(textOf(row)).toContain('Ter, 5 de janeiro · manhã');
       expect(textOf(row)).toContain('R$ 210,00');
@@ -161,6 +171,35 @@ describe('the panel of the professional', () => {
       await harness.navigateByUrl('/painel?aba=enviadas');
       await settle();
       expect(textOf(main())).toContain('Nenhuma proposta enviada');
+
+      await harness.navigateByUrl('/painel?aba=contratados');
+      await settle();
+      expect(textOf(main())).toContain('Nenhum serviço contratado');
+    });
+
+    it('lists the hired services, and counts only the ones still to do', async () => {
+      api.jobs.list.mockResolvedValue([
+        jobOf(),
+        jobOf({ id: 'h-2', status: 'cancelled', cancelledBy: 'client' }),
+        jobOf({ id: 'h-3', status: 'cancelled', cancelledBy: 'professional' }),
+      ]);
+
+      await open('/painel?aba=contratados');
+
+      expect(textOf(main().querySelector('nav [aria-current="page"]')!)).toBe(
+        '1Serviços contratados',
+      );
+      const rows = [...main().querySelectorAll('zf-list-row')];
+      expect(rows.map((row) => textOf(row.querySelector('zf-chip')!))).toEqual([
+        'Contratado',
+        'Cancelado',
+        'Cancelado',
+      ]);
+      expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/painel/servicos/h-1');
+      expect(textOf(rows[0])).toContain('Ter, 5 de janeiro · manhã');
+      expect(textOf(rows[0])).toContain('R$ 210,00');
+      expect(textOf(rows[1])).toContain('Cancelado pelo cliente');
+      expect(textOf(rows[2])).toContain('Cancelado por você');
     });
 
     it('names no city while the catalog has not arrived', async () => {
@@ -335,6 +374,29 @@ describe('the panel of the professional', () => {
       expect(api.submit).not.toHaveBeenCalled();
     });
 
+    it('shows how much is left for the professional while the price is typed', async () => {
+      await open(ORDER_PATH);
+      expect(document.querySelector('zf-net-amount')).toBeNull();
+
+      await write('Valor da proposta', '1005');
+
+      expect([...document.querySelectorAll('zf-net-amount dl > div')].map(textOf)).toEqual([
+        'Taxa do Zelafy− R$ 1,01',
+        'Você recebeR$ 9,04',
+      ]);
+      await write('Valor da proposta', '999');
+      expect(document.querySelector('zf-net-amount')).toBeNull();
+    });
+
+    it('does not guess the fee when the server does not say it', async () => {
+      api.get.mockResolvedValue({ ...OPEN_DETAIL, feeBasisPoints: null });
+      await open(ORDER_PATH);
+
+      await write('Valor da proposta', '21000');
+
+      expect(document.querySelector('zf-net-amount')).toBeNull();
+    });
+
     it('sends it once, and shows it in the place of the form', async () => {
       const answer = deferred<Proposal>();
       api.submit.mockReturnValue(answer.promise);
@@ -447,7 +509,7 @@ describe('the panel of the professional', () => {
       withProposal('expired');
       api.withdraw.mockRejectedValueOnce(networkFailure());
       await open(ORDER_PATH);
-      expect(textOf(main().querySelector('zf-proposal-status-chip')!)).toBe('A data passou');
+      expect(textOf(main().querySelector('zf-work-status-chip')!)).toBe('A data passou');
 
       await press('Retirar proposta', main());
       await press('Retirar proposta', dialog()!);
@@ -458,13 +520,138 @@ describe('the panel of the professional', () => {
       expect(url()).toBe(ORDER_PATH);
     });
 
+    it.each([
+      ['marketplace.proposal.being_paid', 'O cliente está pagando esta proposta agora.'],
+      ['marketplace.proposal.hired', 'O cliente acabou de contratar esta proposta.'],
+    ])('says why it cannot be withdrawn: %s', async (code, text) => {
+      withProposal();
+      api.withdraw.mockRejectedValueOnce(apiFailure(409, code));
+      await open(ORDER_PATH);
+      await press('Retirar proposta', main());
+      await press('Retirar proposta', dialog()!);
+
+      expect(alerts()[0]).toContain(text);
+    });
+
+    it('that was not chosen has nothing to withdraw either', async () => {
+      withProposal('not-chosen');
+
+      await open(ORDER_PATH);
+
+      expect(textOf(main().querySelector('zf-work-status-chip')!)).toBe('Não escolhida');
+      expect(textOf(main())).not.toContain('Retirar proposta');
+    });
+
     it('has nothing to withdraw when the order was cancelled', async () => {
       withProposal('order-cancelled');
 
       await open(ORDER_PATH);
 
-      expect(textOf(main().querySelector('zf-proposal-status-chip')!)).toBe('Pedido cancelado');
+      expect(textOf(main().querySelector('zf-work-status-chip')!)).toBe('Cancelado');
       expect(textOf(main())).not.toContain('Retirar proposta');
+    });
+  });
+
+  describe('a hired service', () => {
+    const JOB_PATH = '/painel/servicos/h-1';
+    const cards = (): string[] => [...main().querySelectorAll('h2')].map(textOf);
+
+    it('shows who to call, where to go, what was agreed and how much is left', async () => {
+      await open(JOB_PATH, null);
+
+      expect(api.jobs.get).toHaveBeenCalledWith('h-1');
+      expect(textOf(main().querySelector('h1')!)).toBe('Elétrica · Chuveiro');
+      const page = textOf(main());
+      expect(page).toContain('Contratado em 28 de dezembro, às 20h46');
+      expect(page).toContain('Nome Marina Souza Telefone (47) 90000-0101');
+      expect(page).toContain(
+        'Onde Rua XV de Novembro, 120, Apto 302 Centro, Blumenau, SC · 89010-100',
+      );
+      expect(page).toContain('O que você combinou Chuveiro novo, troca e teste.');
+      expect(page).toContain('Valor do serviçoR$ 210,00');
+      expect(page).toContain('Taxa do Zelafy− R$ 21,00Você recebeR$ 189,00');
+      expect(cards()).toEqual(['Cliente', 'O serviço', 'Quanto você recebe']);
+      expect(main().querySelector('a[href="tel:+5547900000101"]')).not.toBeNull();
+      const map = main().querySelector('a[target="_blank"]')!;
+      expect(map.getAttribute('href')).toBe(
+        'https://www.google.com/maps/search/?api=1&query=Rua%20XV%20de%20Novembro%2C%20120%2C%20Centro%2C%20Blumenau%20-%20SC',
+      );
+      expect(map.getAttribute('rel')).toContain('noreferrer');
+      expect(main().querySelector('a')!.getAttribute('href')).toBe('/painel?aba=contratados');
+      expect(api.jobs.photo.mock.calls).toEqual([
+        ['h-1', 1],
+        ['h-1', 2],
+      ]);
+      expect(auth.loadUser).toHaveBeenCalled();
+    });
+
+    it('does without a phone that is not there', async () => {
+      api.jobs.get.mockResolvedValue({ ...JOB, contact: { ...JOB.contact!, phone: null } });
+
+      await open(JOB_PATH);
+
+      expect(textOf(main())).not.toContain('Telefone');
+      expect(main().querySelector('a[href^="tel:"]')).toBeNull();
+    });
+
+    it('is given up only after the person confirms, and the list says so', async () => {
+      await open(JOB_PATH);
+
+      await press('Não posso fazer este serviço', main());
+      expect(textOf(dialog()!)).toContain('O pedido dele volta a receber propostas.');
+      await press('Manter', dialog()!);
+      expect(api.jobs.leave).not.toHaveBeenCalled();
+      await press('Não posso fazer este serviço', main());
+      await press('Cancelar serviço', dialog()!);
+
+      expect(api.jobs.leave).toHaveBeenCalledWith('h-1');
+      expect(url()).toBe('/painel?aba=contratados');
+      expect(textOf(main().querySelector('zf-told')!)).toBe(
+        'Serviço cancelado. O cliente foi avisado e recebe todo o valor de volta.',
+      );
+    });
+
+    it('stays when it could not be given up', async () => {
+      const answer = deferred<undefined>();
+      api.jobs.leave.mockReturnValueOnce(answer.promise);
+      await open(JOB_PATH);
+      await press('Não posso fazer este serviço', main());
+      await press('Cancelar serviço', dialog()!);
+      await press('Cancelar serviço', dialog()!);
+      answer.reject(networkFailure());
+      await settle();
+
+      expect(api.jobs.leave).toHaveBeenCalledTimes(1);
+      expect(alerts()[0]).toContain('Não conseguimos cancelar agora.');
+      expect(url()).toBe(JOB_PATH);
+    });
+
+    it('that was cancelled says by whom, and has no contact nor money any more', async () => {
+      api.jobs.get.mockResolvedValue({
+        ...JOB,
+        summary: jobOf({ status: 'cancelled', cancelledBy: 'client' }),
+        client: 'Marina S.',
+        contact: null,
+        photos: 0,
+        cancelledAt: '2026-12-28T23:52:00Z',
+      });
+
+      await open(JOB_PATH);
+
+      expect(cards()).toEqual(['Cancelado pelo cliente em 28 de dezembro, às 20h52', 'O serviço']);
+      expect(textOf(main())).toContain('Onde Centro, Blumenau, SC');
+      expect(textOf(main())).not.toContain('Não posso fazer');
+    });
+
+    it('goes back to the panel when it is not theirs, and can be tried again when it did not load', async () => {
+      api.jobs.get.mockRejectedValueOnce(networkFailure());
+      await open(JOB_PATH);
+      expect(alerts()).toEqual(['Não deu para carregar o serviço agora.']);
+
+      api.jobs.get.mockRejectedValue(apiFailure(404, 'marketplace.hire.not_found'));
+      await press('Tentar de novo');
+
+      expect(url()).toBe('/painel');
     });
   });
 

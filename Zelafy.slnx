@@ -16,6 +16,7 @@
     <Project Path="src/Modules/Marketplace/Zelafy.Marketplace.Domain/Zelafy.Marketplace.Domain.csproj" />
     <Project Path="src/Modules/Marketplace/Zelafy.Marketplace.Infrastructure/Zelafy.Marketplace.Infrastructure.csproj" />
     <Project Path="src/Zelafy.Api/Zelafy.Api.csproj" />
+    <Project Path="src/Zelafy.Payments/Zelafy.Payments.csproj" />
     <Project Path="src/Zelafy.Persistence/Zelafy.Persistence.csproj" />
     <Project Path="src/Zelafy.PostalCodes/Zelafy.PostalCodes.csproj" />
     <Project Path="src/Zelafy.SharedKernel/Zelafy.SharedKernel.csproj" />

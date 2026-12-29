@@ -233,9 +233,9 @@ public class OrderHandlerTests
         var stranger = Guid.NewGuid();
 
         (await _world.Cancel(id, stranger)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
-        (await new GetOrderHandler(_world.Orders).Handle(new GetOrderQuery(stranger, id), default)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
+        (await _world.Get(id, stranger)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
         (await _world.OpenPhoto(id, 1, stranger)).Error.Should().Be(MarketplaceErrors.OrderNotFound);
-        (await new ListOrdersHandler(_world.Orders, new InMemoryProposals(_world.Orders), _world.Clock).Handle(new ListOrdersQuery(stranger), default)).Value.Should().BeEmpty();
+        (await _world.List(stranger)).Should().BeEmpty();
         _world.Orders.Items.Single().Status.Should().Be(OrderStatus.Open);
     }
 
@@ -244,9 +244,9 @@ public class OrderHandlerTests
     {
         var sent = (await _world.Submit(_world.AnOrder(), null, OrderWorld.Photo())).Value;
 
-        (await new GetOrderHandler(_world.Orders).Handle(new GetOrderQuery(OrderWorld.Client, sent.Id), default)).Value.Should().BeEquivalentTo(sent);
-        var line = (await new ListOrdersHandler(_world.Orders, new InMemoryProposals(_world.Orders), _world.Clock).Handle(new ListOrdersQuery(OrderWorld.Client), default)).Value.Should().ContainSingle().Subject;
-        line.Should().Be(new OrderSummaryView(sent.Id, "open", sent.Service, "Centro", "Blumenau", "SC", sent.Schedule, 0, sent.CreatedAt));
+        (await _world.Get(sent.Id)).Value.Should().BeEquivalentTo(sent);
+        var line = (await _world.List()).Should().ContainSingle().Subject;
+        line.Should().Be(new OrderSummaryView(sent.Id, "open", sent.Service, "Centro", "Blumenau", "SC", sent.Schedule, 0, null, sent.CreatedAt));
     }
 
     [Fact]

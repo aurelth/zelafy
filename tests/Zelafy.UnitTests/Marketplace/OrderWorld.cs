@@ -2,6 +2,7 @@ using Zelafy.Marketplace.Application.Abstractions;
 using Zelafy.Marketplace.Application.Features.CancelOrder;
 using Zelafy.Marketplace.Application.Features.Orders;
 using Zelafy.Marketplace.Application.Features.SubmitOrder;
+using Zelafy.Marketplace.Application.Hires;
 using Zelafy.Marketplace.Application.Orders;
 using Zelafy.Marketplace.Domain;
 using Zelafy.Marketplace.Domain.Catalog;
@@ -121,6 +122,8 @@ internal sealed class OrderWorld
 
     public OrderWorld()
     {
+        Proposals = new InMemoryProposals(Orders);
+        Hires = new InMemoryHires(Orders);
         Catalog.Categories.Add(TestCatalog.ACategory("electrical", active: true, name: "Elétrica"));
         Catalog.Services.Add(TestCatalog.AService("electrical-shower", "electrical", active: true, name: "Chuveiro"));
         Catalog.Services.Add(TestCatalog.AService("electrical-off", "electrical", position: 2));
@@ -187,8 +190,29 @@ internal sealed class OrderWorld
                 Orders, Catalog, PostalCodes, new IbgeMunicipalityDirectory(), Notices, Storage, Clock, new RecordingLogger<SubmitOrderHandler>(Sink))
             .Handle(new SubmitOrderCommand(client ?? Client, order, [.. photos.Select(photo => new MemoryStream(photo))]), default);
 
+    /// <summary>O provedor de mentira que o Development usa, embrulhado para o teste poder pôr um erro no caminho.</summary>
+    public GatewayStub Gateway { get; } = new();
+
+    public InMemoryProposals Proposals { get; }
+
+    public InMemoryHires Hires { get; }
+
+    public FakeDirectory Directory { get; } = new();
+
+    public FakeContacts Contacts { get; } = new();
+
+    internal HireSettlement Settlement => new(Gateway, Hires, Proposals, Notices, Clock, new RecordingLogger<HireSettlement>(Sink));
+
+    internal HireReader Reader => new(Hires, Proposals, Directory, Contacts, Gateway, Clock);
+
+    public Task<Result<OrderView>> Get(Guid id, Guid? client = null)
+        => new GetOrderHandler(Orders, Reader).Handle(new GetOrderQuery(client ?? Client, id), default);
+
+    public async Task<IReadOnlyList<OrderSummaryView>> List(Guid? client = null)
+        => (await new ListOrdersHandler(Orders, Proposals, Hires, Directory, Clock).Handle(new ListOrdersQuery(client ?? Client), default)).Value;
+
     public Task<Result<OrderView>> Cancel(Guid id, Guid? client = null)
-        => new CancelOrderHandler(Orders, Discards, Clock).Handle(new CancelOrderCommand(client ?? Client, id), default);
+        => new CancelOrderHandler(Orders, Hires, Settlement, Reader, Discards, Clock).Handle(new CancelOrderCommand(client ?? Client, id), default);
 
     public Task<Result<OrderPhotoContent>> OpenPhoto(Guid id, int position, Guid? client = null)
         => new GetOrderPhotoHandler(Orders, Storage, new RecordingLogger<GetOrderPhotoHandler>(Sink))

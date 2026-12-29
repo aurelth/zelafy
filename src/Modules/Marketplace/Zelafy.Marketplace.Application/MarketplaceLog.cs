@@ -63,4 +63,17 @@ internal static partial class MarketplaceLog
         Level = LogLevel.Error,
         Message = "O envio do aviso por SMS lançou uma exceção ({ExceptionType}); conta como tentativa")]
     public static partial void NoticeSendThrew(ILogger logger, string exceptionType);
+
+    // O pagamento: a forma basta; nunca quem paga, o valor nem a contratação.
+    [LoggerMessage(EventId = 5010, Level = LogLevel.Information, Message = "Contratação paga ({Method})")]
+    public static partial void HirePaid(ILogger logger, string method);
+
+    [LoggerMessage(EventId = 5011, Level = LogLevel.Information, Message = "O banco recusou um pagamento ({Method})")]
+    public static partial void PaymentDeclined(ILogger logger, string method);
+
+    [LoggerMessage(EventId = 5012, Level = LogLevel.Information, Message = "O provedor aceitou a devolução de uma contratação desfeita")]
+    public static partial void HireRefunded(ILogger logger);
+
+    [LoggerMessage(EventId = 5013, Level = LogLevel.Warning, Message = "O provedor ainda não aceitou a devolução de uma contratação desfeita; será pedida de novo")]
+    public static partial void RefundNotAccepted(ILogger logger);
 }

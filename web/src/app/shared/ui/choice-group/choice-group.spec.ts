@@ -19,12 +19,12 @@ const OPTIONS: ChoiceOption[] = [
   imports: [ChoiceGroup],
   template: `<zf-choice-group
     label="Como você vai usar o Zelafy?"
-    [options]="options"
+    [options]="options()"
     [(value)]="value"
   />`,
 })
 class Host {
-  readonly options = OPTIONS;
+  readonly options = signal(OPTIONS);
   readonly value = signal<string | null>('client');
 }
 
@@ -75,6 +75,18 @@ describe('ChoiceGroup', () => {
     expect(cards()[1].classList).toContain('selected');
     expect(cards()[1].querySelector('path')).not.toBeNull();
     expect(cards()[0].querySelector('path')).toBeNull();
+  });
+
+  it('with icons, shows the icon in the place of the dot and the check on the right of the selected one', async () => {
+    const { fixture, root } = await render('client');
+    fixture.componentInstance.options.set(OPTIONS.map((option) => ({ ...option, icon: 'pay' })));
+    await fixture.whenStable();
+
+    const [first, second] = root.querySelectorAll('button');
+    expect(first.querySelectorAll('zf-icon')).toHaveLength(2);
+    expect(first.lastElementChild!.classList).toContain('mark');
+    expect(second.querySelectorAll('zf-icon')).toHaveLength(1);
+    expect(second.querySelector('.dot')).toBeNull();
   });
 
   it('selects the option that was clicked', async () => {
@@ -148,11 +160,11 @@ describe('ChoiceGroup', () => {
           labelledBy="when"
           describedBy="wrong"
           value="client"
-          [options]="options"
+          [options]="options()"
         />`,
     })
     class Titled {
-      readonly options = OPTIONS;
+      readonly options = signal(OPTIONS);
     }
     const fixture = TestBed.createComponent(Titled);
     await fixture.whenStable();
